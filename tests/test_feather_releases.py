@@ -4349,9 +4349,11 @@ class TestSuitesReleaseTests(unittest.TestCase):
     what happens until then, and how to go back to 0.50.0; the validation entry records the spec and tickets, the
     setup determination with its evidence and consequences, the way back, the full suite, the live pilot's three runs
     with their attempts, permission modes, results, token use and the places checked, what the tests and the pilot
-    cannot show and the tag, and is the file's last release entry. The command's and the rules' own sentences are
-    tests/test_feather_design_checks.py's, tests/test_feather_declared_suites.py's and
-    tests/test_feather_related_tests.py's."""
+    cannot show and the tag, and was appended after the earlier entries. The command's and the rules' own sentences
+    are tests/test_feather_design_checks.py's, tests/test_feather_declared_suites.py's and
+    tests/test_feather_related_tests.py's. Since 0.52.0 the manifest version is StatusCommitsReleaseTests', the note
+    follows the 0.52.0 note, and the entry is followed only by sections for work landed on main without a release and
+    then the 0.52.0 entry."""
 
     UPDATES = (
         ("## Updates and validation\n",
@@ -4424,16 +4426,16 @@ class TestSuitesReleaseTests(unittest.TestCase):
     note = HandoffHistoryReleaseTests.note
     assert_in_order = HandoffHistoryReleaseTests.assert_in_order
 
-    def test_manifest_is_0_51_0(self):
-        self.assertEqual("0.51.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
     def test_updates_sections_start_with_the_test_suites_note_in_both_languages(self):
         previous = ReviewFixesReleaseTests.UPDATES
-        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+        newer = StatusCommitsReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_), (_, _, *newer_sentences) \
+                in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous, newer):
             section = self.section(self.text(name), heading)
-            # The 0.51.0 note starts right after the section's opening sentence, its sentences in order, before 0.50.0's.
+            # The 0.51.0 note starts right after the 0.52.0 note, its sentences in order, before 0.50.0's.
             with self.subTest(readme=name, order=True):
-                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+                after_newer = section[section.index(newer_sentences[-1]) + len(newer_sentences[-1]):]
+                self.assertTrue(after_newer.lstrip(" ").startswith(sentences[0]))
             self.assert_in_order(section, sentences + [previous_first], name)
 
     def test_updates_sections_require_setup_update_and_name_the_way_back_in_both_languages(self):
@@ -4469,10 +4471,156 @@ class TestSuitesReleaseTests(unittest.TestCase):
         for run in ("- Run 1, the draft,", "- Run 2, the confirmed write,", "- Run 3, the check,"):
             with self.subTest(run=run):
                 self.assertEqual(entry.count(run), 1)
+        # The entry was appended rather than rewriting an earlier one; after it come only sections for work landed on
+        # main without a release, and then the 0.52.0 entry.
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(StatusCommitsReleaseTests.ENTRY_HEADING, after)
+        between = after.split(StatusCommitsReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.51.0)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class StatusCommitsReleaseTests(unittest.TestCase):
+    """0.52.0 (docs/specs/status-commits-and-outside-releases.md, tickets 01-04): the manifest version is 0.52.0; the
+    Updates note, in both languages, opens the section, says that a status-only commit after the plan's work landed
+    lands without a final check in auto and in `off`, checked from Git at each push and reported as not needed, which
+    is neither a pass nor not run, that its push still needs the user's own words, which Auto land does not cover, and
+    that releasing or tagging it keeps the release rules; that a release outside the plan first asks whether to run the
+    final check or to accept and land without it, that only an express choice counts, that the suites part is
+    unchanged and that in `off` the choice holds only in this session; that existing installations need the plugin
+    update and a fresh session but no setup update, determined from the diff against v0.51.0 over
+    `templates skills/setup scripts`, and that going back to 0.51.0 means reinstalling the 0.51.0 plugin; the
+    validation entry records the spec and its four tickets with their commits, the source report, the setup
+    determination with its evidence, the unchanged setup document, the way back, the full suite, what the tests cannot
+    show, that no session was run live, and the tag, and is the file's last release entry. The rules' own sentences are
+    tests/test_feather_final_check.py's and tests/test_feather_auto_land.py's."""
+
+    # The Updates sections, paired in both languages: the section's opening sentence, then the 0.52.0 note in order.
+    UPDATES = (
+        ("## Updates and validation\n",
+         CheckoutLeasesReleaseTests.UPDATES[0][1],
+         "0.52.0 lets a commit that only marks a plan's tickets and spec done after the plan's work landed, a status-only commit, land without a final check, in auto and in `off`: main establishes from Git at each push that every commit the push adds changes only those status lines and notes, and reports the final check as not needed, which is neither a pass nor not run.",
+         "Main still pushes it only on your own words, which Auto land does not cover, and releasing or tagging it keeps the release rules.",
+         "A release or tag after the plan's work landed at a commit that changes more, other than the one the plan's final check and reviews judged, is a release outside the plan: when that commit has no valid final check pass, main first asks whether to run the final check or to accept and land the release without it, and waits, as [Automatic review](docs/reference.md#automatic-review) describes.",
+         "Only your answer that expressly chooses releasing without the final check counts, the release question's suites part is unchanged, and in `off` that choice holds only in this session, before a context compaction.",
+         "`git diff v0.51.0 HEAD -- templates skills/setup scripts` shows no change, so 0.52.0 changes no installed guidance, policy template, role definition or configuration tool, only skills the plugin loads from its package; existing installations need the plugin update and a fresh session, and no `/cc-feather:setup update` is needed.",
+         "To go back to 0.51.0, reinstall the 0.51.0 plugin; no setup update or remove is needed."),
+        ("## 更新、移除與驗證\n",
+         CheckoutLeasesReleaseTests.UPDATES[1][1],
+         "0.52.0 讓計畫的工作進入預設 branch 之後、只把它的 ticket 與 spec 標為完成的 commit（status-only commit）不需最終檢查就能進入預設 branch，auto 與 `off` 下都一樣：主 Agent 在每次 push 時從 Git 確認這次 push 加入的每個 commit 都只改了那些狀態行與註記，並把最終檢查回報為不需要，這既不是通過，也不是未執行。",
+         "主 Agent 仍只依你自己的話才 push 它，Auto land 不涵蓋這次 push；release 或 tag 它時仍依 release 的規則。",
+         "計畫的工作進入預設 branch 之後，在改動更多、且不是計畫的最終檢查與審查判斷過的 commit 上 release 或打 tag，是計畫外的 release：那個 commit 沒有有效的最終檢查通過時，主 Agent 會先問你要執行最終檢查，還是不跑它就接受並合併這次 release，並等你回答，詳見[自動審查](docs/reference.zh-TW.md#自動審查)。",
+         "只有你明確選擇不跑最終檢查就 release 的回答才算數，release 問題的套件部分不變；在 `off` 下這個選擇只在這個 session 中、context 壓縮之前有效。",
+         "`git diff v0.51.0 HEAD -- templates skills/setup scripts` 沒有任何差異，所以 0.52.0 沒有改任何已安裝的指引、政策範本、角色定義或設定工具，只改了 plugin 從套件載入的 skill；既有安裝需要更新 plugin 再開新 session，不需要做 `/cc-feather:setup update`。",
+         "要回到 0.51.0，重新安裝 0.51.0 的 plugin；不需要 setup update，也不需要先移除。"),
+    )
+    NO_SETUP_UPDATE = RetainedPassesReleaseTests.NO_SETUP_UPDATE
+    FRESH_SESSION = SmallerChecksReleaseTests.FRESH_SESSION
+    WAY_BACK = ("reinstall the 0.51.0 plugin", "重新安裝 0.51.0 的 plugin")
+    # The note's link to the reference's Automatic review section, and the heading it resolves to.
+    LINKS = tuple(links[0] for links in FinalCheckScopeFixesReleaseTests.LINKS)
+    # The note's statements that carry the rules' limits, paired in both languages.
+    LIMITS = (
+        ("in auto and in `off`", "reports the final check as not needed, which is neither a pass nor not run",
+         "only on your own words, which Auto land does not cover", "releasing or tagging it keeps the release rules",
+         "main first asks whether to run the final check or to accept and land the release without it, and waits",
+         "Only your answer that expressly chooses releasing without the final check counts",
+         "the release question's suites part is unchanged", "holds only in this session"),
+        ("auto 與 `off` 下都一樣", "並把最終檢查回報為不需要，這既不是通過，也不是未執行",
+         "仍只依你自己的話才 push 它，Auto land 不涵蓋這次 push", "release 或 tag 它時仍依 release 的規則",
+         "主 Agent 會先問你要執行最終檢查，還是不跑它就接受並合併這次 release，並等你回答",
+         "只有你明確選擇不跑最終檢查就 release 的回答才算數", "release 問題的套件部分不變", "只在這個 session 中"),
+    )
+
+    # The validation entry: the spec and tickets with their commits, the source, the setup determination with its
+    # evidence, the unchanged setup document, the way back, the full suite, what the tests cannot show, no live run
+    # and the tag.
+    ENTRY_HEADING = "\n## 0.52.0 Status commits and outside releases\n"
+    ENTRY = (
+        "Implements [the status commits and outside releases spec](specs/status-commits-and-outside-releases.md), written on 2026-11-29, added in 2234a89, given its security invariants in f509ffc and revised in b68aedc after plan review;",
+        "ticket 01, A status-only commit needs no final check to land, in 0040537;",
+        "ticket 02, A release outside the Plan asks before the final check, in 0d15839;",
+        "ticket 03, Decision record and the ADR 0021 amendment, in aaa0793 and fixed in 3826ac6 after code review, with [ADR 0026](adr/0026-a-status-only-commit-needs-no-final-check-and-a-release-outside-the-plan-asks-first.md) and an Amended by line in [ADR 0021](adr/0021-final-check-passes-are-recorded-and-clean-plans-may-land-themselves.md);",
+        "and ticket 04, Release 0.52.0, in the commit carrying this entry.",
+        "Main establishes it from Git at each push and reports its final check state as \"not needed\", never passed and never not run, so it needs no Accept and land; its push still needs the user's own words, Auto land does not cover it, and releasing or tagging it keeps the release rules.",
+        "Only the user's answer that expressly chooses that option for that commit counts, the release question's suites part is unchanged, and in off main records nothing and takes the answer only in this session before a context compaction.",
+        "The change comes from a report of a cbc-go session on cc-feather 0.51.0, where a release commit after landing changed 14 Markdown files and needed about 60 minutes of reruns.",
+        "The plugin still packages twenty-three skills, and the 0.51.0 release tests now follow the 0.52.0 note and entry.",
+        "**No setup update is required.**",
+        "`git diff --stat v0.51.0 HEAD -- templates skills/setup scripts` prints nothing, and `git diff-tree -r --name-only v0.51.0 HEAD -- templates skills/setup scripts` lists no path:",
+        "so existing installations need only the plugin update and a fresh session.",
+        "The two commands were run on this release's working tree with HEAD at 3826ac6, printing nothing, and this entry's commit changes no file under those paths.",
+        "The setup document does not change, and its count of packaged skills stays twenty-three.",
+        "To go back to 0.51.0, reinstall the 0.51.0 plugin; no setup update or remove is needed.",
+        "the full suite, `python -m unittest discover` from the repository root, with `FEATHER_LINK_TEST_DIR` under `J:\\gotmp\\`, ran",
+        "`.claude-plugin/marketplace.json` carries no version,",
+        "the pins show the text, not that a model always follows it.",
+        "No session was run live for this release:",
+        "`v0.52.0` does not exist when this entry is written.",
+        "it is created only after tickets 01, 02, 03 and 04 are accepted and only after the user's go-ahead.",
+        "`v0.51.0`, at f47bcdb, is not moved.",
+        "The review round, with the tickets' passes, the final check, the user's decision at the end of the plan and the tag, follows the commit carrying this entry and is recorded after it.",
+    )
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+    note = HandoffHistoryReleaseTests.note
+    assert_in_order = HandoffHistoryReleaseTests.assert_in_order
+
+    def test_manifest_is_0_52_0(self):
+        self.assertEqual("0.52.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_updates_sections_start_with_the_status_commits_note_in_both_languages(self):
+        previous = TestSuitesReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+            section = self.section(self.text(name), heading)
+            # The 0.52.0 note starts right after the section's opening sentence, its sentences in order, before 0.51.0's.
+            with self.subTest(readme=name, order=True):
+                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+            self.assert_in_order(section, sentences + [previous_first], name)
+
+    def test_updates_sections_state_the_rules_limits_in_both_languages(self):
+        for name, (heading, _, *sentences), limits in zip(("README.md", "README.zh-TW.md"), self.UPDATES, self.LIMITS):
+            note = self.note(name, heading, sentences)
+            for limit in limits:
+                with self.subTest(readme=name, limit=limit[:30]):
+                    self.assertIn(limit, note)
+
+    def test_updates_sections_need_no_setup_update_and_name_the_way_back_in_both_languages(self):
+        for name, (heading, _, *sentences), no_update, fresh, way_back in zip(
+                ("README.md", "README.zh-TW.md"), self.UPDATES, self.NO_SETUP_UPDATE, self.FRESH_SESSION, self.WAY_BACK):
+            note = self.note(name, heading, sentences)
+            with self.subTest(readme=name):
+                self.assertIn(no_update, note)
+                self.assertIn(fresh, note)
+                self.assertIn("`git diff v0.51.0 HEAD -- templates skills/setup scripts`", note)
+                self.assertIn(way_back, note)
+                # Absence is the contract: the note asks for no setup removal.
+                self.assertNotIn("`/cc-feather:setup remove`", note)
+
+    def test_the_note_links_resolve(self):
+        for name, (heading, _, *sentences), (link, target_file, target) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, self.LINKS):
+            note = self.note(name, heading, sentences)
+            with self.subTest(readme=name, link=link):
+                self.assertIn(link, note)
+                self.assertEqual(self.text(target_file).count(target), 1)
+
+    def test_validation_entry_records_the_release_check_and_tag(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        for sentence in self.ENTRY:
+            with self.subTest(sentence=sentence[:40]):
+                self.assertIn(sentence, entry)
+        self.assertNotIn("Setup update is required", entry)
+        # The full suite's result is recorded, not left as a placeholder.
+        self.assertNotIn("@@", entry)
+        self.assertIsNone(re.search(r"ran 0+ tests", entry))
         # The entry is the file's last release entry; only sections for work landed on main without a release follow.
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.51.0)")
+        self.assertTrue(all(heading.endswith("(on main after 0.52.0)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
