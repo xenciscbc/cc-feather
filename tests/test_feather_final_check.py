@@ -2403,6 +2403,11 @@ class DecisionRecordTests(unittest.TestCase):
     SHIPPED = {
         "review-state.md#Final check": (
             "In off and in auto, landing a status-only commit on the default branch needs no final check.",
+            "The anchor is the commit that landed the plan's work on the default branch, named by its full SHA, and the "
+            "range is the commits the push adds to the remote default branch",
+            "The anchor must be an ancestor of the tip and the tip an ancestor of the status-only commit, each shown by "
+            "`git merge-base --is-ancestor` exiting 0, every commit `git rev-list <tip>..<commit>` lists must be "
+            "status-only",
             "A status-only commit is a commit made after the plan's work landed on the default branch that changes only "
             "the `Status:` line of the plan's tickets, the note Ticket status writes below a ticket's `## Comments` "
             "heading and, where the project's tracker convention defines one, the status line of the plan's spec; "
