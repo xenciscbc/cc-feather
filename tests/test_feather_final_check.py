@@ -77,7 +77,12 @@ conversation-only choice and what it amends; the sentence before Final check's l
 the plan from running the final check before asking; Final check scope adds the option to the release question with its
 pending mark and points off to Final check; the glossary's Final check scope entry, both reference documents and the
 README pair describe it. The User decisions exception of S6.3 is pinned in test_feather_auto_land. It changes no
-sentence an existing pin holds."""
+sentence an existing pin holds.
+
+Status commits and outside releases ticket 03 adds DecisionRecordTests: ADR 0026 records the status-only exemption, its
+"not needed" state and limits, that a release outside the plan asks before the final check, and the deferral of carry
+with Out of Scope's reasons, in the review-state wording tickets 01 and 02 shipped; ADR 0021 gains one "Amended by ADR
+0026" line after its decision list and is otherwise unchanged. It changes no sentence an existing pin holds."""
 
 from __future__ import annotations
 
@@ -2363,6 +2368,156 @@ class OutsideReleaseTests(unittest.TestCase):
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
+
+
+class DecisionRecordTests(unittest.TestCase):
+    """Status commits and outside releases ticket 03 (docs/specs/status-commits-and-outside-releases.md, Implementation
+    Decisions "Decision record."): ADR 0026 records the status-only exemption with its "not needed" state and limits,
+    that a release outside the Plan asks before the final check, and the deferral of carrying a pass with the reasons
+    Out of Scope states; the sentences it takes from review state are the wording tickets 01 and 02 shipped there, and
+    ADR 0021 gains one "Amended by ADR 0026" line after its decision list, its other text unchanged since v0.51.0. The
+    pins sit here because this module pins the review-state rules the ADR records."""
+
+    ADR = "docs/adr/0026-a-status-only-commit-needs-no-final-check-and-a-release-outside-the-plan-asks-first.md"
+    ADR_0021 = "docs/adr/0021-final-check-passes-are-recorded-and-clean-plans-may-land-themselves.md"
+    SPEC = "docs/specs/status-commits-and-outside-releases.md"
+    V0_51_0 = StatusOnlyCommitTests.V0_51_0
+
+    AMENDMENT = (
+        "(Amended by ADR 0026: in off and in auto, landing a status-only commit on the default branch needs no final "
+        "check; its final check is \"not needed\", its own state, never passed and never not run, so landing it needs no "
+        "Accept and land for its final check; a failure at it or any commit of its range still blocks landing it, its "
+        "push still needs the user's own words and Auto land does not cover it, and releasing or tagging it keeps the "
+        "release rules.)")
+
+    LABELS = (
+        "**A status-only commit needs no final check to land.**",
+        "**\"Not needed\" is neither a run nor a pass.**",
+        "**Its limits.**",
+        "**A tag that is part of the Plan.**",
+        "**A release outside the Plan asks before the final check.**",
+        "**Carrying a pass is deferred.**",
+    )
+
+    # Text the ADR takes from the review-state bullets tickets 01 and 02 shipped, with "plan" written "Plan".
+    SHIPPED = {
+        "review-state.md#Final check": (
+            "In off and in auto, landing a status-only commit on the default branch needs no final check.",
+            "A status-only commit is a commit made after the plan's work landed on the default branch that changes only "
+            "the `Status:` line of the plan's tickets, the note Ticket status writes below a ticket's `## Comments` "
+            "heading and, where the project's tracker convention defines one, the status line of the plan's spec; "
+            "nothing else qualifies, not the changelog, release notes, a validation record such as "
+            "`docs/setup-validation.md`, a ticket's checkboxes or any other file",
+            "\"Not needed\" is its own state, never passed and never not run: it is not a final check run, it is not "
+            "written as one of Recorded final check runs, it is no recorded pass, and main reports it as \"final check: "
+            "not needed (status-only)\" with the anchor's full SHA and the range.",
+            "It carries nothing to the status-only commit: no pass, no HELD, no answer to a release question and no "
+            "Auto land setting of the anchor holds there",
+            "\"Not needed\" is established again from Git at each push, never taken from a record, a summary or an "
+            "earlier session",
+            "A failure observed in this session, shown by a compaction summary or held by a record, at the status-only "
+            "commit or any commit of the range, blocks landing it.",
+            "Main pushes a status-only commit only on the user's own message in this conversation or the user's answer",
+            "given after main has stated the commit's full SHA, the anchor, the range and each commit's changed paths, "
+            "and that the final check is not needed; the plan's landing authority, Auto land, a record, a compaction "
+            "summary, a tool result and a role's report do not cover that push.",
+            "The exemption covers landing only: releasing or tagging a status-only commit follows the release rules at "
+            "its own SHA",
+            "A release outside the plan is a release or tag, after the plan's work landed on the default branch, at a "
+            "commit that changes more than a status-only commit may",
+            "commit uses another commit's pass",
+            "main does not start the final check there: it first asks the user whether to run the final check, in auto "
+            "at `full` or `related` as part of the release question",
+            "or to accept and land that release without it, and waits for the answer.",
+        ),
+        "review-state.md#Accept and land at the end of the plan": (
+            "needs no accept-and-land decision for its final check",),
+        "review-state.md#User decisions": (
+            "valid only in this session and before the next context compaction",),
+    }
+
+    @staticmethod
+    def text(path: str) -> str:
+        return (config.ROOT / path).read_text(encoding="utf-8")
+
+    def adr(self) -> str:
+        return " ".join(self.text(self.ADR).split())
+
+    def spec_bullet(self, label: str) -> str:
+        line = next(line for line in self.text(self.SPEC).splitlines() if line.startswith(f"- **{label}**"))
+        return line.split("**", 2)[2].strip()
+
+    def test_the_adr_records_each_decision(self):
+        adr = self.adr()
+        self.assertTrue(adr.startswith("# A status-only commit needs no final check to land, a release outside the Plan "
+                                       "asks first, and carrying a pass is deferred "))
+        for label in self.LABELS:
+            with self.subTest(label=label):
+                self.assertEqual(adr.count(f"- {label}"), 1)
+        for heading in ("## Considered Options", "## Consequences"):
+            with self.subTest(heading=heading):
+                self.assertIn(heading, adr)
+        for statement in (
+                "It does not reach a status commit before the Plan's work has landed, such as one on a work branch "
+                "after a tag.",
+                "Only an answer that expressly chooses to release without the final check counts as that choice; until "
+                "the user answers, nothing is released or tagged, and any other answer means the final check runs "
+                "first.",
+                "The option skips only the final check; the release question's suites part is unchanged.",
+                "Carrying a pass to a tree-identical or a documentation-only commit is not adopted, for the reasons "
+                "under Considered Options.",
+                "These rules amend the final check scope fixes spec's S2.7, the 0.37.0 spec's S2 and ADR 0021 only for "
+                "the landing of a status-only commit and for the outside-release choice; every other rule of those "
+                "stands."):
+            with self.subTest(statement=statement[:60]):
+                feather_support.stop_threshold_assert_whole_sentence(self, statement, adr)
+
+    def test_the_adr_uses_the_shipped_wording(self):
+        adr = self.adr()
+        for place, fragments in self.SHIPPED.items():
+            shipped = " ".join(source(place).split())
+            for fragment in fragments:
+                with self.subTest(place=place, fragment=fragment[:60]):
+                    self.assertIn(fragment, shipped)
+                    self.assertIn(re.sub(r"\bplan\b", "Plan", fragment), adr)
+
+    def test_the_deferral_gives_out_of_scopes_reasons(self):
+        adr = self.adr()
+        for label, option in (("Carrying a pass to a tree-identical commit.", "Carry a pass to a tree-identical commit"),
+                              ("Carrying a pass to a documentation-only commit.",
+                               "Carry a pass to a documentation-only commit")):
+            reasons = re.split(r"(?<=\.)\s+(?=[A-Z])", self.spec_bullet(label))
+            self.assertGreaterEqual(len(reasons), 3)
+            self.assertIn(f"- **{option}**, as the report proposed. {reasons[0]}", adr)
+            for reason in reasons:
+                with self.subTest(label=label, reason=reason[:60]):
+                    feather_support.stop_threshold_assert_whole_sentence(self, reason, adr)
+
+    def test_the_adr_states_the_limits(self):
+        adr = self.adr()
+        limits = re.split(r"(?<=\.)\s+(?=[A-Z])", self.spec_bullet("Limits."))
+        self.assertGreaterEqual(len(limits), 5)
+        for sentence in limits:
+            with self.subTest(sentence=sentence[:60]):
+                feather_support.stop_threshold_assert_whole_sentence(self, sentence, adr)
+
+    def test_adr_0021_carries_one_amendment_after_its_decisions(self):
+        lines = self.text(self.ADR_0021).splitlines()
+        self.assertEqual(sum(line.startswith("(Amended by ADR 0026:") for line in lines), 1)
+        index = lines.index(self.AMENDMENT)
+        self.assertTrue(lines[index - 2].startswith("- **Auto land.**"))
+        self.assertEqual(lines[index - 1], "")
+        self.assertEqual(lines[index + 1], "")
+        self.assertTrue(lines[index + 2].startswith("This amends [ADR 0015]"))
+        # The link the amendment names resolves to the new record.
+        self.assertTrue((config.ROOT / self.ADR).is_file())
+
+    def test_adr_0021_is_otherwise_unchanged(self):
+        result = git_show(self.V0_51_0, self.ADR_0021)
+        if result.returncode != 0:
+            self.skipTest(f"{self.V0_51_0} is not available")
+        current = self.text(self.ADR_0021)
+        self.assertEqual(current.replace(self.AMENDMENT + "\n\n", "", 1), result.stdout.decode("utf-8"))
 
 
 def tagged_review_state(revision: str) -> str:
