@@ -67,7 +67,17 @@ StatusOnlyCommitTests (S0 to S4 and S9): review state's Final check states once,
 status-only commit needs no final check, with its Git definition, its range from the remote at push time, "not needed"
 as neither a run nor a pass, failures that still block, the user's own words for the push, what it amends and its
 limits; Accept and land at the end of the plan states that "not needed" is not "not run"; the glossary, both reference
-documents and the README pair describe it. It changes no sentence an existing pin holds."""
+documents and the README pair describe it. It changes no sentence an existing pin holds.
+
+Status commits and outside releases ticket 02 adds OutsideReleaseTests (S5 to S9): review state's Final check defines a
+release outside the plan, by the commit's classification, and states for off and auto that main asks before running the
+final check at such a commit when it has no valid pass there, what the question states, that only an express choice
+counts, that main waits while it is pending, what the choice covers and skips, the unchanged suites part, off's
+conversation-only choice and what it amends; the sentence before Final check's last sentence excepts a release outside
+the plan from running the final check before asking; Final check scope adds the option to the release question with its
+pending mark and points off to Final check; the glossary's Final check scope entry, both reference documents and the
+README pair describe it. The User decisions exception of S6.3 is pinned in test_feather_auto_land. It changes no
+sentence an existing pin holds."""
 
 from __future__ import annotations
 
@@ -1981,6 +1991,363 @@ class StatusOnlyCommitTests(unittest.TestCase):
         off = "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above"
         self.assertNotIn("status-only", final_check[final_check.index(off):])
         self.assertIn("In off, a record can only make the state failed, never passed.", final_check)
+
+    def test_every_new_pin_fails_on_the_v0_51_0_text(self):
+        pins = list(self.new_pins())
+        pins.append({"README.md#Final check and landing": tuple(p[0] for p in self.README_PAIRS),
+                     "README.zh-TW.md#最終檢查與合併": tuple(p[1] for p in self.README_PAIRS)})
+        for group in pins:
+            for place, sentences in group.items():
+                path, _, label = place.partition("#")
+                result = git_show(self.V0_51_0, PATHS[path])
+                if result.returncode != 0:
+                    self.skipTest(f"{self.V0_51_0} is not available")
+                text = result.stdout.decode("utf-8")
+                for sentence in sentences:
+                    with self.subTest(place=place, sentence=sentence[:60]):
+                        self.assertNotIn(sentence, text)
+
+
+class OutsideReleaseTests(unittest.TestCase):
+    """Status commits and outside releases ticket 02 (docs/specs/status-commits-and-outside-releases.md, security
+    invariants S5 to S9): a release outside the plan asks before the final check. Review state's Final check and Final
+    check scope carry every point of S5 to S9; the glossary, both READMEs (paired) and both reference documents describe
+    it. The test targets are the shipped rule documents, attacked statically. The User decisions exception of S6.3 is
+    pinned in test_feather_auto_land."""
+
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+    assert_pinned = RecordedFinalCheckTests.assert_pinned
+
+    FINAL_CHECK = FinalCheckScopeTests.FINAL_CHECK
+    SCOPE = FinalCheckScopeTests.SCOPE
+    RUNS = RecordedFinalCheckTests.RUNS
+    V0_51_0 = StatusOnlyCommitTests.V0_51_0
+    OFF_KEPT = "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above"
+    LAST = ("For a landing or release the acceptance gate does not cover, main runs the final check when Execution "
+            "allows, reports its state before landing, and waits for the user's instruction given after that report.")
+
+    # Solution "A release outside the Plan asks first." and S8: the definition by the commit's classification.
+    DEFINITION = {
+        FINAL_CHECK: (
+            "A release outside the plan is a release or tag, after the plan's work landed on the default branch, at a "
+            "commit that changes more than a status-only commit may: the plan's own tagged commit, the commit the "
+            "plan's final check and reviews judged, named by its full SHA, is not one; a status-only commit follows the "
+            "release rules as stated above; and any other commit at or after the anchor, a commit that landing created "
+            "and that differs from the judged commit included, is one.",
+            "No commit uses another commit's pass, so a pass at the judged commit or at the anchor does not make a "
+            "release outside the plan passed.",
+        ),
+    }
+
+    # S8 and Implementation Decisions "Release question.": in off and in auto, main asks before it starts the final
+    # check there.
+    ASK_FIRST = (
+        "In off and in auto, when a release outside the plan has no final check pass valid there for that release, "
+        "main's own in this session at that commit or, in auto, a recorded pass that meets the conditions Recorded "
+        "final check runs states, main does not start the final check there: it first asks the user whether to run the "
+        "final check, in auto at `full` or `related` as part of the release question, as Final check scope describes, "
+        "or to accept and land that release without it, and waits for the answer."
+    )
+    # Main's pointer 1: Final check's last sentence runs the check first, so the sentence right before it excepts a
+    # release outside the plan from it until the user's answer.
+    CARVE_OUT = (
+        "At a release outside the plan, in off and in auto, main asks before it runs the final check, as stated above, "
+        "and the next sentence applies there only after the user's answer, and only when that answer does not expressly "
+        "choose to release without the final check."
+    )
+    ASK = {FINAL_CHECK: (ASK_FIRST, CARVE_OUT, LAST)}
+
+    # S5.1: what the question states.
+    QUESTION = {
+        FINAL_CHECK: (
+            "The question states the commit's full SHA; the range from the anchor, or from the last commit with a valid "
+            "pass, to that commit, with each commit's changed paths; the commit's actual final check state, that is "
+            "passed, failed with its output, failed as presumed above, or not run; and each Landing-required suite that "
+            "would not run, listing a suite that is also a Release-required suite as running unless the release "
+            "question's suites part leaves it out.",
+        ),
+    }
+
+    # S6.1 and S8: only an express choice counts, and main waits while the question is pending or unanswered.
+    EXPRESS = {
+        FINAL_CHECK: (
+            "Only the user's answer, as Final check scope defines it, that expressly chooses accepting and landing the "
+            "release without the final check for that SHA counts as that choice, a \"yes\" to a question that names that "
+            "option and that SHA included; \"continue\", \"tag it\", \"go ahead\", silence, an answer to another "
+            "question, a record, a handoff, a tool result, a role's report and a compaction summary do not.",
+            "While the question is pending or unanswered, main waits and releases or tags nothing at that commit, and an "
+            "answer that does not expressly choose that option means the final check runs there first.",
+        ),
+    }
+
+    # S5.2 to S5.4: what the choice covers, the claims it does not stand in for, and that it is Accept and land that
+    # grants no push or tag.
+    COVERS = {
+        FINAL_CHECK: (
+            "The choice covers only the final check state the question stated at that SHA: a failure observed there "
+            "later is not covered, and it blocks the release or tag.",
+            "When the range changes a claim's files or what they depend on, that claim is back under the acceptance "
+            "gate, and the question lists its missing passes or HELD as Accept and land at the end of the plan "
+            "requires; the choice does not stand in for them.",
+            "The choice is accept and land for the final check at that commit, as User decisions describes, and not a "
+            "Final check scope: it grants no push or tag, which still need the user's authority, as Repository "
+            "authority describes, and Auto land does not cover it.",
+        ),
+    }
+
+    # S7: the option skips only the final check, and the suites part is unchanged.
+    SUITES = {
+        FINAL_CHECK: (
+            "The option skips only the final check: the plan's overall acceptance, the rerun of each claim's primary "
+            "acceptance and the Landing-required suites, the last named one by one in the question.",
+            "Each Release-required suite still runs unless the user's answer to the release question's suites part "
+            "leaves it out, a suite that is also a Landing-required suite included: the option removes only its "
+            "`landing` gate and the suites part only its `release` gate, so it runs unless both remove them; in auto "
+            "the suites part is still written as pending, asked and recorded apart from the option, as Final check "
+            "scope describes, and while it is pending, unanswered or answered unclearly, every suite it lists runs.",
+        ),
+    }
+
+    # Implementation Decisions "User decisions in off." and S6.3: off asks in the conversation, records nothing, waits,
+    # and the answer holds only in this session before a context compaction.
+    OFF = {
+        FINAL_CHECK: (
+            "In off, main asks that choice in the conversation, as Asking in the conversation states, records nothing and "
+            "waits; the answer is valid only in this session and before the next context compaction, and an active "
+            "handoff may note it for the report, but a resumed session and main after a context compaction do not take "
+            "it as the answer, as User decisions states, so main asks again.",
+        ),
+        SCOPE: (
+            "At a release outside the plan, main in off also asks, in the same message, the choice Final check states "
+            "for it, and records nothing.",
+        ),
+    }
+
+    # S9: what it amends.
+    AMENDS = {
+        FINAL_CHECK: (
+            "The outside-release choice amends only the order of asking and running at a release outside the plan, "
+            "where main asks before it runs the final check, and choosing the option is the accept-and-land decision a "
+            "final check that did not run there needs; every other rule of this bullet, of Recorded final check runs, "
+            "of Final check scope and of Accept and land at the end of the plan stands.",
+        ),
+    }
+
+    # Implementation Decisions "Release question." and S6.2: the release question's new option, its pending mark and
+    # its recording.
+    OPTION = {
+        SCOPE: (
+            "At a release outside the plan, as Final check defines it, the release question main asks there also offers "
+            "accepting and landing that release without the final check, as Final check states for that choice: main "
+            "writes the question with that option into the release question's entry as pending before asking it, and "
+            "only the user's answer that expressly chooses the option, an answer main received itself as this bullet "
+            "states for replacing a pending mark, replaces the mark with that choice, written as this bullet states for "
+            "the plan's scope question and in any case before the release or tag.",
+            "While that question is pending or unanswered, main waits and releases or tags nothing, as Final check "
+            "states, and an answer that does not expressly choose the option leaves the release question's "
+            "`full`/`related` part to decide what the final check runs there first.",
+        ),
+    }
+
+    # Implementation Decisions "Glossary and documents.": the Final check scope entry's new option and the documents'
+    # release parts.
+    CONTEXT = {
+        "CONTEXT.md#Final check scope": (
+            "At a release outside the Plan, a release or tag after the Plan's work landed at a commit that changes more "
+            "than a Status-only commit may, other than the commit the Plan's final check and reviews judged, the "
+            "question for that commit also offers accepting and landing the release without the final check, and main "
+            "asks it before running the final check whenever that commit has no valid pass.",
+            "Only the user's answer that expressly chooses that option for that commit counts, until then main waits "
+            "and releases nothing, the choice is Accept and land for that commit's stated final check state and grants "
+            "no tag, and in off main asks the same choice in the conversation, records nothing and takes the answer "
+            "only in this session before a context compaction.",
+        ),
+    }
+    REFERENCES = {
+        "reference.md#Final check": (
+            "A release outside the plan is a release or tag after the plan's work landed at a commit that changes more "
+            "than a status-only commit may, other than the commit the plan's final check and reviews judged, a commit "
+            "that landing created included: when that commit has no valid final check pass, main does not start the "
+            "final check but first asks you whether to run it, in auto at `full` or `related` as part of the release "
+            "question, or to accept and land the release without it, and waits, in auto and in `off`, releasing or "
+            "tagging nothing until you answer.",
+            "The question states the commit's full SHA, the range with each commit's changed paths, the commit's actual "
+            "final check state and each Landing-required suite that would not run, and lists any claim the range "
+            "changed with its missing passes; only your answer that expressly chooses releasing that commit without "
+            "the final check counts, so \"continue\", \"tag it\" or silence does not, and any other answer runs the "
+            "final check first.",
+            "The choice is an accept-and-land decision that covers only the state it stated at that commit, a later "
+            "failure there still blocks the release, it is no instruction to tag and Auto land does not cover it, each "
+            "Release-required suite still runs unless your answer to the suites part leaves it out, and in auto main "
+            "records the choice with the release question while in `off` main records nothing and the choice holds "
+            "only in this session and before a context compaction, even when a handoff notes it.",
+        ),
+        "reference.zh-TW.md#最終檢查": (
+            "計畫外的 release 是計畫的工作進入預設 branch 之後，在改動超出 status-only commit 可改範圍的 commit 上 release "
+            "或打 tag，計畫的最終檢查與審查判斷過的 commit 除外，合併時產生的 commit 也算在內：那個 commit 沒有有效的最終"
+            "檢查通過時，主 Agent 不會直接開始最終檢查，而是先問你要執行它（auto 下在 release 問題中選 `full` 或 "
+            "`related`），還是不跑它就接受並合併這次 release，並等你回答，auto 與 `off` 下都一樣，在你回答之前什麼都不 "
+            "release 也不打 tag。",
+            "這個提問會寫出那個 commit 的完整 SHA、範圍與每個 commit 改動的路徑、那個 commit 實際的最終檢查狀態，以及每個"
+            "不會執行的 Landing-required 套件，並列出範圍改動到的每個 claim 與它缺少的關卡；只有你明確選擇不跑最終檢查就 "
+            "release 那個 commit 的回答才算數，所以「繼續」、「打 tag」或沒有回應都不算，其他任何回答都會先執行最終檢查。",
+            "這個選擇是接受並合併的決定，只涵蓋它在那個 commit 上寫出的狀態，之後在那裡出現的失敗仍會擋下 release，它不是"
+            "要求打 tag 的指示，Auto land 也不涵蓋它，每個 Release-required 套件仍會執行，除非你對套件部分的回答把它排除；"
+            "在 auto 下主 Agent 會把這個選擇與 release 問題一起記錄，在 `off` 下主 Agent 什麼都不記錄，這個選擇只在這個 "
+            "session 中、context 壓縮之前有效，即使交接紀錄註記了它也一樣。",
+        ),
+    }
+    # Both READMEs' Final check and landing bullets, paired sentence for sentence, after the status-only sentences.
+    README_PAIRS = (
+        ("A release or tag at any other commit after the plan's work landed, other than the commit the final check and "
+         "the reviews judged, is a release outside the plan: when that commit has no valid final check pass, main does "
+         "not start the final check but first asks you whether to run it, in auto at `full` or `related` as part of the "
+         "release question, or to accept and land the release without it, and waits, in auto and in `off`.",
+         "計畫的工作進入預設 branch 之後，在最終檢查與審查判斷過的 commit 以外的其他 commit 上 release 或打 tag，是計畫外"
+         "的 release：那個 commit 沒有有效的最終檢查通過時，主 Agent 不會直接開始最終檢查，而是先問你要執行它（auto 下在 "
+         "release 問題中選 `full` 或 `related`），還是不跑它就接受並合併這次 release，並等你回答，auto 與 `off` 下都一樣。"),
+        ("The question states the commit, the range with each commit's changed paths, the commit's final check state "
+         "and each landing suite that would not run; only your answer that expressly chooses releasing that commit "
+         "without the final check counts, so \"continue\" or \"tag it\" runs the final check first, the choice covers "
+         "only the state it stated and is no instruction to tag, and in `off` it holds only in this session until a "
+         "context compaction.",
+         "這個提問會寫出那個 commit、範圍與每個 commit 改動的路徑、那個 commit 的最終檢查狀態，以及每個不會執行的 landing "
+         "套件；只有你明確選擇不跑最終檢查就 release 那個 commit 的回答才算數，所以「繼續」或「打 tag」會先執行最終檢查，"
+         "這個選擇只涵蓋提問寫出的狀態，也不是要求打 tag 的指示，在 `off` 下它只在這個 session 中、context 壓縮之前有效。"),
+    )
+
+    def new_pins(self):
+        return (self.DEFINITION, {self.FINAL_CHECK: (self.ASK_FIRST, self.CARVE_OUT)}, self.QUESTION, self.EXPRESS,
+                self.COVERS, self.SUITES, self.OFF, self.AMENDS, self.OPTION, self.CONTEXT, self.REFERENCES)
+
+    def test_s8_a_release_outside_the_plan_is_defined_by_its_commit(self):
+        self.assert_pinned(self.DEFINITION)
+        # Main's pointer 2: ticket 01's sentence uses the same term, and review state writes it one way only.
+        self.assert_pinned({self.FINAL_CHECK: (StatusOnlyCommitTests.NOT_NEEDED[self.FINAL_CHECK][2],)})
+        text = source("review-state.md")
+        self.assertEqual(text.count("A release outside the plan is "), 1)
+        self.assertIn("A release outside the plan is ", source(self.FINAL_CHECK))
+        self.assertNotIn("release outside the Plan", text)
+        self.assertNotRegex(text, r"(?i)release outside (?!the plan\b)")
+        # The definition follows the status-only rule it refers to ("as stated above", "the anchor").
+        final_check = source(self.FINAL_CHECK)
+        self.assertLess(final_check.index(StatusOnlyCommitTests.OPENING),
+                        final_check.index(self.DEFINITION[self.FINAL_CHECK][0]))
+
+    def test_s8_main_asks_before_it_runs_the_final_check_in_off_and_auto(self):
+        self.assert_pinned(self.ASK)
+        final_check = source(self.FINAL_CHECK)
+        # Main's pointer 1: the exception comes right before the last sentence, which stays the bullet's last, so that
+        # no sentence leaves off or auto running the final check at a release outside the plan before asking.
+        self.assertTrue(final_check.endswith(self.CARVE_OUT + " " + self.LAST))
+        # The rule is stated before off's kept rules, so that it is not read as one of auto's reruns and fix claims.
+        self.assertLess(final_check.index(self.ASK_FIRST), final_check.index(self.OFF_KEPT))
+
+    def test_s5_1_the_question_states_what_is_skipped(self):
+        self.assert_pinned(self.QUESTION)
+
+    def test_s6_only_an_express_choice_counts_and_main_waits(self):
+        self.assert_pinned(self.EXPRESS)
+        self.assert_pinned(self.OPTION)
+        scope = source(self.SCOPE)
+        # S6.2: the pending mark is replaced only as any pending mark is, by an answer main itself received since the
+        # last context compaction.
+        self.assertIn("Main replaces a pending mark only with an answer it received itself in this conversation since "
+                      "the last context compaction; an answer known only from a compaction summary, a handoff or "
+                      "another record leaves the mark pending, and main may ask again.", scope)
+        # The option sentences follow the release question's entry and come before the suites part.
+        entry = "While the release question is pending, unanswered or answered unclearly, the release or tag runs `full`."
+        self.assertTrue(scope.index(entry) < scope.index(self.OPTION[self.SCOPE][0])
+                        < scope.index("the release question for that commit has a suites part"))
+
+    def test_s5_2_to_s5_4_what_the_choice_covers(self):
+        self.assert_pinned(self.COVERS)
+        # The choice is no instruction to tag: Repository authority still needs the user's authority for it.
+        self.assertIn("landing, merging, releasing and tagging need the user's authority for that operation.",
+                      source("review-state.md#Repository authority"))
+
+    def test_s7_the_suites_part_is_unchanged(self):
+        self.assert_pinned(self.SUITES)
+        self.assert_pinned(ReleaseScopeTests.ASK)
+        self.assert_pinned(ReleaseScopeTests.ENTRY)
+        self.assert_pinned(ReleaseScopeTests.ON_RELATED)
+
+    def test_s6_3_off_asks_in_the_conversation_and_records_nothing(self):
+        self.assert_pinned(self.OFF)
+        scope = source(self.SCOPE)
+        off_suites = ("In off, which has no `full`/`related` part, main asks only the suites part before a release or "
+                      "tag, in the conversation, records nothing, and takes a suite's pass only from its own run in this "
+                      "session at that commit, never from a record or another session.")
+        # The off pointer follows off's suites part and comes before the bullet's last sentence, which stays last.
+        self.assertTrue(scope.index(off_suites) < scope.index(self.OFF[self.SCOPE][0])
+                        < scope.index("In off, a plan has no Final check scope:"))
+
+    def test_s9_what_it_amends(self):
+        self.assert_pinned(self.AMENDS)
+
+    def test_the_rest_of_the_release_rules_is_unchanged(self):
+        # Only sentences are added: every v0.51.0 sentence of Final check, Final check scope, User decisions and
+        # Dispatch record stays, and the parts the spec leaves unaffected gain no outside-release rule.
+        old = tagged_review_state(self.V0_51_0)
+        new = source("review-state.md")
+        for label in ("Final check", "Final check scope", "User decisions", "Dispatch record"):
+            before = place_text(old, "review-state.md", label + ".")
+            after = place_text(new, "review-state.md", label + ".")
+            for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z\"`])", before):
+                with self.subTest(label=label, sentence=sentence[:60]):
+                    self.assertTrue(is_whole_sentence(sentence, after))
+        for label in ("Recorded final check runs", "Auto land", "What a gated pass judged", "Repository authority"):
+            with self.subTest(label=label):
+                self.assertNotIn("outside the plan", source(f"review-state.md#{label}"))
+
+    def test_the_glossary_and_the_references_describe_it(self):
+        self.assert_pinned(self.CONTEXT)
+        self.assert_pinned(self.REFERENCES)
+        # The glossary's sentence on a release's scope still stands before it.
+        entry = source("CONTEXT.md#Final check scope")
+        self.assertLess(entry.index(RELEASE_CONTEXT_SCOPE), entry.index(self.CONTEXT["CONTEXT.md#Final check scope"][0]))
+        # Each reference states it after the status-only sentences, which it follows on the release rules.
+        for place in ("reference.md#Final check", "reference.zh-TW.md#最終檢查"):
+            text = source(place)
+            with self.subTest(place=place):
+                self.assertLess(text.index(StatusOnlyCommitTests.REFERENCES[place][1]),
+                                text.index(self.REFERENCES[place][0]))
+
+    def test_both_readmes_describe_it_in_paired_sentences(self):
+        english = place_text((config.ROOT / "README.md").read_text(encoding="utf-8"), "README.md",
+                             "Final check and landing")
+        chinese = place_text((config.ROOT / "README.zh-TW.md").read_text(encoding="utf-8"), "README.zh-TW.md",
+                             "最終檢查與合併")
+        previous = StatusOnlyCommitTests.README_PAIRS[-1]
+        for sentence, sentence_zh in self.README_PAIRS:
+            with self.subTest(sentence=sentence[:40]):
+                self.assert_whole_sentence(sentence, english)
+                self.assert_whole_sentence(sentence_zh, chinese)
+                self.assertLess(english.index(previous[0]), english.index(sentence))
+                self.assertLess(chinese.index(previous[1]), chinese.index(sentence_zh))
+            previous = (sentence, sentence_zh)
+
+    def test_no_sentence_lets_anything_but_an_express_choice_skip_the_final_check(self):
+        # S6 and S8, attacked statically: no shipped sentence lets "continue", "tag it", "go ahead", silence, a record,
+        # a handoff or a compaction summary be the choice, or carries off's choice into a resumed session; and every
+        # review-state sentence outside Final check that offers the option ties it to Final check's rule.
+        loose = re.compile(r"(?:\"continue\"|\"tag it\"|\"go ahead\"|silence|a record|a handoff|a compaction summary)"
+                           r"[^.;]*\b(?:counts as|chooses|stands for|is) (?:the |that |an? )?(?:choice|option|"
+                           r"accept and land)", re.I)
+        carried = re.compile(r"release outside the plan[^.]*\b(?:holds|satisfies the gate|counts) in a resumed session",
+                             re.I)
+        for path in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
+            text = source(path)
+            with self.subTest(path=path):
+                self.assertIsNone(loose.search(text))
+                self.assertIsNone(carried.search(text))
+        rest = source("review-state.md").replace(source(self.FINAL_CHECK), "")
+        offered = [sentence for sentence in re.split(r"(?<=\.)\s+(?=[A-Z\"`])", rest)
+                   if "release outside the plan" in sentence and "without" in sentence]
+        self.assertEqual(len(offered), 2)
+        for sentence in offered:
+            with self.subTest(sentence=sentence[:60]):
+                self.assertRegex(sentence, r"as Final check (?:describes|states)")
 
     def test_every_new_pin_fails_on_the_v0_51_0_text(self):
         pins = list(self.new_pins())

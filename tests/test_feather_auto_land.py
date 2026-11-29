@@ -1098,5 +1098,45 @@ class AutoLandRuleTests(unittest.TestCase):
                 self.assertTrue(text.split(related, 1)[1].split("\n### ", 1)[1].startswith(auto_land))
 
 
+class OutsideReleaseUserDecisionTests(unittest.TestCase):
+    """Status commits and outside releases ticket 02 (docs/specs/status-commits-and-outside-releases.md, Implementation
+    Decisions "User decisions in off." and security invariant S6.3): User decisions' rule that an accept-and-land
+    decision an active handoff records still satisfies the gate in a resumed session gains its one exception, the off
+    choice to release outside the plan without the final check. This file held no User decisions pin before; the
+    ticket's Final check and release question pins are in test_feather_final_check."""
+
+    source = AutoLandRuleTests.source
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+    assert_pinned = feather_support.stop_threshold_assert_pinned
+
+    PLACE = "review-state.md#User decisions"
+    RULE = ("Unlike a pass, it is the user's decision, so one recorded in an active handoff still satisfies the gate in a "
+            "resumed session while no relevant change has followed the commit it names.")
+    EXCEPTION = ("The exception is the choice in off to accept and land a release outside the plan without its final "
+                 "check, as Final check describes: it is valid only in this session and before the next context "
+                 "compaction, and an active handoff may note it for the report, but a resumed session and main after a "
+                 "context compaction do not take it as the user's answer.")
+
+    def test_the_off_choice_is_the_one_exception_to_the_handoff_rule(self):
+        self.assert_pinned({self.PLACE: (self.RULE, self.EXCEPTION)})
+        # The exception follows the rule it excepts directly, and the rule itself is unchanged.
+        self.assertIn(self.RULE + " " + self.EXCEPTION, self.source(self.PLACE))
+
+    def test_final_check_states_the_same_limit_and_points_to_it(self):
+        final_check = self.source("review-state.md#Final check")
+        self.assertIn("the answer is valid only in this session and before the next context compaction, and an active "
+                      "handoff may note it for the report, but a resumed session and main after a context compaction do "
+                      "not take it as the answer, as User decisions states, so main asks again.", final_check)
+
+    def test_no_sentence_lets_a_handoff_carry_the_off_choice(self):
+        # S6.3, attacked statically: no shipped sentence lets a handoff, a record or a compaction summary carry the
+        # off choice into a resumed session or past a compaction.
+        carried = re.compile(r"(?:handoff|record|compaction summary)[^.;]*\b(?:carries|keeps|holds|satisfies)[^.;]*"
+                             r"release outside the plan", re.I)
+        for place in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
+            with self.subTest(place=place):
+                self.assertIsNone(carried.search(self.source(place)))
+
+
 if __name__ == "__main__":
     unittest.main()
