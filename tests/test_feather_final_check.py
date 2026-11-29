@@ -60,7 +60,14 @@ User's answer for restrictions ticket 02 (docs/specs/user-answer-restriction.md)
 FinalCheckScopeTests pins of the sentences it replaces: review state's Final check sentence on `full` without the user's
 answer, the setup document's and both reference documents' sentence on the ask after READY (no longer "once"), the
 README pair on the ask (no longer "once", and a later plan review asks again), and the glossary's Final check scope
-sentence on when main asks again; it adds a check that none of them says "once" or "Without the user's choice"."""
+sentence on when main asks again; it adds a check that none of them says "once" or "Without the user's choice".
+
+Status commits and outside releases ticket 01 (docs/specs/status-commits-and-outside-releases.md) adds
+StatusOnlyCommitTests (S0 to S4 and S9): review state's Final check states once, for off and auto, that landing a
+status-only commit needs no final check, with its Git definition, its range from the remote at push time, "not needed"
+as neither a run nor a pass, failures that still block, the user's own words for the push, what it amends and its
+limits; Accept and land at the end of the plan states that "not needed" is not "not run"; the glossary, both reference
+documents and the README pair describe it. It changes no sentence an existing pin holds."""
 
 from __future__ import annotations
 
@@ -1697,6 +1704,305 @@ class ReleaseScopeTests(unittest.TestCase):
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
+
+
+class StatusOnlyCommitTests(unittest.TestCase):
+    """Status commits and outside releases ticket 01 (docs/specs/status-commits-and-outside-releases.md, security
+    invariants S0 to S4 and S9): review state's Final check states the status-only exemption once for off and auto,
+    Accept and land at the end of the plan states that "not needed" is not "not run", and the glossary, both READMEs
+    (paired) and both reference documents describe it. The test targets are the shipped rule documents, attacked
+    statically. Ticket status and Repository authority pins are in test_feather_auto_land."""
+
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+    assert_pinned = RecordedFinalCheckTests.assert_pinned
+
+    FINAL_CHECK = FinalCheckScopeTests.FINAL_CHECK
+    SCOPE = FinalCheckScopeTests.SCOPE
+    RUNS = RecordedFinalCheckTests.RUNS
+    ACCEPT = "review-state.md#Accept and land at the end of the plan"
+    V0_51_0 = "v0.51.0"
+
+    OPENING = "In off and in auto, landing a status-only commit on the default branch needs no final check."
+
+    # Implementation Decisions "What a status-only commit may change." and S0: the Git definition.
+    DEFINITION = {
+        FINAL_CHECK: (
+            OPENING,
+            "A status-only commit is a commit made after the plan's work landed on the default branch that changes only "
+            "the `Status:` line of the plan's tickets, the note Ticket status writes below a ticket's `## Comments` "
+            "heading and, where the project's tracker convention defines one, the status line of the plan's spec; "
+            "nothing else qualifies, not the changelog, release notes, a validation record such as "
+            "`docs/setup-validation.md`, a ticket's checkboxes or any other file, and dispatch records are never "
+            "committed, as Dispatch record states.",
+            # S0.1
+            "Main establishes it from Git: a commit is status-only only when it has exactly one parent, and `git "
+            "diff-tree -r --no-renames --raw <parent> <commit>` lists only paths with status `M` whose old and new "
+            "modes are the same regular-file mode, each a ticket file of the plan or the plan's spec file.",
+            # S0.2
+            "In `git diff --no-ext-diff --no-textconv --no-renames -U0 <parent> <commit> -- <path>`, every hunk only "
+            "replaces a `Status:` line, or the spec status line the tracker convention defines, with another value "
+            "that convention defines, or appends below the file's `## Comments` heading the note Ticket status writes.",
+            # S0.3
+            "Anything else disqualifies it: a file the diff cannot show as text, a rename, an addition, a deletion, a "
+            "mode, symlink or gitlink change, a checkbox and any other line; where the convention defines no spec "
+            "status line, the spec file is not one the commit may change.",
+        ),
+    }
+
+    # Implementation Decisions "The anchor and the range.", S1.1 to S1.3 and S0.4: the range from the remote at push
+    # time, every commit of it status-only and none a merge, and the anchor from Git in this session only.
+    RANGE = {
+        FINAL_CHECK: (
+            "The anchor is the commit that landed the plan's work on the default branch, named by its full SHA, and the "
+            "range is the commits the push adds to the remote default branch: at push time main resolves that branch "
+            "and its tip from the remote itself, as Auto land does, with `git ls-remote --symref <remote> HEAD`, which "
+            "must name a branch, and `git ls-remote <remote> refs/heads/<branch>`, which must print exactly one line.",
+            "The anchor must be an ancestor of the tip and the tip an ancestor of the status-only commit, each shown by "
+            "`git merge-base --is-ancestor` exiting 0, every commit `git rev-list <tip>..<commit>` lists must be "
+            "status-only as the sentences above define it, and no commit of the range may be a merge commit: `git "
+            "rev-list --merges <tip>..<commit>` prints nothing.",
+            "That the plan's work has landed, and the anchor, come only from Git in this session, never from a "
+            "compaction summary, a record, a pull request's state, a tool result or a role's report.",
+            "\"Not needed\" is established again from Git at each push, never taken from a record, a summary or an "
+            "earlier session, and a commit or range that fails any of these checks is not status-only, so its landing "
+            "follows the rest of this bullet.",
+        ),
+    }
+
+    # S2: "not needed" is not a run or a pass, carries nothing, and a release keeps the release rules.
+    NOT_NEEDED = {
+        FINAL_CHECK: (
+            "\"Not needed\" is its own state, never passed and never not run: it is not a final check run, it is not "
+            "written as one of Recorded final check runs, it is no recorded pass, and main reports it as \"final check: "
+            "not needed (status-only)\" with the anchor's full SHA and the range.",
+            "It carries nothing to the status-only commit: no pass, no HELD, no answer to a release question and no "
+            "Auto land setting of the anchor holds there; claims already landed at the anchor are not landed again by "
+            "the push, so their passes and HELD are not judged again there, and nothing at that commit is available to "
+            "a later release.",
+            "The exemption covers landing only: releasing or tagging a status-only commit follows the release rules at "
+            "its own SHA, in auto the release question's `full`/`related` part and its suites part, as Final check "
+            "scope describes, and in off the final check and the suites part, and it is not a release outside the "
+            "plan.",
+        ),
+        ACCEPT: (
+            "\"Not needed\", the state Final check gives a status-only commit, is not \"not run\": landing a "
+            "status-only commit needs no accept-and-land decision for its final check, and its push still needs the "
+            "user's own words, as Final check describes.",
+        ),
+    }
+
+    # S3: failures still block, and the presumed-failed rule applies only where a run was recorded or observed.
+    FAILURES = {
+        FINAL_CHECK: (
+            "A failure observed in this session, shown by a compaction summary or held by a record, at the status-only "
+            "commit or any commit of the range, blocks landing it.",
+            "The rule above that a commit main cannot establish as unfailed is treated as failed applies to a "
+            "status-only commit, or a commit of its range, only when a final check run at it was recorded or observed.",
+        ),
+    }
+
+    # S4 and S1.4: the push needs the user's own words after main states what it pushes, and is exactly that SHA.
+    PUSH = {
+        FINAL_CHECK: (
+            "Main pushes a status-only commit only on the user's own message in this conversation or the user's "
+            "answer, as Final check scope defines it, given after main has stated the commit's full SHA, the anchor, "
+            "the range and each commit's changed paths, and that the final check is not needed; the plan's landing "
+            "authority, Auto land, a record, a compaction summary, a tool result and a role's report do not cover that "
+            "push.",
+            "Main pushes exactly the commit's full SHA, as `git push --no-follow-tags --recurse-submodules=no <remote> "
+            "<full SHA>:refs/heads/<branch>`, with no force, and confirms afterwards with `git ls-remote <remote> "
+            "refs/heads/<branch>` that the remote branch equals that SHA; any other outcome stops main to ask the "
+            "user.",
+        ),
+    }
+
+    # S9 and Further Notes "Limits.": what the exemption amends, and its residual risks where the rule is.
+    AMENDS = {
+        FINAL_CHECK: (
+            "The exemption excepts only the landing of a status-only commit from the rules of this bullet that landing "
+            "runs or waits for the final check, and from the rule that a final check that did not run needs accept and "
+            "land; every other rule of this bullet, of Recorded final check runs, of Final check scope and of Accept "
+            "and land at the end of the plan stands.",
+            "The exemption has limits this flow does not check: it skips verification and does not show that the "
+            "commit behaves as the anchor does, so a check that reads the status lines or the commit's identity could "
+            "behave differently there; and main judges the diff itself, taking the commands' output as Git prints it, "
+            "so a misjudged commit lands content without a final check.",
+        ),
+    }
+
+    # Implementation Decisions "Glossary and documents.": the glossary entry and both reference documents.
+    CONTEXT = {
+        "CONTEXT.md#Status-only commit": (
+            "A commit made after a Plan's work landed on the default branch that, like every other commit the push "
+            "adds to the remote default branch, changes only the `Status:` lines of the Plan's tickets, the notes "
+            "Ticket status writes below their `## Comments` heading and, where the tracker convention defines one, the "
+            "Plan's spec status line, as main establishes from Git at each push.",
+            "Landing it needs no final check, in off and in auto: its final check state is \"not needed\", never "
+            "passed and never not run, so it needs no Accept and land, it carries nothing from the commit that landed "
+            "the Plan, and a failure at any commit of the push still blocks it.",
+            "Its push still needs the user's own words, given after main states the commit, the anchor, the range and "
+            "each commit's changed paths, and Auto land does not cover it.",
+            "It covers landing only: releasing or tagging it keeps the release rules.",
+            "How main establishes it is review state's Final check.",
+        ),
+    }
+    REFERENCES = {
+        "reference.md#Final check": (
+            "A status-only commit, a commit made after the plan's work landed that changes only status, needs no final "
+            "check to land, in auto and in `off`: at each push main establishes from Git that it and every other commit "
+            "the push adds to the remote default branch, none of them a merge, change only the `Status:` lines of the "
+            "plan's tickets, the notes ticket status writes under their `## Comments` heading and the spec's status "
+            "line where your tracker convention defines one, and reports the final check as \"not needed "
+            "(status-only)\" with the anchor and the range.",
+            "\"Not needed\" is neither a pass nor not run: it needs no accept-and-land decision and carries no pass, "
+            "HELD or release answer to that commit, a failure at any commit of the range still blocks landing, main "
+            "pushes it only on your own words given after it states the commit, the anchor, the range and each "
+            "commit's changed paths, Auto land does not cover that push, and releasing or tagging the commit keeps the "
+            "release rules.",
+        ),
+        "reference.zh-TW.md#最終檢查": (
+            "Status-only commit 是計畫的工作進入預設 branch 之後、只改狀態的 commit，它不需最終檢查就能進入預設 branch，"
+            "auto 與 `off` 下都一樣：每次 push 時，主 Agent 從 Git 確認它以及這次 push 加入遠端預設 branch 的每個其他 "
+            "commit（都不是 merge）只改了計畫各 ticket 的 `Status:` 行、ticket 狀態規則寫在 `## Comments` 標題下的註記，"
+            "以及你的 tracker 慣例有定義時 spec 的狀態行，並把最終檢查回報為「not needed (status-only)」，附上 anchor 與"
+            "範圍。",
+            "「不需要」既不是通過，也不是未執行：它不需要你決定接受並合併，也不會把任何通過、HELD 或 release 回答帶到那個 "
+            "commit；範圍內任何 commit 的失敗仍會擋下合併，主 Agent 只在說明 commit、anchor、範圍與每個 commit 改動的路徑"
+            "之後，依你自己的話才 push，Auto land 不涵蓋這次 push，release 或 tag 那個 commit 時仍依 release 的規則。",
+        ),
+    }
+    # Both READMEs' Final check and landing bullets, paired sentence for sentence.
+    README_PAIRS = (
+        ("After a plan's work has landed, a later commit that only marks its tickets and spec done, a status-only "
+         "commit, lands without a final check, in auto and in `off`: main checks from Git at each push that every "
+         "commit the push adds changes only those status lines and notes, and reports the final check as not needed, "
+         "which is neither a pass nor not run.",
+         "計畫的工作進入預設 branch 之後，只把它的 ticket 與 spec 標為完成的後續 commit（status-only commit）不需最終檢查"
+         "就能進入預設 branch，auto 與 `off` 下都一樣：主 Agent 在每次 push 時從 Git 確認這次 push 加入的每個 commit 都只"
+         "改了那些狀態行與註記，並把最終檢查回報為不需要，這既不是通過，也不是未執行。"),
+        ("Main still pushes it only on your own words, which Auto land does not give, a failure at any of those commits "
+         "still blocks it, and releasing or tagging it keeps the release rules.",
+         "主 Agent 仍只依你自己的話才 push 它，Auto land 不涵蓋這次 push；那些 commit 中任何一個的失敗仍會擋下它，release "
+         "或 tag 它時仍依 release 的規則。"),
+    )
+
+    def new_pins(self):
+        return (self.DEFINITION, self.RANGE, self.NOT_NEEDED, self.FAILURES, self.PUSH, self.AMENDS, self.CONTEXT,
+                self.REFERENCES)
+
+    def test_s0_a_status_only_commit_is_defined_in_git_terms(self):
+        self.assert_pinned(self.DEFINITION)
+
+    def test_s1_the_range_comes_from_the_remote_at_push_time(self):
+        self.assert_pinned(self.RANGE)
+
+    def test_s2_not_needed_is_not_a_run_or_a_pass(self):
+        self.assert_pinned(self.NOT_NEEDED)
+
+    def test_s3_failures_still_block(self):
+        self.assert_pinned(self.FAILURES)
+        # "The rule above" is Final check's presumed-failed rule, which still stands and comes before it.
+        final_check = source(self.FINAL_CHECK)
+        presumed = ("When main cannot establish from this session, or in auto from the plan's dispatch record as "
+                    "Recorded final check runs describes, that the commit has not failed, it treats the commit as failed")
+        self.assertLess(final_check.index(presumed), final_check.index(self.FAILURES[self.FINAL_CHECK][1]))
+
+    def test_s4_the_status_push_needs_the_users_own_words(self):
+        self.assert_pinned(self.PUSH)
+        # Auto land still covers no later push to the default branch.
+        self.assertIn("It covers no rebase, merge, merge through a hosting service, retry, release or tag, and no later "
+                      "push to the default branch, such as one of a later status change.",
+                      source("review-state.md#Repository authority"))
+
+    def test_s9_what_it_amends_and_its_limits(self):
+        self.assert_pinned(self.AMENDS)
+
+    def test_the_glossary_and_the_references_describe_it(self):
+        self.assert_pinned(self.CONTEXT)
+        self.assert_pinned(self.REFERENCES)
+
+    def test_both_readmes_describe_it_in_paired_sentences(self):
+        english = (config.ROOT / "README.md").read_text(encoding="utf-8")
+        chinese = (config.ROOT / "README.zh-TW.md").read_text(encoding="utf-8")
+        english = place_text(english, "README.md", "Final check and landing")
+        chinese = place_text(chinese, "README.zh-TW.md", "最終檢查與合併")
+        for sentence, sentence_zh in self.README_PAIRS:
+            with self.subTest(sentence=sentence[:40]):
+                self.assert_whole_sentence(sentence, english)
+                self.assert_whole_sentence(sentence_zh, chinese)
+        for body, (first, second) in ((english, [p[0] for p in self.README_PAIRS]),
+                                      (chinese, [p[1] for p in self.README_PAIRS])):
+            with self.subTest(order=first[:20]):
+                self.assertLess(body.index(first), body.index(second))
+
+    def test_the_exemption_is_stated_once_in_final_check_for_off_and_auto(self):
+        # Stated once, in Final check, for both modes: not scoped to auto, and before off's kept rules so that it is
+        # not read as one of auto's reruns and fix claims.
+        owned = ("git diff-tree -r --no-renames --raw", "not needed (status-only)", "A status-only commit is a commit",
+                 "git rev-list --merges <tip>..<commit>")
+        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "adversarial-review.md",
+                     "analyst.md", "CONTEXT.md", "setup.md"):
+            text = source(path)
+            for phrase in owned:
+                with self.subTest(path=path, phrase=phrase[:40]):
+                    self.assertEqual(text.count(phrase), 1 if path == "review-state.md" else 0)
+        final_check = source(self.FINAL_CHECK)
+        for phrase in owned:
+            self.assertIn(phrase, final_check)
+        off = "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above"
+        self.assertLess(final_check.index(self.OPENING), final_check.index(off))
+        self.assertEqual(final_check.count("status-only commit is"), 1)
+
+    def test_no_sentence_makes_not_needed_a_pass_or_lets_a_record_establish_it(self):
+        # S2.1 and S3, attacked statically: no shipped sentence makes "not needed" a pass or a run, records it as a
+        # final check run, or takes it, the anchor or the landing from a record or an earlier session.
+        as_pass = re.compile(r"not needed\"?,?[^.;:]*\b(?:counts as|is recorded as|is written as|is) "
+                             r"(?:a |an |the )?(?:pass|passed|final check run|recorded pass)\b", re.I)
+        from_record = re.compile(r"(?:status-only|not needed|the anchor)[^.;]*(?<!never )\b(?:taken|comes?) from "
+                                 r"(?:a |the )?(?:record|dispatch record|handoff|compaction summary)", re.I)
+        for path in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
+            text = source(path)
+            with self.subTest(path=path):
+                self.assertIsNone(as_pass.search(text))
+                self.assertIsNone(from_record.search(text))
+
+    def test_the_parts_the_spec_leaves_unaffected_do_not_change(self):
+        # Not affected: Recorded final check runs ("not needed" is not written as one of them), Auto land and its range
+        # rules, and the exact-commit binding of passes gain no status-only rule; Final check points to them instead.
+        for place in (self.RUNS, "review-state.md#Auto land", "review-state.md#What a gated pass judged"):
+            with self.subTest(place=place):
+                self.assertNotIn("status-only", source(place))
+                self.assertEqual(source(place), place_text(tagged_review_state(self.V0_51_0), "review-state.md",
+                                                           place.partition("#")[2]))
+
+    def test_off_keeps_its_rules(self):
+        # The exemption adds nothing after off's kept rules, and off still takes no state from a record.
+        final_check = source(self.FINAL_CHECK)
+        off = "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above"
+        self.assertNotIn("status-only", final_check[final_check.index(off):])
+        self.assertIn("In off, a record can only make the state failed, never passed.", final_check)
+
+    def test_every_new_pin_fails_on_the_v0_51_0_text(self):
+        pins = list(self.new_pins())
+        pins.append({"README.md#Final check and landing": tuple(p[0] for p in self.README_PAIRS),
+                     "README.zh-TW.md#最終檢查與合併": tuple(p[1] for p in self.README_PAIRS)})
+        for group in pins:
+            for place, sentences in group.items():
+                path, _, label = place.partition("#")
+                result = git_show(self.V0_51_0, PATHS[path])
+                if result.returncode != 0:
+                    self.skipTest(f"{self.V0_51_0} is not available")
+                text = result.stdout.decode("utf-8")
+                for sentence in sentences:
+                    with self.subTest(place=place, sentence=sentence[:60]):
+                        self.assertNotIn(sentence, text)
+
+
+def tagged_review_state(revision: str) -> str:
+    result = git_show(revision, PATHS["review-state.md"])
+    if result.returncode != 0:
+        raise unittest.SkipTest(f"{revision} is not available")
+    return result.stdout.decode("utf-8")
 
 
 if __name__ == "__main__":

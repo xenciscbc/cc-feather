@@ -677,6 +677,31 @@ class AutoLandRuleTests(unittest.TestCase):
         ),
     }
 
+    # Status commits and outside releases ticket 01 (S1.4, S4): Repository authority's later status push and Ticket
+    # status's done values point to the status-only exemption in Final check; Auto land still covers no later status
+    # push (ONE_PUSH), and the documents' Ticket status bullets point to the exemption, paired.
+    STATUS_ONLY = {
+        "review-state.md#Repository authority": (
+            "A later push of a status-only commit to the default branch needs no final check, as Final check describes "
+            "for a status-only commit, and still needs the user's own message or the user's answer for that push, as "
+            "it states there.",
+        ),
+        "review-state.md#Ticket status": (
+            "When the project tracks its tickets or its spec in Git, a commit that sets these done values after the "
+            "plan's work landed on the default branch lands without a final check only when it is a status-only "
+            "commit, as Final check describes, and its push still needs the user's own words stated there.",
+        ),
+        "reference.md#Ticket status": (
+            "When your project tracks its tickets or spec in Git, the commit that sets those done values after landing "
+            "lands without a final check when it is a status-only commit, as the Final check bullet above describes, "
+            "and still only on your own words.",
+        ),
+        "reference.zh-TW.md#Ticket 狀態": (
+            "專案用 Git 追蹤 ticket 或 spec 時，進入預設 branch 之後設定這些完成值的 commit 若是 status-only commit，就不需"
+            "最終檢查即可進入預設 branch，如上方最終檢查一項所述，但仍只依你自己的話才 push。",
+        ),
+    }
+
     # Item 27: after an automatic landing.
     AFTER = {
         "review-state.md#Auto land": (
@@ -771,6 +796,19 @@ class AutoLandRuleTests(unittest.TestCase):
 
     def test_after_an_automatic_landing(self):
         self.assert_pinned(self.AFTER)
+
+    def test_a_later_status_push_and_ticket_status_point_to_the_status_only_exemption(self):
+        self.assert_pinned(self.STATUS_ONLY)
+        self.assert_pinned(self.ONE_PUSH)
+        # Each pointer follows the sentence it qualifies, and neither restates the exemption's Git checks.
+        for place, before in (("review-state.md#Repository authority", self.ONE_PUSH[
+                                  "review-state.md#Repository authority"][1]),
+                              ("review-state.md#Ticket status", self.DECISION["review-state.md#Ticket status"][0])):
+            text = self.source(place)
+            with self.subTest(place=place):
+                self.assertLess(text.index(before), text.index(self.STATUS_ONLY[place][0]))
+                self.assertNotIn("git diff-tree", text)
+                self.assertNotIn("not needed (status-only)", text)
 
     def test_the_decision_sentences_allow_auto_land(self):
         self.assert_pinned(self.DECISION)
