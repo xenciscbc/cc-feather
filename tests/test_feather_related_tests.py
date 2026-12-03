@@ -65,6 +65,8 @@ def whole_sentence(sentence: str) -> str:
 
 class RelatedTestsSettingTests(unittest.TestCase):
     def setUp(self):
+        # No test here verifies the flush; test_feather_config's REAL_FSYNC tests keep it.
+        self.enterContext(mock.patch.object(config.os, "fsync"))
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(os.path.realpath(self.temp.name))
