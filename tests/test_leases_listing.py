@@ -14,17 +14,18 @@ A failed enumeration of the other checkouts (`other_stores_issues`) and an uncer
 real repository the lease tool lists, since the lease tool itself refuses a root it cannot establish: those cases
 feed such a handoff `list` result to the pure judging function `leftover.judge_records` (JudgeRecordsTest)."""
 from datetime import datetime, timedelta, timezone
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 import unittest
 
 from tests.test_handoff_shared_store import FIELDS, MARKER, ROOT, remove_base
-from tests.test_leases_tool import HANDOFF_TOOL, MAIN_KEY, TIMEOUT, LeaseBase
+from tests import handoff_in_process
+from tests.test_leases_tool import MAIN_KEY, LeaseBase
 
 sys.path.insert(0, str(ROOT / "skills/leases/scripts"))
 from feather_leases import leftover  # noqa: E402
@@ -35,11 +36,11 @@ WINDOWS = os.name == "nt"
 
 class ListingBase(LeaseBase):
     def handoff(self, project: Path, *args, payload=None, exact=False) -> dict:
-        result = subprocess.run([sys.executable, "-B", str(HANDOFF_TOOL), "--project", str(project),
-                                 *(["--exact-root"] if exact else []), *args],
-                                input=json.dumps(payload, ensure_ascii=False) if payload is not None else None,
-                                capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT)
-        return json.loads(result.stdout)
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else b""
+        code, output, errors = handoff_in_process.call(project, [*(["--exact-root"] if exact else []), *args], data)
+        # The subprocess read its output as UTF-8 text with universal newlines.
+        stdout = io.TextIOWrapper(io.BytesIO(output), encoding="utf-8").read()
+        return json.loads(stdout)
 
     def record(self, project: Path, work: str, environment: str) -> dict:
         created = self.handoff(project, "create", "--work", work,
