@@ -1,7 +1,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.feather/
+/.feather/*
+!/.feather/test-suites.md
 /docs/pilotfish*.md
 .scratch/
 /CLAUDE.md
