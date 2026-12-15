@@ -10,7 +10,7 @@
     "skills/handoff/scripts/feather_handoff/history.py": "1a5b9fbd1b61dc8d02f2c0ece4598f0088ecd3a07289947f1f482a3fd30b474e",
     "skills/handoff/scripts/feather_handoff/history_mutations.py": "6c709beadb0ebd4ae4acdb4750639aa5852945d990be399b2051dc88ecad9a52",
     "skills/handoff/scripts/feather_handoff/observations.py": "1f6dc4e776e81b55f9aa244361b1e403a3064918495d58df6333e5aa1edc1aac",
-    "skills/handoff/scripts/feather_handoff/records.py": "6aa23ce3d37ac3e7dd924f78a52dcfbfe8ae6348d7893d1104877decfa1eb506",
+    "skills/handoff/scripts/feather_handoff/records.py": "bd57ac04c1ba26d8d7fce4f65bb5be3bcda6d06d76be72c7bb471bdf69e59527",
     "skills/handoff/scripts/feather_handoff/storage.py": "835d374156427edc41c283c366e3fbc4504433683659796307a0f0160fa797c3",
     "skills/handoff/scripts/feather_handoff/tracking.py": "0a0a22530901ebfef260466749526d8e36c27cec9c8b2c8d40d096d578cadaf4",
     "skills/handoff/scripts/feather_handoff/writing.py": "3391a2998a84626e9339f86d4fac8234b2e301a22cdb73721ed135b3b20c084d",
@@ -22,7 +22,7 @@
     "tests/test_handoff_roots.py": "c7782251ca26fd57a6e35793904ee681c553fce2d7780f8de1659453bae5af79",
     "tests/test_handoff_snapshots.py": "78025a6c7ba03c8276e5146b4b4d7d7bac2b94b4fe661e824d3745ddc42aab94",
     "tests/test_handoff_storage.py": "9258d31ba84c0743d38e5ea1e7e1fa7a2d33ffc4ba9a7212f3d1f5263f0f8151",
-    "tests/test_handoff_tool.py": "cf3655dca105764fcafa680cffaa5fd2a297a9f07cf67f5352a6d248125cbf4f"
+    "tests/test_handoff_tool.py": "f2696f21a6ea51c2f454627e22a079490b7af5ee8538e475d1566a84b321c777"
   },
   "upstream_paths": {
     "skills/handoff/scripts/feather_handoff/__init__.py": "skills/feather-handoff/scripts/feather_handoff/__init__.py",
@@ -77,7 +77,7 @@
     },
     "tests/test_handoff_tool.py": {
       "source_sha256": "4fc44d45642d3450e4c8af9f134a4b5dc8aef91227536fe3a880cd0d46cd54f3",
-      "change": "Updated local skill path from skills/feather-handoff to skills/handoff; normalized text line endings. The tracking test expects the '# cc-feather: track /.feather/handoffs/' marker after tracking: track. setUp (shared by the roots and snapshots tests) builds the temporary project from os.path.realpath. Local change (0.42.1): create and update refuse control characters before writing (test_create_and_update_refuse_control_characters_before_writing). Every Git command these tests run through subprocess.run has a 30 s timeout (test-subprocess-timeouts, on main after 0.45.0)."
+      "change": "Updated local skill path from skills/feather-handoff to skills/handoff; normalized text line endings. The tracking test expects the '# cc-feather: track /.feather/handoffs/' marker after tracking: track. setUp (shared by the roots and snapshots tests) builds the temporary project from os.path.realpath. Local change (0.42.1): create and update refuse control characters before writing (test_create_and_update_refuse_control_characters_before_writing). Every Git command these tests run through subprocess.run has a 30 s timeout (test-subprocess-timeouts, on main after 0.45.0). Local change (handoff-read-full-progress): the partial listing test also checks that read returns the whole progress without progress_truncated."
     },
     "skills/handoff/scripts/feather_handoff/history.py": {
       "source_sha256": "7e68a3b831d0694f2048a79e373982bd272457b63530c86656aad25e746e4fc9",
@@ -117,7 +117,7 @@
     },
     "skills/handoff/scripts/feather_handoff/records.py": {
       "source_sha256": "429cb242fe35379d06b283b588c880857986a6dd425d000fb382052fc615f099",
-      "change": "Local fix pending upstream: read/list report a whitespace-only work title as a format problem (Work title must not be blank). The summary reads the header up to baseline.header_end, the fence-aware ATX boundary, instead of the first column-0 '#' heading followed by a space. Local change (handoff-worktree-store 05): list also reports other_stores, the records in other checkouts' Handoff stores read through other_stores.py, and an other store that cannot be read or no longer exists makes the list partial unless the root is already uncertain."
+      "change": "Local fix pending upstream: read/list report a whitespace-only work title as a format problem (Work title must not be blank). The summary reads the header up to baseline.header_end, the fence-aware ATX boundary, instead of the first column-0 '#' heading followed by a space. Local change (handoff-worktree-store 05): list also reports other_stores, the records in other checkouts' Handoff stores read through other_stores.py, and an other store that cannot be read or no longer exists makes the list partial unless the root is already uncertain. Local change (handoff-read-full-progress): read returns 進度 whole as progress, without progress_truncated; only list items keep the 240-character excerpt, so read output written back by update no longer drops progress."
     }
   }
 }

@@ -96,6 +96,9 @@ class HandoffToolTest(unittest.TestCase):
         self.assertEqual(old["record_status"], "格式待確認")
         read = self.run_tool("read", "--work", "old.md", expected=2)
         self.assertIn("等待資料。" * 100, read["content"])
+        # read feeds update, so its progress is whole, never the list's excerpt.
+        self.assertEqual(read["progress"], "等待資料。" * 100)
+        self.assertNotIn("progress_truncated", read)
         self.assertEqual(before, self.snapshot())
 
     def test_create_summary_and_details_then_read_preserving_existing_work(self):
