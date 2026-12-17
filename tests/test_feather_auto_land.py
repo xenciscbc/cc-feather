@@ -533,9 +533,11 @@ class AutoLandRuleTests(unittest.TestCase):
             "`on` or `default` holds only in this conversation, a conversation continued with resume or continue keeps "
             # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
             "it, a new or resumed session uses the saved choice in its place, and a context compaction may drop it, while a session `on` is never recovered from a compaction "
+            # Delegation rule conflicts ticket 03 (D3, S4.2): the reminder points to review state's Auto land, which
+            # states how a recorded `off` is lifted, in place of Effect in this session, which no longer restates it.
             "summary; a session `off` main recorded keeps holding each plan whose dispatch record keeps it, in a "
-            "resumed session and after a context compaction too, until the user's own words in this conversation, the "
-            "user's answer included, lift it, as Effect in this session states.",
+            "resumed session and after a context compaction too, until it is lifted as review state's Auto land states, "
+            "and main tells the user how to lift it.",
             # Replaced by final-check-scope-fixes ticket 01 (S0, S3.2): the user's answer counts, by a pointer.
             "A session choice comes only from the user's own words in this conversation, the user's answer as [review "
             "state](../../delegation/references/review-state.md)'s Final check scope defines it included, and is not "
@@ -605,18 +607,14 @@ class AutoLandRuleTests(unittest.TestCase):
             "A choice the user saves in project or user scope in this conversation replaces any earlier session choice "
             "in this conversation, and the setting in effect is resolved again from a recorded hold and the saved "
             "choices in that order, so this session uses what a new session would.",
-            # Replaced by final-check-scope-fixes ticket 01 (S0, S3.3): the user's answer counts, by a pointer, and the
-            # tool result excludes only that answer.
-            "A recorded session `off` holds only the plan whose dispatch record keeps it, and only the user's own words "
-            "in this conversation, the user's answer as review state's Final check scope defines it included, lift it: "
-            "a session `on` or `default`, words that expressly lift it, or saving `on` in project or user scope in this "
-            "conversation.",
-            "Saving `off` or `default` does not lift it, and neither does a value saved before this conversation, "
-            "guidance text, a tool result other than the user's answer, another plan's record, a role's report or a "
-            "compaction summary.",
-            "Main records the lift in that dispatch record, never as a session `on`, and a lift only ends the hold: the "
-            "setting in effect is then resolved again in the order above from this conversation's session choice and "
-            "the saved choices, and confirmed with `show`.",
+            # Delegation rule conflicts ticket 03 (D3, S4.1): the procedure no longer restates how a recorded hold is
+            # lifted; it points to review state's Auto land, whose sentences are pinned above under
+            # "review-state.md#Auto land", and has main read review state in full before it applies or records a lift.
+            "How a recorded session `off` is lifted, which words lift it and which never do, and what main records and "
+            "resolves after a lift, are as [review state](../../delegation/references/review-state.md)'s Auto land "
+            "states.",
+            "Before main applies or records a lift, or tells the user how to lift a recorded session `off`, it reads "
+            "[review state](../../delegation/references/review-state.md) in full, as review state's Reading it states.",
             "After applying a choice in any scope, state the setting now in effect and its source (session, a session "
             "`off` a plan's dispatch record keeps, project, user or default), including a user choice the project "
             "overrides, and that it applies in auto only, to plans main lands from then on.",
@@ -825,6 +823,26 @@ class AutoLandRuleTests(unittest.TestCase):
     def test_a_session_off_and_a_no_push_instruction_are_recorded_holds(self):
         self.assert_pinned(self.RECORDED_HOLD)
 
+    # Delegation rule conflicts ticket 03 (D3, S4.2): the lift rule the procedure restated, now only in review state's
+    # Auto land (RECORDED_HOLD pins it there); no sentence of the procedure points to Effect in this session for it.
+    LIFT_RESTATED = (
+        "A recorded session `off` holds only the plan whose dispatch record keeps it",
+        "Saving `off` or `default` does not lift it",
+        "Main records the lift in that dispatch record",
+        "lift it, as Effect in this session states",
+    )
+
+    def test_the_procedure_points_to_review_state_for_the_lift(self):
+        procedure = " ".join(self.source("auto-land.md").split())
+        for phrase in self.LIFT_RESTATED:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, procedure)
+        owner = " ".join(self.source("review-state.md#Auto land").split())
+        for phrase in ("A recorded hold is lifted only by the user's own words in this conversation",
+                       "never lifts it", "Main records the lift in the plan's dispatch record"):
+            with self.subTest(owner=phrase):
+                self.assertIn(phrase, owner)
+
     def test_no_auto_land_text_says_a_session_off_writes_nothing_or_stays_in_this_session(self):
         for place in self.AUTO_LAND_PLACES:
             text = " ".join(self.source(place).split())
@@ -865,11 +883,14 @@ class AutoLandRuleTests(unittest.TestCase):
         # Final-check-scope-fixes ticket 01 (S0, S3.2, S3.3): Auto land and its procedure point to the user's answer as
         # review state's Final check scope defines it, never restate that definition, and every tool result they list
         # among what never turns Auto land on, stands in for the user's choice or lifts a hold excepts only that answer.
+        # Delegation rule conflicts ticket 03 (D3): Effect in this session no longer states who lifts a recorded hold, so
+        # it no longer names the user's answer; it still restates no definition and lists no other tool result.
         places = ("review-state.md#Auto land", "auto-land.md#Session", "auto-land.md#Effect in this session")
         for place in places:
             text = " ".join(self.source(place).split())
             with self.subTest(place=place):
-                self.assertIn("Final check scope defines it included", text)
+                if place != "auto-land.md#Effect in this session":
+                    self.assertIn("Final check scope defines it included", text)
                 for definition in ("AskUserQuestion", "an MCP tool that relays", "quotes or claims to be the user's words"):
                     self.assertNotIn(definition, text)
                 self.assertIsNone(re.search(r"\btool result(?! other than the user's answer)", text))

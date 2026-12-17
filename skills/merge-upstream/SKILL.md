@@ -61,7 +61,7 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 
 - **Brief.** The report gets plan review under [the plan-review procedure](../delegation/references/plan-review.md): the brief carries the report, the Plan, the tool's facts, the Claims' recorded passes, the upstream diff and the merge result's diff for every path a kept reason relies on, and the full diff of every resolved path, a path no Claim owns included. The analyst checks each kept pass's reason, each reopened scope and each resolution.
 - **Count.** Calls count as plan review calls of the Plan, continuing its count and stopping at the Stop threshold in effect, as review state's Stop threshold describes.
-- **Scope question.** After READY, main asks the Plan's Final check scope again, as review state's Final check scope describes for a later plan review.
+- **Scope question.** Whether main asks the Plan's Final check scope again after READY, and when, is as for any later plan review: read the [resource-risk runs reference](../delegation/references/resource-risk-runs.md)'s A later plan review and follow it.
 - **Approval.** Main then asks the user to approve the report, naming its hash, the merge commit and the Claims it keeps and reopens; the ask states that pushing waits until every pass the report requires is in, and that the user may ask for an earlier push.
 - **Binding.** The READY and the approval hold only for the report's recorded hash and the merge commit's full SHA; a changed report, a redone merge or a new Upstream merge needs a new report, READY and approval.
 - **Who approves.** The approval comes only from the user's own message or the user's answer, as review state's Final check scope defines it; main records it with that hash and SHA in the Dispatch record, and a resumed session takes it from there, as review state's Resumed sessions describes.
@@ -71,7 +71,7 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 
 - **Original Claims.** Reopened reviews are calls of the original Claims, continuing their counts as review state's Reopened calls describes, and are recorded in the Plan's own Dispatch record.
 - **Briefs.** Their briefs diff each Claim from its original base revision to the commit judged and name the report's reason for reopening.
-- **Existing behaviour.** Existing behaviour is taken both at the Claim's original base revision and at the merged remote tip: a defect already present at the remote tip is pre-existing unless the merge result changed it, as review state's Evidence for a regression states.
+- **Existing behaviour.** The existing behaviour a reopened review judges a regression against, and what its briefs name for it, are as review state's Evidence for a regression states after an Upstream merge.
 - **What stays.** Unresolved verdicts, open findings, a BROKEN's findings and recorded holds stay with their Claims, and a cancelled Claim's commits stay listed. A Claim kept by an approved report keeps its passes.
 
 ## Final check and Adversarial review
@@ -81,9 +81,9 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 
 ## Pushing and landing
 
-- **Pushing.** Main pushes no commit that has the merge commit as an ancestor before every pass the report requires is in, unless the user asks for an earlier push to the branch main created, as review state's Commits before the passes states.
+- **Pushing.** Before every pass the report requires is in, main pushes a commit that has the merge commit as an ancestor only as review state's Commits before the passes states, which allows an earlier push to the branch main created for the work only when the user's own message or the user's answer, as review state's Final check scope defines it, asks for it.
 - **Landing.** A Plan with an Upstream merge lands only on the user's own command or Accept and land, never under Auto land, as review state's Auto land states.
-- **End of the Plan.** At the end of the Plan main asks the user as review state's Accept and land at the end of the plan describes, even when nothing needs accept and land, and the list covers every Claim on the branch with its state after the integration.
+- **End of the Plan.** At the end of the Plan main asks the user, and builds the list, as review state's Accept and land at the end of the plan describes for a plan whose dispatch record holds an Upstream merge.
 
 ## Repeated movement
 

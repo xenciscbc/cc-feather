@@ -5470,9 +5470,10 @@ class DraftingSpecTests(unittest.TestCase):
     # S7 (amended 2026-10-13): off mode classifies before dispatching or starting the implementation, main's own work
     # included, and an executor's reported Security-critical change is routed.
     # Delegation dedupe ticket 02: plan review points to the delegation skill, which states both rules (SKILL_OFF_MODE
-    # and SKILL_EXECUTOR_REPORT below).
-    OFF_MODE = ("In either mode, for when main classifies claims and where Security-critical work goes, read the "
-                "[delegation skill](../SKILL.md)'s Select and prepare and follow it.")
+    # and SKILL_EXECUTOR_REPORT below). Delegation rule conflicts ticket 03 (P2, S4.3): the pointer covers only where
+    # Security-critical work goes, and the off-mode timing stays the delegation skill's own (SKILL_OFF_MODE).
+    OFF_MODE = ("In either mode, for where Security-critical work goes, read the [delegation skill](../SKILL.md)'s "
+                "Select and prepare and follow it.")
     EXECUTOR_REPORT = OFF_MODE
 
     SKILL_OFF_MODE = (
@@ -5486,6 +5487,9 @@ class DraftingSpecTests(unittest.TestCase):
     OFF_MODE_REPLACED = (
         ("plan-review.md", "In off mode, main classifies before dispatching the implementation"),
         ("SKILL.md", "in off mode too, before dispatching their implementation."),
+        # Delegation rule conflicts ticket 03 (P2): plan review no longer points to the skill for when claims are
+        # classified, since the skill points to plan review for how.
+        ("plan-review.md", "for when main classifies claims"),
     )
 
     # Replaced 0.22.0 wording: marking in any plan main writes.

@@ -49,8 +49,10 @@ class SecurityCriticalVocabularyTests(unittest.TestCase):
             "For any other plan, including one whose claims were not classified when it was written, such as a spec or ticket the user wrote or a conversation plan, main classifies its claims before the first plan review of that plan in the session or, for implemented work, before its code review.",
             "Main records the classification in the plan-review brief, in its report and in any active handoff, and edits a user-written spec or ticket to mark it only with the user's authorisation.",
             # Delegation dedupe ticket 02: the off-mode classification and routing point to the delegation skill, which
-            # states them (DEFINITION above pins its sentence).
-            "In either mode, for when main classifies claims and where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it.",
+            # states them (DEFINITION above pins its sentence). Delegation rule conflicts ticket 03 (P2, S4.3): the
+            # pointer covers only where Security-critical work goes; when claims are classified in off mode is the
+            # delegation skill's own sentence, which DEFINITION pins, so the two no longer point to each other.
+            "In either mode, for where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it.",
             "When the classification is unclear, main has analyst gather evidence (the asset, the attacker-controlled input, the boundary and the changed control) and asks the user only about missing requirements.",
         ),
         "code-review.md": (
@@ -174,14 +176,14 @@ class SecurityCriticalVocabularyTests(unittest.TestCase):
         ("in off mode, an executor implementing a claim classified as not Security-critical reports a Security-critical change",
          "the claims were classified before dispatch, and the reported change goes to security-executor",
          # Delegation dedupe ticket 02: plan review points to the delegation skill, whose sentences decide it.
-         (("plan-review.md", "In either mode, for when main classifies claims and where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
+         (("plan-review.md", "In either mode, for where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
           ("delegation SKILL.md", "classify claims as [plan review](references/plan-review.md) describes, in off mode too, before dispatching or starting their implementation, main's own work included."),
           ("delegation SKILL.md", "In off mode too, a Security-critical change an executor reports goes to security-executor.")),
          ()),
         # S7 as amended on 2026-10-13: main's own implementation is classified before it starts, not only dispatches.
         ("in off mode, main starts implementing a plan's claim itself, without dispatching it",
          "main classifies the plan's claims before starting that work, so a Security-critical claim is routed to security-executor",
-         (("plan-review.md", "In either mode, for when main classifies claims and where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
+         (("plan-review.md", "In either mode, for where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
           ("delegation SKILL.md", "in off mode too, before dispatching or starting their implementation, main's own work included.")),
          (("plan-review.md", "In off mode, main classifies before dispatching the implementation"),
           ("delegation SKILL.md", "in off mode too, before dispatching their implementation."),
@@ -272,7 +274,9 @@ class PreApprovalSecurityAnalysisTests(unittest.TestCase):
     SEQUENCE = {
         "plan-review.md#security analysis": (
             "In auto, a plan with a Security-critical claim gets a security analysis before its plan review.",
-            "Main has analyst run one security analysis per plan, or one per trust boundary that several Security-critical claims share, as the [delegation skill](../SKILL.md) describes: read-only, reporting findings only.",
+            # Delegation rule conflicts ticket 03 (P1, S4.3): plan review states the rule itself, without citing the
+            # delegation skill, which does not state it; the skill's sentence below points to plan review.
+            "Main has analyst run one security analysis per plan, or one per trust boundary that several Security-critical claims share: read-only, reporting findings only.",
             "Main dispositions every finding into the plan, turning each accepted control into a security invariant in the acceptance of each Security-critical claim it applies to, and records each disposable test target with its synthetic data, its allowed effects, the dependencies it can reach and how to start and reset it outside the project directory, so that a gated call keeps a clean workspace.",
             "Plan review then receives the revised plan; security analysis and plan review stay separate assignments, and neither runs inside the other.",
         ),
@@ -371,7 +375,8 @@ class PreApprovalSecurityAnalysisTests(unittest.TestCase):
          # 0.19.0 C6 item 1: the user's approval now follows plan review step 5; the two old formulations are gone.
          "security analysis runs first, main turns its findings into invariants and records the targets, plan review gets the revised Plan, then the user's approval follows step 5",
          (("plan-review.md#security analysis", "gets a security analysis before its plan review."),
-          ("plan-review.md#security analysis", "one per trust boundary that several Security-critical claims share,"),
+          # Delegation rule conflicts ticket 03 (P1): plan review states the rule itself.
+          ("plan-review.md#security analysis", "one per trust boundary that several Security-critical claims share: read-only, reporting findings only."),
           ("plan-review.md#security analysis", "turning each accepted control into a security invariant in the acceptance of each Security-critical claim it applies to,"),
           ("plan-review.md#security analysis", "with its synthetic data, its allowed effects, the dependencies it can reach and how to start and reset it outside the project directory, so that a gated call keeps a clean workspace."),
           ("plan-review.md#security analysis", "Plan review then receives the revised plan;"),
@@ -379,7 +384,9 @@ class PreApprovalSecurityAnalysisTests(unittest.TestCase):
           ("plan-review.md#security analysis", "The user's approval then follows step 5:"),
           ("delegation SKILL.md#security analysis", "Security analysis and plan review are separate assignments; a security analysis neither replaces nor triggers plan review, which follows its own rules.")),
          (("plan-review.md", "and the user approves the plan only after both"),
-          ("plan-review.md", "and the user then approves it"))),
+          ("plan-review.md", "and the user then approves it"),
+          # Delegation rule conflicts ticket 03 (P1): the citation of the delegation skill for this rule is gone.
+          ("plan-review.md", "share, as the [delegation skill](../SKILL.md) describes"))),
         ("a REVISE leads to a wording fix in a Security-critical claim with no new boundary, attacker capability or control",
          "security analysis does not reopen; plan review runs again",
          (("plan-review.md#security analysis", "Security analysis reopens only for a new trust boundary, a changed attacker capability or a materially revised control,"),),

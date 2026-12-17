@@ -213,9 +213,12 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "Calls count as plan review calls of the Plan, continuing its count and stopping at the Stop threshold in "
             "effect, as review state's Stop threshold describes.",
         ),
+        # Delegation rule conflicts ticket 03 (P3): the scope question is asked again only as the rule's owner, the
+        # resource-risk runs reference's A later plan review, states for any later plan review, not every time.
         "merge-upstream SKILL.md#Scope question": (
-            "After READY, main asks the Plan's Final check scope again, as review state's Final check scope describes "
-            "for a later plan review.",
+            "Whether main asks the Plan's Final check scope again after READY, and when, is as for any later plan "
+            "review: read the [resource-risk runs reference](../delegation/references/resource-risk-runs.md)'s A later "
+            "plan review and follow it.",
         ),
         "merge-upstream SKILL.md#Approval": (
             "Main then asks the user to approve the report, naming its hash, the merge commit and the Claims it keeps "
@@ -248,10 +251,11 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "Their briefs diff each Claim from its original base revision to the commit judged and name the report's "
             "reason for reopening.",
         ),
+        # Delegation rule conflicts ticket 03 (D12): a pointer to review state's Evidence for a regression, whose
+        # Upstream merge sentence REVIEW_STATE pins below.
         "merge-upstream SKILL.md#Existing behaviour": (
-            "Existing behaviour is taken both at the Claim's original base revision and at the merged remote tip: a "
-            "defect already present at the remote tip is pre-existing unless the merge result changed it, as review "
-            "state's Evidence for a regression states.",
+            "The existing behaviour a reopened review judges a regression against, and what its briefs name for it, are "
+            "as review state's Evidence for a regression states after an Upstream merge.",
         ),
         "merge-upstream SKILL.md#What stays": (
             "Unresolved verdicts, open findings, a BROKEN's findings and recorded holds stay with their Claims, and a "
@@ -276,19 +280,23 @@ class MergeUpstreamRuleTests(unittest.TestCase):
 
     # Items 30 and 32 and S2: pushing and landing only with the user, the handoff and the lease.
     LANDING = {
+        # Delegation rule conflicts ticket 03 (D12, S4.4): the condition for an earlier push is review state's, the
+        # user's own message or the user's answer, no longer the wider "the user asks".
         "merge-upstream SKILL.md#Pushing": (
-            "Main pushes no commit that has the merge commit as an ancestor before every pass the report requires is "
-            "in, unless the user asks for an earlier push to the branch main created, as review state's Commits before "
-            "the passes states.",
+            "Before every pass the report requires is in, main pushes a commit that has the merge commit as an "
+            "ancestor only as review state's Commits before the passes states, which allows an earlier push to the "
+            "branch main created for the work only when the user's own message or the user's answer, as review state's "
+            "Final check scope defines it, asks for it.",
         ),
         "merge-upstream SKILL.md#Landing": (
             "A Plan with an Upstream merge lands only on the user's own command or Accept and land, never under Auto "
             "land, as review state's Auto land states.",
         ),
+        # Delegation rule conflicts ticket 03 (D12): a pointer to review state's Accept and land at the end of the plan,
+        # whose Upstream merge sentences REVIEW_STATE pins below.
         "merge-upstream SKILL.md#End of the Plan": (
-            "At the end of the Plan main asks the user as review state's Accept and land at the end of the plan "
-            "describes, even when nothing needs accept and land, and the list covers every Claim on the branch with its "
-            "state after the integration.",
+            "At the end of the Plan main asks the user, and builds the list, as review state's Accept and land at the end "
+            "of the plan describes for a plan whose dispatch record holds an Upstream merge.",
         ),
         "merge-upstream SKILL.md#Lease": (
             "After the user agrees and before fetching, main takes or renews the Checkout lease of this checkout, as "
@@ -397,9 +405,10 @@ class MergeUpstreamRuleTests(unittest.TestCase):
         "Main then asks the user to approve the report, naming its hash, the merge commit and the Claims it keeps and "
         "reopens; the ask states that pushing waits until every pass the report requires is in, and that the user may "
         "ask for an earlier push.",
-        "Main pushes no commit that has the merge commit as an ancestor before every pass the report requires is in, "
-        "unless the user asks for an earlier push to the branch main created, as review state's Commits before the "
-        "passes states.",
+        "Before every pass the report requires is in, main pushes a commit that has the merge commit as an ancestor only "
+        "as review state's Commits before the passes states, which allows an earlier push to the branch main created "
+        "for the work only when the user's own message or the user's answer, as review state's Final check scope "
+        "defines it, asks for it.",
         "A push the user makes outside the session is outside these rules: this command sees one only through the "
         "remote-tracking refs a fetch updates, so a push by URL, or to a remote or ref the fetch does not cover, is not "
         "seen before a discard.",
@@ -475,7 +484,30 @@ class MergeUpstreamRuleTests(unittest.TestCase):
         text = COMMAND.read_text(encoding="utf-8")
         self.assertNotIn("AskUserQuestion", text)
         self.assertNotIn("an MCP tool that relays a person's reply included", text)
-        self.assertEqual(text.count("the user's answer, as review state's Final check scope defines it"), 2)
+        # Agreement, Who approves and, since delegation rule conflicts ticket 03 (D12), Pushing.
+        self.assertEqual(text.count("the user's answer, as review state's Final check scope defines it"), 3)
+
+    # Delegation rule conflicts ticket 03 (P3, D12, S4.2 and S4.4): wording the command no longer carries, each now a
+    # pointer to the rule's owner.
+    REPLACED = (
+        # P3: read as asking the scope question every time, through review state.
+        "as review state's Final check scope describes for a later plan review",
+        # D12: restatements of Evidence for a regression and Accept and land at the end of the plan.
+        "a defect already present at the remote tip is pre-existing unless the merge result changed it",
+        "even when nothing needs accept and land, and the list covers every Claim on the branch",
+        # D12: the earlier push on the wider "the user asks".
+        "unless the user asks for an earlier push",
+    )
+
+    def test_the_command_points_to_the_owners_it_restated(self):
+        text = " ".join(COMMAND.read_text(encoding="utf-8").split())
+        for phrase in self.REPLACED:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, text)
+        # P3: the pointer names a part that its owner states.
+        owner = (config.ROOT / "skills" / "delegation" / "references" / "resource-risk-runs.md").read_text(encoding="utf-8")
+        self.assertIn("- **A later plan review.** ", owner)
+        self.assertIn("A later plan review asks the scope question again when its scope recommendation differs", owner)
 
     def test_the_command_names_the_tools_real_input_and_output(self):
         # S3: the command describes the tool from ticket 01 as it is; a renamed key or part fails here.

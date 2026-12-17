@@ -14,7 +14,7 @@ Take one or more Plans or tickets, or a description of Unplanned work. With no a
 
 - **Model and effort:** resolve each field by the model skill's order. A task instruction already given in the conversation for the previewed work counts as the task source; a session preference counts only when it applies to children and has a native binding. An override inside the preview request itself is not applied: point the user to cc-feather:model, then a new preview.
 - **Review mode:** read the [plan-review procedure](plan-review.md)'s review mode resolution and follow it. A session choice takes precedence over the saved mode reported by `show`, because a session toggle writes no file.
-- **Stop threshold:** resolve it as [review state](review-state.md) describes: a task or session choice, then the value the project guidance states, then the value the user guidance states, then 2, with a value saved in this conversation resolved again from the saved values. A task or session choice takes precedence over the saved values reported by `show`.
+- **Stop threshold:** resolve it as [review state](review-state.md)'s Stop threshold describes. A task or session choice takes precedence over the saved values reported by `show`.
 - **Role names:** show the native names dispatch would use, including a `cc-` prefix when the installed policy lists one.
 - Label every model and effort as configured and unconfirmed at execution.
 

@@ -409,6 +409,9 @@ S2_INDEX = {
 }
 
 # Text the inventory keeps under S4 (sections 2b and 3: U1–U22, H9, H11 and RS:35's "budgets"), at its baseline place.
+# Delegation rule conflicts ticket 03 also reverses inventory K9 (D11): code review's list of public or possibly public
+# records gains the pull request the Adversarial review procedure's step 10 names. K9 had no pin in this module; the list
+# is pinned as a whole sentence in tests/test_feather_review_rules.py (CODE_REVIEW_RECORDS).
 KEPT_UNDER_S4 = {
     "review-state.md#Reading set": (
         "the parts of a spec it cites, an Out of Scope line that limits what the claim may change included",  # U1
@@ -426,9 +429,9 @@ KEPT_UNDER_S4 = {
     # U8 left this list: delegation rule conflicts ticket 01 (O1) reverses it, so Execution's sentence on resume and
     # continue is a pointer to review state's Sessions, pinned with Execution's other sentences in
     # tests/test_feather_repo_trust.py and with the definition in tests/test_feather_review_rules.py.
-    "preview.md#@- **Stop threshold:**": (
-        "with a value saved in this conversation resolved again from the saved values",  # U9
-    ),
+    # U9 left this list: delegation rule conflicts ticket 03 (D9) reverses inventory K8, so the preview's Stop threshold
+    # points to review state's Stop threshold, whose Resolution and Saved in this conversation carry U9's condition
+    # (D7_BULLET and MOVED above); the pointer is pinned in RS_POINTERS and tests/test_feather_review_rules.py.
     "preview.md#@- **Review mode:**": (
         "A session choice takes precedence over the saved mode reported by `show`, because a session toggle writes no "
         "file.",  # U10
@@ -774,6 +777,11 @@ ABSENT = (
     "as [plan review](plan-review.md) step 5 describes",
     # Ticket 02's code review: the command points to step 3 in the explicit-read form.
     "as step 3 of the procedure describes",
+    # Delegation rule conflicts ticket 03 (D9; inventory K8 reversed): the preview's restated resolution order, which
+    # left out the rule on a value outside 2 to 10 and Unknown threshold.
+    "then the value the user guidance states, then 2",
+    # Delegation rule conflicts ticket 03 (P4): the pointer to outcome verification, which does not state the rule.
+    "as in [outcome verification](outcome-verification.md)",
 )
 # Text the inventory keeps (H9 and H11, section 3) is the one place its phrase may stay.
 ABSENT_EXCEPT = {
@@ -861,6 +869,12 @@ RS_POINTERS = (
     ("adversarial-review.md#4", "Explicit and automatic calls are classified as [review state](review-state.md)'s Classifying a request describes.", ("Classifying a request",)),
     ("adversarial-review.md#4", "Recover the count, verdicts, coverage and open gaps as [review state](review-state.md)'s Resumed sessions and Unknown state describe.", ("Resumed sessions", "Unknown state")),
     ("adversarial-review.md#6", "the call counts as [review state](review-state.md)'s Serial within a working tree describes.", ("Serial within a working tree",)),
+    # Delegation rule conflicts ticket 03 (D9; inventory K8 reversed): the preview resolves the Stop threshold by review
+    # state's Stop threshold, reached after the preview's read sentence, and keeps only how it reads `show`.
+    ("preview.md#@- **Stop threshold:**", "- **Stop threshold:** resolve it as [review state](review-state.md)'s Stop threshold describes. A task or session choice takes precedence over the saved values reported by `show`.", ("Stop threshold",)),
+    # Delegation rule conflicts ticket 03 (P4): an automatic INCONCLUSIVE counts as review state's Consecutive non-pass
+    # count describes, not as outcome verification, which does not state it.
+    ("code-review.md#3", "An automatic INCONCLUSIVE counts as a call without a pass, as [review state](review-state.md)'s Consecutive non-pass count describes.", ("Consecutive non-pass count",)),
     ("preview.md#@- in auto, a Plan with implemented Claims", "for which main will first ask as [review state](review-state.md)'s Implemented before plan review describes;", ("Implemented before plan review",)),
     ("adversarial-review SKILL.md#@The command takes a required attack scope", "including its rule that dynamic probing follows [review state](../delegation/references/review-state.md)'s Execution.", ("Execution",)),
     ("setup stop-threshold.md#@Used by cc-feather:stop-threshold", "The Stop threshold, its default and its rules are as [review state](../../delegation/references/review-state.md)'s Stop threshold describes.", ("Stop threshold",)),
@@ -877,7 +891,9 @@ BASELINE_POINTERS = {
 # Acceptance item 3: pointers to an owner other than review state, in the explicit-read form (place, pointer phrase).
 READ_POINTERS = (
     ("delegation SKILL.md#@When the installed policy, a session preference that turns automatic review on (", "for a Security-critical claim's Adversarial review, read the [adversarial-review procedure](references/adversarial-review.md)'s At the final commit and follow it."),
-    ("plan-review.md#@Classify every plan's claims", "In either mode, for when main classifies claims and where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
+    # Delegation rule conflicts ticket 03 (P2, S4.3): the pointer no longer covers when claims are classified, which the
+    # delegation skill states for off mode while pointing to plan review for how.
+    ("plan-review.md#@Classify every plan's claims", "In either mode, for where Security-critical work goes, read the [delegation skill](../SKILL.md)'s Select and prepare and follow it."),
     ("plan-review.md#@In auto, each claim of the reviewed plan", "for a Security-critical claim's Adversarial review, read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it."),
     ("code-review.md#2", "Citations are as plan review defines them: read the [plan-review procedure](plan-review.md)'s definition of a citation and follow it, and the brief tells the role to follow a citation to the cited part only."),
     ("code-review.md#2", "masked and limited as the Adversarial review procedure's step 7 sets for findings it passes to code review or outcome verification: read the [Adversarial review procedure](adversarial-review.md)'s step 7 and follow it."),

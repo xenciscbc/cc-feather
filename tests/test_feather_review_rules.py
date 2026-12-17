@@ -500,10 +500,12 @@ class PostFixReviewTests(unittest.TestCase):
                           "command, are passed to this review with the same disclosure default, masking and limits on added "
                           "exploit steps that [Adversarial review](adversarial-review.md) step 7 sets for findings after BROKEN.")
     # Item 8.1 (Q18): every public or possibly public record after a BROKEN follows step 10; reports to main are not.
+    # Delegation rule conflicts ticket 03 (D11; delegation-dedupe inventory K9 reversed): the list gains the pull request
+    # that the Adversarial review procedure's step 10 names.
     CODE_REVIEW_RECORDS = (
         "After a BROKEN, every public or possibly public record main writes from the findings or from the reports on the fix "
         "follows [Adversarial review](adversarial-review.md) step 10 and gets only a summary unless the user agrees: the "
-        "fix's commit messages, the notes of a tracked handoff, follow-up items in a tracked handoff or in a tracked or "
+        "fix's commit messages, a pull request, the notes of a tracked handoff, follow-up items in a tracked handoff or in a tracked or "
         "public tracker, such as those steps 5 and 6 write, notes on such a ticket, an ADR and the validation entry's "
         "review history.",
         "The reviewer's report to main is not such a record: it may carry the evidence the brief and the reviewer role "
@@ -564,7 +566,9 @@ class PostFixReviewTests(unittest.TestCase):
 
     # Wording the rule replaces: a fix review keyed on the approved review, and a recheck that is always narrowed.
     REMOVED = {
-        "code-review.md": ("what changed since the approved review", "comes back to this procedure before the verifier rechecks it"),
+        "code-review.md": ("what changed since the approved review", "comes back to this procedure before the verifier rechecks it",
+                           # Delegation rule conflicts ticket 03 (D11): the list without a pull request.
+                           "the fix's commit messages, the notes of a tracked handoff"),
         "outcome-verification.md": ("Use the next call to recheck the original failure plus a bounded regression check, and send it",),
     }
 
@@ -878,7 +882,10 @@ class StopThresholdProceduresTests(unittest.TestCase):
     # Item 7: the preview states K, its source and the bounds.
     PREVIEW = {
         "preview.md": (
-            "- **Stop threshold:** resolve it as [review state](review-state.md) describes: a task or session choice, then the value the project guidance states, then the value the user guidance states, then 2, with a value saved in this conversation resolved again from the saved values.",
+            # Delegation rule conflicts ticket 03 (D9; delegation-dedupe inventory K8 reversed): the preview points to
+            # review state's Stop threshold, which also states the rule on a value outside 2 to 10 and Unknown
+            # threshold, and keeps only how it reads `show`.
+            "- **Stop threshold:** resolve it as [review state](review-state.md)'s Stop threshold describes.",
             "A task or session choice takes precedence over the saved values reported by `show`.",
             "State the number of Plans, Claims and Security-critical claims covered, that the security analysis runs once per Plan or per trust boundary that several Security-critical claims share, the Stop threshold in effect, written K, with its source (task, session, project, user or default), and that each step stops after K consecutive automatic calls without a pass, per Plan for plan review and per Claim for code review, outcome verification and Adversarial review, an automatic pass resetting the count.",
             # Retained passes ticket 06 (Acceptance items 8, 9, 10 and 17): the cost explanation states per-Claim timing, fixed passes, the final check's fixes and Adversarial review once at the end, with no fix after BROKEN.
@@ -1071,7 +1078,8 @@ class ReviewerInconclusiveTests(unittest.TestCase):
     # Item 2: counted like outcome verification, no FIX or REJECT obligation, retried only after the evidence changed.
     COUNTING = {
         "code-review.md#3": (
-            "An automatic INCONCLUSIVE counts as a call without a pass, as in [outcome verification](outcome-verification.md).",
+            # Delegation rule conflicts ticket 03 (P4): the owner is review state's Consecutive non-pass count.
+            "An automatic INCONCLUSIVE counts as a call without a pass, as [review state](review-state.md)'s Consecutive non-pass count describes.",
         ),
         "code-review.md#4": (
             "An INCONCLUSIVE proves no defect and creates no FIX or REJECT obligation: make the next call only after the named missing evidence has changed, and otherwise report the claim unreviewed.",
