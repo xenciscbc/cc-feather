@@ -4855,6 +4855,17 @@ class SpecChecklistTests(unittest.TestCase):
 
     # Step 2 supplies what the checklist needs.
     STEP_2 = "For tickets of a spec, also supply the spec and the spec's other tickets, as described above."
+    # Delegation rule conflicts ticket 02 (E2; S3, S3.2; inventory U14 reversed): the brief states which parts of the
+    # checklist apply and that a gap in any is a blocker, never that the security-invariant citation part does not
+    # apply, and keeps analyst's right under Deviation scope to require the checklist.
+    STEP_2_CHECKLIST = (
+        "The brief for tickets of a spec also states which parts of the checklist above apply to the call, the scope, "
+        "Out of Scope and citation parts for any named tickets and the coverage and security-invariant citation parts "
+        "as the checklist states, and that a gap in any of them is a blocker; it never states that the "
+        "security-invariant citation part does not apply.",
+        "A brief that states a part does not apply, as after a material deviation, never limits analyst's right to "
+        "require the checklist that [review state](review-state.md)'s Deviation scope gives.",
+    )
 
     def test_plan_review_over_tickets_uses_the_spec_as_a_checklist(self):
         paragraph = self.checklist_paragraph()
@@ -4892,6 +4903,18 @@ class SpecChecklistTests(unittest.TestCase):
         step = next(line for line in self.text(self.REFERENCES / "plan-review.md").splitlines() if line.startswith("2. "))
         self.assertIn("Supply a stable plan with outcome, scope/exclusions, claims with their acceptance, ownership, "
                       "dependencies and relevant rollback. " + self.STEP_2, step)
+
+    def test_step_2_states_which_checklist_parts_apply_and_that_a_gap_is_a_blocker(self):
+        # Delegation rule conflicts ticket 02 (E2): whole sentences of step 2, after the sentence that supplies the
+        # spec, and the part analyst's Deviation scope right rests on.
+        step = next(line for line in self.text(self.REFERENCES / "plan-review.md").splitlines() if line.startswith("2. "))
+        self.assertIn(self.STEP_2 + " " + " ".join(self.STEP_2_CHECKLIST), step)
+        for sentence in self.STEP_2_CHECKLIST:
+            with self.subTest(sentence=sentence[:60]):
+                feather_support.stop_threshold_assert_whole_sentence(self, sentence, step)
+        review_state = self.text(self.REFERENCES / "review-state.md")
+        self.assertIn("the brief still supplies the spec, and analyst may require the checklist, which then runs before "
+                      "the revised plan can be READY.", review_state)
 
     # Acceptance items 11 and 12 for this rule, S12 and Residual R1: both READMEs, paired.
     README_BULLETS = (

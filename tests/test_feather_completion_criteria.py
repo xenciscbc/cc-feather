@@ -261,6 +261,14 @@ class CompletionCriteriaTests(unittest.TestCase):
         "outcome-verification.md#2": (
             "Every brief of the claim's outcome verification, a recheck's included, names the claim's base revision, "
             "as [review state](review-state.md)'s Evidence for a regression describes.",
+            # Delegation rule conflicts ticket 02 (E1; S3, S3.1): the brief also tells the verifier what a regression
+            # is judged against, both bases after an Upstream merge included.
+            "Every brief of the claim's outcome verification, a recheck's and a narrowed follow-up's included, also "
+            "tells the verifier that the existing behaviour a regression breaks, and any written rule or shipped spec "
+            "acceptance it is judged against, are taken at the claim's base revision the brief names, never from the "
+            "reviewed commit, and after an Upstream merge at both the claim's original base revision and the merged "
+            "remote tip the brief then names, as [review state](review-state.md)'s Evidence for a regression "
+            "describes.",
         ),
         "adversarial-review.md#2": (
             "Every brief of the claim's Adversarial review, a narrowed follow-up's included, names the claim's base "

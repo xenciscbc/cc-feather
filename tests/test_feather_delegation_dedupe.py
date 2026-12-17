@@ -434,6 +434,9 @@ KEPT_UNDER_S4 = {
         "file.",  # U10
     ),
     "review-state.md#Completed calls and coverage": ("and the budgets are unchanged",),  # U11
+    # U14 kept no text here, since the inventory found no brief requirement either way; delegation rule conflicts
+    # ticket 02 (E2) reverses it, so plan review's step 2 now requires the brief to state the checklist parts that
+    # apply, pinned in tests/test_feather_config.py (SpecChecklistTests.STEP_2_CHECKLIST) and in RS_POINTERS below.
     "review-state.md#Commits before the passes": ("Off mode otherwise keeps its behaviour.",),  # U12, H9
     "review-state.md#Final check": (
         "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above: a failure "
@@ -808,6 +811,9 @@ RS_POINTERS = (
     ("plan-review.md#1", "In auto, implemented work is handled before any call as [review state](review-state.md)'s Implemented before plan review describes.", ("Implemented before plan review",)),
     ("plan-review.md#2", "state whether the previous call completed with a verdict, as [review state](review-state.md)'s Completed calls and coverage describes.", ("Completed calls and coverage",)),
     ("plan-review.md#2", "Before the call, main runs the workspace reads as [review state](review-state.md)'s What a gated pass judged describes for plan review.", ("What a gated pass judged",)),
+    # Delegation rule conflicts ticket 02 (E2, S3.2; inventory U14 reversed): the plan-review brief states the checklist
+    # parts that apply, and a part stated not to apply leaves analyst's right under Deviation scope intact.
+    ("plan-review.md#2", "A brief that states a part does not apply, as after a material deviation, never limits analyst's right to require the checklist that [review state](review-state.md)'s Deviation scope gives.", ("Deviation scope",)),
     ("plan-review.md#3", "per logical plan, as [review state](review-state.md)'s Consecutive non-pass count and Transitions describe;", ("Consecutive non-pass count", "Transitions")),
     ("plan-review.md#5", "Main records each claim's reading set as [review state](review-state.md)'s Reading set describes.", ("Reading set",)),
     # Delegation rule conflicts ticket 01 (A, B): the request's wording, and the stop sentences point to Transitions and
@@ -843,6 +849,8 @@ RS_POINTERS = (
     ("outcome-verification.md#@Resolve the active review mode", "An explicit CONFIRMED clears a stopped verification step as [review state](review-state.md)'s Clearing a stop describes.", ("Clearing a stop",)),
     ("outcome-verification.md#@Resolve the active review mode", "In both review modes, outcome verification judges the claim against [review state](review-state.md)'s Completion criteria.", ("Completion criteria",)),
     ("outcome-verification.md#2", "Main supplies the recorded reading set as [review state](review-state.md)'s Reading set describes.", ("Reading set",)),
+    # Delegation rule conflicts ticket 02 (E1, S3.1): the brief tells the verifier the bases a regression is judged at.
+    ("outcome-verification.md#2", "and after an Upstream merge at both the claim's original base revision and the merged remote tip the brief then names, as [review state](review-state.md)'s Evidence for a regression describes.", ("Evidence for a regression",)),
     ("outcome-verification.md#3", "counts as [review state](review-state.md)'s Security findings and Serial within a working tree describe.", ("Security findings", "Serial within a working tree")),
     ("outcome-verification.md#3", "Recover the count, verdicts and open findings as [review state](review-state.md)'s Resumed sessions and Unknown state describe.", ("Resumed sessions", "Unknown state")),
     ("outcome-verification.md#6", "Change or remove that note only as [review state](review-state.md)'s Pending acceptance describes.", ("Pending acceptance",)),
