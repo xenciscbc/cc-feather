@@ -4634,8 +4634,10 @@ class HandoffReadProgressReleaseTests(unittest.TestCase):
     0.52.1; the Updates note, in both languages, opens the section, says what the release fixes, that existing
     installations need the plugin update and a fresh session but no setup update, determined from the diff against
     v0.52.0 over `templates skills/setup scripts`, and how to go back to 0.52.0; the validation entry records the
-    report, the fix, the determination, the test runs and the tag, and is the file's last release entry. The tool's
-    behaviour is tests/test_handoff_tool.py's."""
+    report, the fix, the determination, the test runs and the tag, and was appended after the earlier entries. The
+    tool's behaviour is tests/test_handoff_tool.py's. Since 0.53.0 the manifest version is
+    DelegationRuleConflictsReleaseTests', the note follows the 0.53.0 note, and the entry is followed only by sections
+    for work landed on main without a release and then the 0.53.0 entry."""
 
     # The Updates sections, paired in both languages: the section's opening sentence, then the 0.52.1 note in order.
     UPDATES = (
@@ -4679,16 +4681,16 @@ class HandoffReadProgressReleaseTests(unittest.TestCase):
     note = HandoffHistoryReleaseTests.note
     assert_in_order = HandoffHistoryReleaseTests.assert_in_order
 
-    def test_manifest_is_0_52_1(self):
-        self.assertEqual("0.52.1", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
     def test_updates_sections_start_with_the_read_progress_note_in_both_languages(self):
         previous = StatusCommitsReleaseTests.UPDATES
-        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+        newer = DelegationRuleConflictsReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_), (_, _, *newer_sentences) \
+                in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous, newer):
             section = self.section(self.text(name), heading)
-            # The 0.52.1 note starts right after the section's opening sentence, its sentences in order, before 0.52.0's.
+            # The 0.52.1 note starts right after the 0.53.0 note, its sentences in order, before 0.52.0's.
             with self.subTest(readme=name, order=True):
-                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+                after_newer = section[section.index(newer_sentences[-1]) + len(newer_sentences[-1]):]
+                self.assertTrue(after_newer.lstrip(" ").startswith(sentences[0]))
             self.assert_in_order(section, sentences + [previous_first], name)
 
     def test_updates_sections_need_no_setup_update_and_name_the_way_back_in_both_languages(self):
@@ -4712,10 +4714,139 @@ class HandoffReadProgressReleaseTests(unittest.TestCase):
                 self.assertEqual(entry.count(sentence), 1)
         self.assertNotIn("Setup update is required", entry)
         self.assertNotIn(".scratch", entry)
+        # The entry was appended rather than rewriting an earlier one; after it come only sections for work landed on
+        # main without a release, and then the 0.53.0 entry.
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(DelegationRuleConflictsReleaseTests.ENTRY_HEADING, after)
+        between = after.split(DelegationRuleConflictsReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.52.1)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class DelegationRuleConflictsReleaseTests(unittest.TestCase):
+    """0.53.0 (docs/specs/delegation-rule-conflicts.md, tickets 01-04): the manifest version is 0.53.0; the Updates
+    note, in both languages, opens the section, discloses that a conversation continued with resume or continue now
+    keeps its counts, passes, final check runs and session choices, Auto land `on` included, says what else the release
+    changes, that existing installations need the plugin update and a fresh session but no setup update, determined
+    from the diff against v0.52.1 over `templates skills/setup scripts`, and how to go back to 0.52.1; the validation
+    entry records the spec and its four tickets with their commits, the source, the setup determination with its
+    evidence, the way back, the test runs, the review so far, what is still to come and the tag, and is the file's
+    last release entry. The rules' own sentences are the modules tickets 01 to 03 changed."""
+
+    # The Updates sections, paired in both languages: the section's opening sentence, then the 0.53.0 note in order.
+    UPDATES = (
+        ("## Updates and validation\n",
+         CheckoutLeasesReleaseTests.UPDATES[0][1],
+         "0.53.0 resolves conflicts between the delegation rules and defines a session once: a conversation continued with resume or continue, like the same conversation after a context compaction, is now the same session, so it keeps its counts, passes, final check runs and session choices, Auto land `on` included, where it used to start new counts; a new or resumed session, one that takes up earlier work through a handoff or a dispatch record, still starts without them, except what the rules let cross sessions, as [Automatic review](docs/reference.md#automatic-review) describes.",
+         "A step stopped at the Stop threshold waits for your own express request for another call, a rewording of \"your explicit request\" that classifies no call differently; a fix claim's changes reopen other claims as review state's What a pass covers states, and when your answer expressly chose to release a release outside the plan without the final check, that choice also removes a suite's `landing` gate at that commit, though never its `release` gate.",
+         "Outcome verification and plan review briefs now say what the base revision and the checklist are for, and plan review, code review, the preview, the Auto land procedure and merge-upstream point to the rules they restated; after an Upstream merge, merge-upstream asks the Final check scope again only when plan review's scope recommendation differs from the recorded one or main cannot tell, not every time.",
+         "`git diff v0.52.1 HEAD -- templates skills/setup scripts` lists only four setup procedure references the plugin loads from its package, so 0.53.0 changes no installed guidance, policy template, role definition or configuration tool; existing installations need the plugin update and a fresh session, and no `/cc-feather:setup update` is needed.",
+         "To go back to 0.52.1, reinstall the 0.52.1 plugin; no setup update or remove is needed."),
+        ("## 更新、移除與驗證\n",
+         CheckoutLeasesReleaseTests.UPDATES[1][1],
+         "0.53.0 解決分派規則之間的衝突，並只在一處定義 session：以 resume 或 continue 延續的對話，和 context 壓縮後的同一段對話一樣，現在是同一個 session，所以保留原有的次數、通過結果、最終檢查的執行紀錄與 session 選擇，Auto land `on` 也包含在內，而不是像以前那樣重新計數；新的或接續的 session，也就是透過交接或派工紀錄接手先前工作的 session，開始時仍不帶這些，只有規則允許跨 session 的部分例外，詳見[自動審查](docs/reference.zh-TW.md#自動審查)。",
+         "停在停止門檻的步驟要等你自己明確要求再呼叫一次，這只是把「你的明確要求」換個說法，沒有改變任何呼叫的歸類；修正用 claim 的變更會依 review state 的 What a pass covers 重新開啟其他 claim；你的回答明確選擇不跑最終檢查就 release 一個計畫外的 release 時，這個選擇也會移除該 commit 上套件的 `landing` gate，但絕不移除它的 `release` gate。",
+         "結果驗證與計畫審查的 brief 現在會說明 base revision 與檢查清單的用途，計畫審查、程式碼審查、預覽、Auto land 流程與 merge-upstream 改為指向它們原本重述的規則；Upstream merge 之後，merge-upstream 只在計畫審查的範圍建議與記錄的不同、或主 Agent 無法判斷時，才再問一次最終檢查範圍，而不是每次都問。",
+         "`git diff v0.52.1 HEAD -- templates skills/setup scripts` 只列出四個 plugin 從套件載入的設定流程參考文件，所以 0.53.0 沒有改任何已安裝的指引、政策範本、角色定義或設定工具；既有安裝需要更新 plugin 再開新 session，不需要做 `/cc-feather:setup update`。",
+         "要回到 0.52.1，重新安裝 0.52.1 的 plugin；不需要 setup update，也不需要先移除。"),
+    )
+    NO_SETUP_UPDATE = RetainedPassesReleaseTests.NO_SETUP_UPDATE
+    FRESH_SESSION = SmallerChecksReleaseTests.FRESH_SESSION
+    WAY_BACK = ("reinstall the 0.52.1 plugin", "重新安裝 0.52.1 的 plugin")
+    # The note's link to the reference's Automatic review section, and the heading it resolves to.
+    LINKS = tuple(links[0] for links in FinalCheckScopeFixesReleaseTests.LINKS)
+    # The disclosure item 1 of the spec's Acceptance 04 requires, paired in both languages.
+    CONTINUED = (
+        ("a conversation continued with resume or continue",
+         "is now the same session, so it keeps its counts, passes, final check runs and session choices, Auto land `on` included"),
+        ("以 resume 或 continue 延續的對話",
+         "現在是同一個 session，所以保留原有的次數、通過結果、最終檢查的執行紀錄與 session 選擇，Auto land `on` 也包含在內"),
+    )
+
+    # The validation entry: the spec and tickets with their commits, the source, the setup determination with its
+    # evidence, the way back, the test runs, the review so far, what is still to come and the tag.
+    ENTRY_HEADING = "\n## 0.53.0 Delegation rule conflicts\n"
+    ENTRY = (
+        "Implements [the delegation rule conflicts spec](specs/delegation-rule-conflicts.md), written on 2026-12-17 from a peer session's analysis of the 0.52.1 plugin cache,",
+        "the spec was added in b127163 and revised after plan review calls 1 to 5 in 82b9a12, 5969e7a, 42be7ad, 41fe998 and 74dee13.",
+        "ticket 01, Review state conflicts, Security-critical, in 13d1eb2;",
+        "ticket 02, Brief contents, Security-critical, in f79d3a6;",
+        "ticket 03, Pointers and restatements, Security-critical, in 8a0423d;",
+        "and ticket 04, Release 0.53.0, in the commit carrying this entry.",
+        "a conversation continued with resume or continue, and the same conversation after a context compaction, is the same session for every rule of delegation, so it keeps its counts, verdicts, passes, final check runs, session choices, Auto land `on` included, and execution restrictions,",
+        "**No setup update is required.**",
+        "`git diff --stat v0.52.1 HEAD -- templates skills/setup scripts` shows 4 files changed, 5 insertions and 5 deletions, and `git diff-tree -r --name-only v0.52.1 HEAD -- templates skills/setup scripts` lists only `skills/setup/references/auto-land.md`, `skills/setup/references/auto-review.md`, `skills/setup/references/related-tests.md` and `skills/setup/references/stop-threshold.md`:",
+        "so existing installations need only the plugin update and a fresh session.",
+        "To go back to 0.52.1, reinstall the 0.52.1 plugin; no setup update or remove is needed.",
+        "`.claude-plugin/marketplace.json` carries no version,",
+        "the pins show the text, not that a model always follows it.",
+        "Plan review: REVISE on calls 1 to 5, READY on call 6 at 74dee13.",
+        "`v0.53.0` does not exist when this entry is written.",
+        "it is created only after tickets 01, 02, 03 and 04 are accepted and only after the user's go-ahead.",
+        "`v0.52.1`, at fb62b86, is not moved.",
+        "Ticket 04's passes, the final check at the commit to be tagged, at scope `full`, the Adversarial reviews of tickets 01 to 03 at that commit, the user's decision at the end of the plan and the tag follow the commit carrying this entry and are recorded after it, by a commit outside this plan.",
+    )
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+    note = HandoffHistoryReleaseTests.note
+    assert_in_order = HandoffHistoryReleaseTests.assert_in_order
+
+    def test_manifest_is_0_53_0(self):
+        self.assertEqual("0.53.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_updates_sections_start_with_the_rule_conflicts_note_in_both_languages(self):
+        previous = HandoffReadProgressReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+            section = self.section(self.text(name), heading)
+            # The 0.53.0 note starts right after the section's opening sentence, its sentences in order, before 0.52.1's.
+            with self.subTest(readme=name, order=True):
+                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+            self.assert_in_order(section, sentences + [previous_first], name)
+
+    def test_updates_sections_disclose_the_continued_conversation_in_both_languages(self):
+        for name, (heading, _, *sentences), disclosure in zip(("README.md", "README.zh-TW.md"), self.UPDATES, self.CONTINUED):
+            note = self.note(name, heading, sentences)
+            for part in disclosure:
+                with self.subTest(readme=name, part=part[:30]):
+                    self.assertEqual(note.count(part), 1)
+
+    def test_updates_sections_need_no_setup_update_and_name_the_way_back_in_both_languages(self):
+        for name, (heading, _, *sentences), no_update, fresh, way_back in zip(
+                ("README.md", "README.zh-TW.md"), self.UPDATES, self.NO_SETUP_UPDATE, self.FRESH_SESSION, self.WAY_BACK):
+            note = self.note(name, heading, sentences)
+            with self.subTest(readme=name):
+                self.assertEqual(note.count(no_update), 1)
+                self.assertIn(fresh, note)
+                self.assertEqual(note.count("`git diff v0.52.1 HEAD -- templates skills/setup scripts`"), 1)
+                self.assertIn(way_back, note)
+                # Absence is the contract: the note asks for no setup removal.
+                self.assertNotIn("`/cc-feather:setup remove`", note)
+
+    def test_the_note_links_resolve(self):
+        for name, (heading, _, *sentences), (link, target_file, target) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, self.LINKS):
+            note = self.note(name, heading, sentences)
+            with self.subTest(readme=name, link=link):
+                self.assertIn(link, note)
+                self.assertEqual(self.text(target_file).count(target), 1)
+
+    def test_validation_entry_records_the_release_check_and_tag(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        for sentence in self.ENTRY:
+            with self.subTest(sentence=sentence[:40]):
+                self.assertEqual(entry.count(sentence), 1)
+        self.assertNotIn("Setup update is required", entry)
+        self.assertNotIn(".scratch", entry)
+        # The test runs' results are recorded, not left as placeholders.
+        self.assertNotIn("@@", entry)
+        self.assertIsNone(re.search(r"ran 0+ tests", entry))
         # The entry is the file's last release entry; only sections for work landed on main without a release follow.
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.52.1)")
+        self.assertTrue(all(heading.endswith("(on main after 0.53.0)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
