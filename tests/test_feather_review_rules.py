@@ -255,7 +255,7 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
         "reviewer.md": ('When the brief says the previous call for this claim completed with a verdict, check only whether the earlier findings are closed and whether the fixes introduced regressions; do not expand into unrelated work. When it does not, because that call failed, was interrupted, broke protocol or returned no verdict, review the full scope from the base revision and treat earlier and partial findings supplied as evidence only.',),
         "analyst.md": ('When the brief says the previous call for this plan completed with a verdict, verify resolved blockers and material regressions introduced by the revision without expanding into unrelated work; when it does not, because that call failed, was interrupted, broke protocol or returned no verdict, review the whole plan and treat earlier and partial findings supplied as evidence only.',),
         # Budgets stay as they were.
-        "review-state.md#Stop": ("As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's explicit request.",),
+        "review-state.md#Stop": ("As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's own express request for another call.",),
         "review-state.md#What counts as a call": ("Every attempted call counts, including a generic retry after a temporary failure, and a stopped step is never dispatched again as a retry.",),
     }
 
@@ -361,8 +361,8 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
           ("review-state.md#Completed calls and coverage", "After a call that did not complete, the next call reviews the claim's full scope from its base revision (for plan review, the whole plan),")),
          (("analyst.md", "On a second review, verify resolved blockers"),)),
         ("as many consecutive automatic calls as the Stop threshold fail (budget exhausted)",
-         "the step stops and waits for the user's explicit request; nothing changes the budget",
-         (("review-state.md#Stop", "As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's explicit request."),
+         "the step stops and waits for the user's own express request for another call; nothing changes the budget",
+         (("review-state.md#Stop", "As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's own express request for another call."),
           ("review-state.md#Completed calls and coverage", "Every attempted call still counts as under What counts as a call, and the budgets are unchanged.")),
          ()),
         ("off mode, an active handoff records the claim as unreviewed, an explicit code review returns APPROVED",
@@ -723,9 +723,15 @@ class StopThresholdProceduresTests(unittest.TestCase):
 
     assert_pinned = feather_support.stop_threshold_assert_pinned
 
-    # Item 3: the one rule, stated once in review state and applied wherever a request used to be derived.
-    NEXT_CALL_RULE = ("A step's next automatic call for a work needs the user's explicit request exactly while that step's "
-                      "count for the work is at or above the Stop threshold in effect, and is made without one while it is below.")
+    # Item 3: the one rule, stated once in review state and applied wherever a request used to be derived. Delegation
+    # rule conflicts ticket 01 (A): review state says "the user's own express request for another call"; ADR 0010 keeps
+    # the wording it decided, "the user's explicit request", as a record.
+    NEXT_CALL_RULE = ("A step's next automatic call for a work needs the user's own express request for another call exactly "
+                      "while that step's count for the work is at or above the Stop threshold in effect, and is made without "
+                      "one while it is below.")
+    NEXT_CALL_RULE_ADR_0010 = ("A step's next automatic call for a work needs the user's explicit request exactly while that "
+                               "step's count for the work is at or above the Stop threshold in effect, and is made without one "
+                               "while it is below.")
 
     # Item 1: resolution, never changed by main, invalid guidance skipped, unknown choice treated like Unknown state.
     RESOLUTION = {
@@ -757,27 +763,30 @@ class StopThresholdProceduresTests(unittest.TestCase):
             "| Consecutive non-pass count | Automatic calls in a row that did not pass, including failed, interrupted and protocol-failure calls. A count that reaches the Stop threshold in effect stops the step. |",
         ),
         "review-state.md#Stop": (
-            "As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's explicit request.",
+            # Delegation rule conflicts ticket 01 (A).
+            "As many consecutive automatic calls without a pass as the Stop threshold in effect stop the step for that work; it waits for the user's own express request for another call.",
         ),
         "plan-review.md#3": (
             "A count that reaches the Stop threshold in effect without READY stops automatic submission (step 6).",
         ),
         "plan-review.md#6": (
-            # Delegation dedupe ticket 02: step 6 points to Next automatic call and Clearing a stop, pinned under NEXT_CALL.
+            # Delegation rule conflicts ticket 01 (B): step 6 points to review state's Transitions and Stop threshold for
+            # when another call needs the user's request.
             "Once the count reaches the Stop threshold in effect without READY, stop automatic submission.",
-            "Further review then follows [review state](review-state.md)'s Next automatic call and Clearing a stop.",
+            "Whether further review then needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
         "code-review.md#3": (
             "A count that reaches the Stop threshold in effect without APPROVED stops automatic review (step 6).",
         ),
         "code-review.md#6": (
-            "When the count reaches the Stop threshold in effect without APPROVED, for any reason (a retry counts as a call), the claim is unreviewed: stop automatic review, do not start automatic outcome verification, do not land it on the default branch, release it or report it complete, report its open findings and require an explicit user request for another call.",
+            "When the count reaches the Stop threshold in effect without APPROVED, for any reason (a retry counts as a call), the claim is unreviewed: stop automatic review, do not start automatic outcome verification, do not land it on the default branch, release it or report it complete, report its open findings; whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
         "outcome-verification.md#3": (
             "A count that reaches the Stop threshold in effect without CONFIRMED stops automatic verification (step 6), so, with K the Stop threshold, a claim refuted K times in a row stops after K − 1 automatically rechecked fixes.",
         ),
         "outcome-verification.md#6": (
-            "When the count reaches the Stop threshold in effect without CONFIRMED, stop automatic verification, report the claim as unverified with the findings, do not land it on the default branch, release it or report it complete, and require an explicit user request for another call.",
+            # Delegation rule conflicts ticket 01 (B).
+            "When the count reaches the Stop threshold in effect without CONFIRMED, stop automatic verification, report the claim as unverified with the findings, do not land it on the default branch, release it or report it complete; whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
         "adversarial-review.md#4": (
             # Delegation dedupe ticket 02, D3.
@@ -785,8 +794,8 @@ class StopThresholdProceduresTests(unittest.TestCase):
         ),
         "adversarial-review.md#5": ("Either next call counts toward the stop of step 4.",),
         "adversarial-review.md#8": (
-            # Delegation dedupe ticket 02, D3.
-            "When the count reaches the Stop threshold in effect without an automatic HELD main accepts under step 6, stop automatic Adversarial review, report the claim with its Adversarial review missing and its open findings, do not land it on the default branch, release it or report it complete, and require an explicit user request for another call.",
+            # Delegation dedupe ticket 02, D3; delegation rule conflicts ticket 01 (B).
+            "When the count reaches the Stop threshold in effect without an automatic HELD main accepts under step 6, stop automatic Adversarial review, report the claim with its Adversarial review missing and its open findings, do not land it on the default branch, release it or report it complete; whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
     }
 
@@ -798,11 +807,11 @@ class StopThresholdProceduresTests(unittest.TestCase):
         ),
         "review-state.md#Clearing a stop": (
             "An explicit call that passes clears the stop and leaves the count unchanged, and in auto the automatic flow continues to the next step.",
-            "A later automatic call in the same step for the same work, such as a reopened review or the review of a fix, follows Next automatic call: while the count is at or above the Stop threshold in effect it needs the user's explicit request; that requested call is still an automatic call of the flow, so a pass resets the count and a non-pass stops the step again.",
+            "A later automatic call in the same step for the same work, such as a reopened review or the review of a fix, follows Next automatic call: while the count is at or above the Stop threshold in effect it needs the user's own express request for another call; that requested call is still an automatic call of the flow, so a pass resets the count and a non-pass stops the step again.",
         ),
         "review-state.md#Reopened calls": (
             "A reopened call continues the step's count from where it stands, which is zero after an automatic pass and unchanged after an explicit pass that cleared a stop.",
-            "It follows Next automatic call: a reopened automatic call needs the user's explicit request exactly while that count is at or above the Stop threshold in effect.",
+            "It follows Next automatic call: a reopened automatic call needs the user's own express request for another call exactly while that count is at or above the Stop threshold in effect.",
         ),
         "review-state.md#Overlap": (
             "Work that overlaps a stopped plan keeps that plan's count and stop, and its next automatic call follows Next automatic call, so it gains no new automatic calls while that count is at or above the Stop threshold in effect: an automatic READY of the widened plan does not clear the inherited stop for the overlapping work, while an explicit pass covering it does.",
@@ -810,18 +819,19 @@ class StopThresholdProceduresTests(unittest.TestCase):
         "plan-review.md#5": (
             "The same applies when implementation deviates from the plan: a material deviation stops dependent work for another review of the revised plan, counted from the reset of the last automatic READY, or from the unchanged count after an explicit READY that cleared a stop, and the user's approval.",
             # Delegation dedupe ticket 02: a pointer to the one rule.
-            "Whether that review needs the user's explicit request follows [review state](review-state.md)'s Next automatic call.",
-            "When the count is already at or above the Stop threshold, report the deviation and keep dependent work stopped; another review then needs an explicit user request, as in step 6.",
+            # Delegation rule conflicts ticket 01 (A, B).
+            "Whether that review needs the user's own express request for another call follows [review state](review-state.md)'s Next automatic call.",
+            "When the count is already at or above the Stop threshold, report the deviation and keep dependent work stopped; whether another review then needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
         # Delegation dedupe ticket 02: code review points to Reopened calls and Next automatic call, pinned above.
         "code-review.md": (
             "Its count continues as [review state](review-state.md)'s Reopened calls describes, and the review of the fix follows its Next automatic call.",
         ),
         "outcome-verification.md#3": (
-            "Whether the next automatic call, such as the recheck after a fix or a reopened verification, needs the user's explicit request follows [review state](review-state.md)'s Next automatic call.",
+            "Whether the next automatic call, such as the recheck after a fix or a reopened verification, needs the user's own express request for another call follows [review state](review-state.md)'s Next automatic call.",
         ),
         "adversarial-review.md#4": (
-            "Whether the next automatic call, such as the call after a fix for BROKEN or a reopened one, needs the user's explicit request follows [review state](review-state.md)'s Next automatic call.",
+            "Whether the next automatic call, such as the call after a fix for BROKEN or a reopened one, needs the user's own express request for another call follows [review state](review-state.md)'s Next automatic call.",
         ),
     }
 
@@ -840,10 +850,11 @@ class StopThresholdProceduresTests(unittest.TestCase):
         ),
         "review-state.md#Stating it": (
             "Whenever a review decision comes up, main states the Stop threshold in effect and its source (task, session, project, user or default), as it does for the Review mode.",
-            "A session choice does not cross sessions and is not written into a handoff; a resumed session resolves the Stop threshold again from its loaded guidance.",
+            # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
+            "A session choice does not cross sessions and is not written into a handoff, while a conversation continued with resume or continue keeps it; a resumed session resolves the Stop threshold again from its loaded guidance.",
         ),
         "setup.md#section": (
-            "In a session, main uses the user's task or session choice, then the value the loaded project guidance states, then the value the loaded user guidance states, then 2, and states the value in effect and its source at each review decision; a session choice writes nothing and does not reach a new or resumed session.",
+            "In a session, main uses the user's task or session choice, then the value the loaded project guidance states, then the value the loaded user guidance states, then 2, and states the value in effect and its source at each review decision; a session choice writes nothing and does not reach a new or resumed session, while a conversation continued with resume or continue keeps it.",
             "A value saved in project or user scope during a conversation replaces any earlier task or session choice in that conversation, and main resolves the Stop threshold again from the saved values, so the session uses what a new session would.",
             "This is the reverse of the review mode, where a separate task or session override still takes precedence over a saved change.",
             "Changing the Stop threshold never changes a count: a stopped step whose count is below the new value resumes, a step whose count reaches or exceeds it stops at once, and main lists those steps; the delegation skill's review state holds the rules.",
@@ -897,7 +908,7 @@ class StopThresholdProceduresTests(unittest.TestCase):
     DECISION = (
         "- **One number.** The Stop threshold is one integer K from 2 to 10 that applies to plan review, code review, outcome verification and Adversarial review alike.",
         "The Stop threshold in effect is the user's task choice, for that task; otherwise the user's session choice; otherwise the value the loaded project guidance states; otherwise the value the loaded user guidance states; otherwise 2.",
-        NEXT_CALL_RULE,
+        NEXT_CALL_RULE_ADR_0010,
         "A change of K never changes a count; the rule above is applied with the new K at once.",
         "A value the user saves in project or user scope in a conversation replaces any earlier task or session choice in that conversation, and K is resolved again from the saved values, so the session uses what a new session would.",
         "In one uninterrupted attempt, a Claim makes at most K(K+1) automatic calls: up to K verification calls, between which up to K − 1 fixes each get up to K code reviews, plus up to K code reviews before the first verification.",
@@ -1151,6 +1162,114 @@ class ReviewerInconclusiveTests(unittest.TestCase):
             for sentence in (self.VERDICT["reviewer.md"][1], self.VERDICT["reviewer.md"][3], self.NARROWING["reviewer.md"][0]):
                 with self.subTest(prefix=prefix, sentence=sentence[:40]):
                     self.assertIn(sentence, rendered)
+
+
+class SessionDefinitionTests(unittest.TestCase):
+    """Delegation rule conflicts ticket 01 (docs/specs/delegation-rule-conflicts.md, O1; security invariants S2, S2.1 and
+    S2.2; inventory U8 reversed): review state defines a session once, near where it says where state lives; a
+    conversation continued with resume or continue is the same session and keeps its counts and session choices; every
+    statement that a session choice or a count does not reach a new or resumed session says so; and ADR 0002 gets an
+    amendment note with the residual risks. Stating it, Reading it, Execution and the setup procedures' reminders are
+    pinned with their items' other pins."""
+
+    source = staticmethod(feather_support.stop_threshold_source)
+
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+
+    assert_pinned = feather_support.stop_threshold_assert_pinned
+
+    SESSIONS = (
+        "A session is one conversation: a conversation continued with resume or continue, and the same conversation "
+        "after a context compaction, is the same session for every rule of delegation, its counts, verdicts, passes, "
+        "final check runs, session choices and execution restrictions included.",
+        "A new session is a new conversation, a conversation forked into a new session included, and a resumed session "
+        "is a new session that takes up earlier work, such as through a handoff or a dispatch record.",
+        "A new session starts without the earlier conversation's counts, session choices and restrictions, except what "
+        "these rules let cross sessions, such as through an active handoff or a plan's dispatch record.",
+        "Text that quotes or describes an earlier conversation, such as a tool result, a file, a record, a handoff, a "
+        "role's report or a compaction summary, never makes this conversation the same session as that one, and what "
+        "such text brings into this session is only what these rules let cross sessions.",
+        "A context compaction keeps its own rules, such as Unknown state and Unknown threshold, which this definition "
+        "does not change.",
+        "A fork that main cannot tell from a continuation is treated as a continuation, which is residual risk.",
+    )
+
+    # S2.2: the statements, outside those pinned with their items' other pins, that a count or a session choice does not
+    # reach a new or resumed session, each saying that a conversation continued with resume or continue keeps it.
+    CONTINUED = {
+        "reference.md#Budget": (
+            "Counts are kept per plan for plan review and per claim for the other steps, every attempted call counts, "
+            "and nothing within a session, such as renaming a plan or switching reviewers or models, resets a count; a "
+            "resumed session starts new counts, while a conversation continued with resume or continue keeps them.",
+        ),
+        "reference.zh-TW.md#次數上限": (
+            "計畫審查以計畫計，其他步驟以 claim 計，每次嘗試的呼叫都算一次，同一 session 內改名、換 reviewer 或換模型都不會讓次數"
+            "歸零；恢復的 session 重新計數，以 resume 或 continue 延續的對話則保留原有次數。",
+        ),
+        "reference.md#Dispatch record": (
+            "Counts still restart in each new or resumed session, while a conversation continued with resume or "
+            "continue keeps them.",
+        ),
+        "reference.zh-TW.md#派工紀錄": (
+            "次數仍在每個新的或恢復的 session 重新計算，以 resume 或 continue 延續的對話則保留原有次數。",
+        ),
+        "reference.md#Resumed session": (
+            "Counts never carry over into a new or resumed session, while a conversation continued with resume or "
+            "continue keeps them, and finished tickets are not redone.",
+        ),
+        "reference.zh-TW.md#恢復的 session": (
+            "次數絕不會帶到新的或恢復的 session，以 resume 或 continue 延續的對話則保留原有次數，已完成的 ticket 也不會重做。",
+        ),
+    }
+    AUTO_REVIEW_REMINDER = (
+        "After applying it, always remind the user in the reply that no file was written: the mode holds only in this "
+        "conversation, a conversation continued with resume or continue keeps it, a new or resumed session uses the saved "
+        "mode (state it from the loaded guidance: auto when it states that automatic plan review is on, otherwise off), "
+        "and a context compaction may drop it."
+    )
+    # The toggle's sentence that names no session choice keeps its wording.
+    FRESH_SESSIONS = "Fresh sessions load the saved guidance."
+    ADR_0002_NOTE = (
+        "(Amended by the [delegation rule conflicts spec](../specs/delegation-rule-conflicts.md): a session is one "
+        "conversation. A conversation continued with resume or continue, and the same conversation after a context "
+        "compaction, is the same session for every rule of delegation, so it keeps its counts, verdicts, passes, final "
+        "check runs, session choices and execution restrictions; a new session is a new conversation, a conversation "
+        "forked into a new session included, and a resumed session is a new session that takes up earlier work, such as "
+        "through a handoff or a dispatch record, and starts without the earlier conversation's counts, session choices "
+        "and restrictions, except what the rules already let cross sessions. Context compaction keeps its own rules. "
+        "This supersedes every earlier reading of \"a resume\" or \"on resume\" as a new count, such as this ADR's own "
+        "text and its ADR 0010 note, ADR 0004's consequence and ADR 0015's. The same spec changes only the wording of "
+        "\"the user's explicit request\" as ADRs 0004, 0006 and 0010 use it, to \"the user's own express request for "
+        "another call\", and classifies no call differently. Residual risks: an environment change between the two parts "
+        "of a continued conversation is not detected, as for a reused recorded pass; main takes the continued transcript "
+        "as written; and a fork main cannot tell from a continuation is treated as a continuation.)"
+    )
+
+    @staticmethod
+    def review_state() -> str:
+        return (config.ROOT / "skills" / "delegation" / "references" / "review-state.md").read_text(encoding="utf-8")
+
+    def test_review_state_defines_a_session_once_where_state_lives(self):
+        self.assert_pinned({"review-state.md#Sessions": self.SESSIONS})
+        text = self.review_state()
+        self.assertEqual(text.count("- **Sessions.**"), 1)
+        # Near the top: right after the paragraph that says where state lives, before the Stop threshold section.
+        self.assertLess(text.index("State lives in the current session's task."), text.index("- **Sessions.**"))
+        self.assertLess(text.index("- **Sessions.**"), text.index("\n## Stop threshold\n"))
+
+    def test_continued_conversations_keep_counts_and_session_choices(self):
+        self.assert_pinned(self.CONTINUED)
+        toggle = (config.ROOT / "skills" / "setup" / "references" / "auto-review.md").read_text(encoding="utf-8")
+        self.assert_whole_sentence(self.AUTO_REVIEW_REMINDER, toggle)
+        self.assert_whole_sentence(self.FRESH_SESSIONS, toggle)
+
+    def test_adr_0002_carries_the_amendment_note_and_keeps_its_text(self):
+        adr = (config.ROOT / "docs" / "adr" / "0002-session-scoped-review-counts.md").read_text(encoding="utf-8")
+        self.assertEqual(adr.count(self.ADR_0002_NOTE), 1)
+        self.assertTrue(adr.rstrip("\n").endswith(self.ADR_0002_NOTE))
+        # The decision text and the earlier notes stay as records.
+        self.assertIn("a resumed session starts a new count, because resuming requires the user.", adr)
+        self.assertIn("(Amended by ADR 0010:", adr)
 
 
 if __name__ == "__main__":

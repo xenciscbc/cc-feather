@@ -3361,7 +3361,8 @@ class FeatherConfigTests(unittest.TestCase):
         expected = {
             references / "review-state.md": (
                 "clears the stop and leaves the count unchanged",
-                "needs the user's explicit request",
+                # Delegation rule conflicts ticket 01 (A): the request is the user's own express request for another call.
+                "needs the user's own express request for another call",
                 "a pass resets the count and a non-pass stops the step again",
                 "does not count as that step's pass",
                 "automatic if the flow is due to run that step",
@@ -3386,7 +3387,9 @@ class FeatherConfigTests(unittest.TestCase):
             # state, Clearing a stop and What counts as a call, whose phrases are pinned above.
             references / "plan-review.md": ("Unknown state",
                                             "its count and stop for them",
-                                            "Next automatic call and Clearing a stop"),
+                                            # Delegation rule conflicts ticket 01 (B): step 6 points to
+                                            # Transitions and Stop threshold.
+                                            "Transitions and Stop threshold"),
             references / "outcome-verification.md": ("made before the automatic flow reached verification",
                                                      "An explicit CONFIRMED clears a stopped verification step",
                                                      "Resumed sessions and Unknown state describe"),
@@ -3421,7 +3424,7 @@ class FeatherConfigTests(unittest.TestCase):
                 "states why it does not affect the pass",
                 "Updating a ticket's status is not a relevant change",
                 "continues the step's count from where it stands",
-                "a reopened automatic call needs the user's explicit request",
+                "a reopened automatic call needs the user's own express request for another call",
                 "an active handoff records as unreviewed, unverified or pending acceptance",
                 "only with a valid APPROVED and a valid CONFIRMED",
                 "push it to a branch main created for the current work",
@@ -3671,7 +3674,8 @@ class FeatherConfigTests(unittest.TestCase):
         ),
         'outcome-verification.md': (
             "For a claim the acceptance gate covers, also name the base revision and the commit under verification, and dispatch as [review state](review-state.md)'s What a gated pass judged describes.",
-            'do not land it on the default branch, release it or report it complete, and require',
+            # Delegation rule conflicts ticket 01 (B): the stop sentence points to review state for another call.
+            'do not land it on the default branch, release it or report it complete; whether the next call needs',
             'record as plain text that the claim is unverified, its open findings and that it must not be landed on the default branch, released or reported complete.',
         ),
     }
@@ -3961,7 +3965,10 @@ class FeatherConfigTests(unittest.TestCase):
                                        "has finished its reviews"),
         "Ticket status": ("Ticket 狀態", "main sets a claim's ticket to the done value your tracker convention defines", "主 Agent 會把它的 ticket 設成你的 tracker 慣例定義",
                           "review-state.md", "with a note naming the version or commit"),
-        "Resumed session": ("恢復的 session", "Counts never carry over", "次數絕不會帶過去",
+        # Delegation rule conflicts ticket 01 (O1): counts never carry over into a new or resumed session, while a
+        # conversation continued with resume or continue keeps them.
+        "Resumed session": ("恢復的 session", "Counts never carry over into a new or resumed session",
+                            "次數絕不會帶到新的或恢復的 session",
                             "review-state.md", "reviews an unfinished plan again before implementing it"),
         "Nothing left": ("沒有剩餘工作", "nothing is left to implement", "沒有剩下要實作",
                          "plan-review.md", "report that nothing is left to implement"),
@@ -5667,8 +5674,9 @@ class DeviationScopeTests(unittest.TestCase):
             "the last automatic READY, or from the unchanged count after an explicit READY that cleared a stop, and the "
             "user's approval.",
             # Delegation dedupe ticket 02: a pointer to the one rule.
-            "Whether that review needs the user's explicit request follows [review state](review-state.md)'s Next "
-            "automatic call.",
+            # Delegation rule conflicts ticket 01 (A).
+            "Whether that review needs the user's own express request for another call follows [review "
+            "state](review-state.md)'s Next automatic call.",
             "A deviation is material when it changes the plan's outcome, scope or acceptance; in addition, discovering a "
             "security control or invariant the plan lacks is a material deviation.",
         ),

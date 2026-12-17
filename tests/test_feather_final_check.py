@@ -212,6 +212,13 @@ RELEASE_REFERENCE_ZH = (
     "（包括整體驗收的失敗），以及其他需要你決定接受並合併的事項，仍然需要這個決定，tag 的報告也會寫出這次 release 用的是 "
     "`related`。",
 )
+# Delegation rule conflicts ticket 01 (O2): Final check's one sentence on what holds for a Security-critical fix claim.
+RULE_CONFLICTS_FIX_CLAIM = (
+    "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a Security-critical "
+    "fix claim gets no plan review, security analysis or Adversarial review, so it needs accept and land for its missing "
+    "HELD, and main discloses it, with its problem, a summary of the fix and that it had no Adversarial review, in the "
+    "decision Accept and land at the end of the plan describes, where the user decides whether to land with it."
+)
 RELEASE_README_PAIRS = (
     ("Final check scope", "最終檢查範圍",
      "For a release or tag, a `full` pass already valid at its commit is used without asking; otherwise main asks you, "
@@ -350,6 +357,19 @@ class RecordedFinalCheckTests(unittest.TestCase):
             "Only a call made after the final check passed at the commit to be landed, with the workspace equal to it, "
             "gives the claim's result; a result from an earlier or another commit, and an explicit call made before "
             "then, count as not run, so the claim needs accept and land or a new call.",
+            # Delegation rule conflicts ticket 01 (A; S1.2): before the call the user asks for on a stopped step whose
+            # only pass is a recorded pass, main runs the final check there in this session under every rule of Final
+            # check; only a call dispatched after that run passed can count, and the run is no review pass.
+            "In auto, when the step is stopped and the only final check pass at the commit to be landed is a recorded "
+            "pass, main runs the final check there in this session, under every rule of [review "
+            "state](review-state.md)'s Final check, Final check scope and Recorded final check runs, before it "
+            "dispatches the call the user asks for, and tells the user why.",
+            "Main dispatches that call only once that run has passed, with the commit's state passed and the workspace "
+            "equal to the commit; that pass is then main's own in this session, so the call is judged as any call made "
+            "after the final check passed there.",
+            "A run that fails, does not run or leaves the commit's state failed lets no call give the claim's result.",
+            "The run is main's own final check run, not a review call: it gives no review pass, HELD or accept and land, "
+            "clears no stop and changes no count.",
         ),
         RUNS: (
             "For an Adversarial review after a recorded pass, read the [Adversarial review "
@@ -528,7 +548,9 @@ class RecordedFinalCheckTests(unittest.TestCase):
     # The README pair: each English sentence with its Chinese counterpart, in the same bullet of each README.
     README_PAIRS = (
         ("Counts stay in their session", "次數只屬於自己的 session",
-         "A resumed session starts new counts.", "接續的 session 重新計數。"),
+         # Delegation rule conflicts ticket 01 (O1): a conversation continued with resume or continue keeps its counts.
+         "A resumed session starts new counts, while a conversation continued with resume or continue keeps them.",
+         "接續的 session 重新計數，以 resume 或 continue 延續的對話則保留原有次數。"),
         ("Counts stay in their session", "次數只屬於自己的 session",
          "In auto, passes, Adversarial review results, final check runs and your decisions carry over in the plan's "
          "dispatch record, which main trusts as written, so an edit to it changes what main believes.",
@@ -2290,17 +2312,46 @@ class OutsideReleaseTests(unittest.TestCase):
     def test_s9_what_it_amends(self):
         self.assert_pinned(self.AMENDS)
 
+    # Delegation rule conflicts ticket 01 (C, O2) rewrote these v0.51.0 sentences of Final check; each maps to the
+    # sentence that replaces it, and the removed restatement to the one sentence that now states what holds for a
+    # Security-critical fix claim.
+    RULE_CONFLICTS_REPLACED = {
+        "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that "
+        "claim's code review and outcome verification, with the failure's output as evidence, their counts continuing "
+        "as for a reopened call, as Reopened calls describes, and no other claim is reopened.":
+            "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that "
+            "claim's code review and outcome verification, with the failure's output as evidence, their counts "
+            "continuing as for a reopened call, as Reopened calls describes; the failure itself reopens no other claim, "
+            "and what that claim's fix changes reopens is as What a pass covers states.",
+        "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim, and no claim is reopened.":
+            "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim; the failure itself "
+            "reopens no claim, and what the fix claim's changes reopen is as What a pass covers states.",
+        "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a fix claim "
+        "that changes a security control gets no Adversarial review, so it needs accept and land for its missing HELD, "
+        "and main discloses it, with its problem and a summary of the fix, in the decision Accept and land at the end "
+        "of the plan describes.": RULE_CONFLICTS_FIX_CLAIM,
+        "A fix claim that changes a security control gets no plan review, security analysis or Adversarial review; it "
+        "is disclosed at the end, and the user decides whether to land with it.": RULE_CONFLICTS_FIX_CLAIM,
+    }
+
     def test_the_rest_of_the_release_rules_is_unchanged(self):
         # Only sentences are added: every v0.51.0 sentence of Final check, Final check scope, User decisions and
-        # Dispatch record stays, and the parts the spec leaves unaffected gain no outside-release rule.
+        # Dispatch record stays, except the ones delegation rule conflicts ticket 01 replaced, whose replacement stands
+        # in their place, and the parts the spec leaves unaffected gain no outside-release rule.
         old = tagged_review_state(self.V0_51_0)
         new = source("review-state.md")
+        replaced = set()
         for label in ("Final check", "Final check scope", "User decisions", "Dispatch record"):
             before = place_text(old, "review-state.md", label + ".")
             after = place_text(new, "review-state.md", label + ".")
             for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z\"`])", before):
                 with self.subTest(label=label, sentence=sentence[:60]):
+                    if sentence in self.RULE_CONFLICTS_REPLACED:
+                        replaced.add(sentence)
+                        self.assertFalse(is_whole_sentence(sentence, after))
+                        sentence = self.RULE_CONFLICTS_REPLACED[sentence]
                     self.assertTrue(is_whole_sentence(sentence, after))
+        self.assertEqual(replaced, set(self.RULE_CONFLICTS_REPLACED))
         for label in ("Recorded final check runs", "Auto land", "What a gated pass judged", "Repository authority"):
             with self.subTest(label=label):
                 self.assertNotIn("outside the plan", source(f"review-state.md#{label}"))
@@ -2349,7 +2400,9 @@ class OutsideReleaseTests(unittest.TestCase):
         rest = source("review-state.md").replace(source(self.FINAL_CHECK), "")
         offered = [sentence for sentence in re.split(r"(?<=\.)\s+(?=[A-Z\"`])", rest)
                    if "release outside the plan" in sentence and "without" in sentence]
-        self.assertEqual(len(offered), 2)
+        # Delegation rule conflicts ticket 01 (D) adds Final check scope's sentence on the `landing` gate at a release
+        # outside the plan, which ties itself to Final check too.
+        self.assertEqual(len(offered), 3)
         for sentence in offered:
             with self.subTest(sentence=sentence[:60]):
                 self.assertRegex(sentence, r"as Final check (?:describes|states)")

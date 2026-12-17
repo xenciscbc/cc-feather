@@ -739,8 +739,8 @@ class AdversarialReviewTests(unittest.TestCase):
     HANDOFF_NOTE = {
         "adversarial-review.md": (
             "When the step stops, or a BROKEN is unresolved, and a handoff is active, record as plain text that the claim is pending acceptance with the Adversarial review missing, its open findings and that it must not be landed on the default branch, released or reported complete, whether or not an earlier note existed; change or remove the note only as [review state](review-state.md)'s Pending acceptance describes.",
-            # Delegation dedupe ticket 02, D3.
-            "When the count reaches the Stop threshold in effect without an automatic HELD main accepts under step 6, stop automatic Adversarial review, report the claim with its Adversarial review missing and its open findings, do not land it on the default branch, release it or report it complete, and require an explicit user request for another call.",
+            # Delegation dedupe ticket 02, D3; delegation rule conflicts ticket 01 (B).
+            "When the count reaches the Stop threshold in effect without an automatic HELD main accepts under step 6, stop automatic Adversarial review, report the claim with its Adversarial review missing and its open findings, do not land it on the default branch, release it or report it complete; whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.",
         ),
         "review-state.md#Pending acceptance": (
             "A gated claim stays gated after either single pass, and a Security-critical claim after both until it also has a valid HELD.",

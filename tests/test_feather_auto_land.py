@@ -530,8 +530,9 @@ class AutoLandRuleTests(unittest.TestCase):
             # conversation; a recorded session `off` keeps holding its plan. User's answer for restrictions ticket 01:
             # the user's answer is included in the words that lift it.
             "After applying it, always remind the user in the reply that no configuration file was written: a session "
-            "`on` or `default` holds only in this conversation, a new or resumed session uses the saved choice in its "
-            "place, and a context compaction may drop it, while a session `on` is never recovered from a compaction "
+            "`on` or `default` holds only in this conversation, a conversation continued with resume or continue keeps "
+            # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
+            "it, a new or resumed session uses the saved choice in its place, and a context compaction may drop it, while a session `on` is never recovered from a compaction "
             "summary; a session `off` main recorded keeps holding each plan whose dispatch record keeps it, in a "
             "resumed session and after a context compaction too, until the user's own words in this conversation, the "
             "user's answer included, lift it, as Effect in this session states.",
@@ -1062,9 +1063,11 @@ class AutoLandRuleTests(unittest.TestCase):
          "only where that plan's dispatch record is read: not in another checkout or worktree, under another plan name, "
          "or for a plan main starts after a compaction dropped the session `off` from this conversation.",
          "在主 Agent 記錄之前就被 context 壓縮丟掉的 session `off` 也不會被恢復；而記錄下來的擋住只在讀到那個計畫的 dispatch 紀錄之處有效：在另一個 checkout 或 worktree、用別的計畫名稱，或在壓縮已從這個對話丟掉 session `off` 之後才開始的計畫，都不適用。"),
-        ("A session `on` or `default` does not carry into a new or resumed session, a session choice is not written "
-         "into a handoff, and a session `on` is never recovered from a context compaction summary.",
-         "session 的 `on` 或 `default` 不會帶到新的或恢復的 session，session 選擇也不會寫進交接，而且 session 的 `on` 絕不會從 context 壓縮摘要中恢復。"),
+        # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
+        ("A session `on` or `default` does not carry into a new or resumed session, while a conversation continued with "
+         "resume or continue keeps it, a session choice is not written into a handoff, and a session `on` is never "
+         "recovered from a context compaction summary.",
+         "session 的 `on` 或 `default` 不會帶到新的或恢復的 session，以 resume 或 continue 延續的對話則保留它，session 選擇也不會寫進交接，而且 session 的 `on` 絕不會從 context 壓縮摘要中恢復。"),
     )
     README_LISTINGS = {
         "README.md": "- `/cc-feather:auto-land <on|off|default> [session|project|user]`: turn [Auto land](#auto-land) on "

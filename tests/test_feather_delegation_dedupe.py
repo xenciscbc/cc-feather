@@ -105,11 +105,16 @@ def source(name: str) -> str:
 # Acceptance item 4's read, as ticket 02 revised it (the user's decision of 2026-10-20, option 1): the details of reading
 # review state are stated once, in review state's Reading it rule, the first rule of the file and before its table of
 # steps, so that the first part of any read includes it.
+# Delegation rule conflicts ticket 01 (O1, S2.1): main also reads review state again at the start of a conversation
+# continued with resume or continue, and that read keeps what the continued conversation holds.
 READING_IT = (
     "- **Reading it.** Main reads review state in full, every line, and when one read returns only part of the file it "
     "reads the rest before acting. A full read whose text is still in main's context serves later places until main "
-    "reads review state again, which it does after any context compaction, at the start of a new or resumed session and "
-    "whenever it cannot quote the owner's sentence it is about to apply. This holds in off and in auto."
+    "reads review state again, which it does after any context compaction, at the start of a new or resumed session, at "
+    "the start of a conversation continued with resume or continue and whenever it cannot quote the owner's sentence it "
+    "is about to apply. A read at the start of a continued conversation keeps what that conversation holds as the same "
+    "session, as Sessions below defines, and resolves nothing again that it keeps, such as a session choice. This holds "
+    "in off and in auto."
 )
 # The parts ticket 01's Acceptance 4 lists, each a phrase of the Reading it rule.
 READ_PARTS = {
@@ -418,9 +423,9 @@ KEPT_UNDER_S4 = {
         "in place of a valid APPROVED and a valid CONFIRMED at the same commit",  # U5
     ),
     "review-state.md#Unknown state": ("counts as established in this session",),  # U7
-    "review-state.md#Execution": (
-        "A conversation continued with resume or continue is the same session for these statements",  # U8
-    ),
+    # U8 left this list: delegation rule conflicts ticket 01 (O1) reverses it, so Execution's sentence on resume and
+    # continue is a pointer to review state's Sessions, pinned with Execution's other sentences in
+    # tests/test_feather_repo_trust.py and with the definition in tests/test_feather_review_rules.py.
     "preview.md#@- **Stop threshold:**": (
         "with a value saved in this conversation resolved again from the saved values",  # U9
     ),
@@ -683,7 +688,8 @@ ONCE = {
     "R7.4 a precondition failure": ("review-state.md", "precondition failure, not a call", 1),
     "R7.5 what does not reset a count": ("review-state.md", "cosmetic splits", 1),
     "R7.6 kept across mode changes": ("review-state.md", "across mode changes within a session", 2),
-    "R7.8 Next automatic call": ("review-state.md", "needs the user's explicit request exactly while", 2),
+    # Delegation rule conflicts ticket 01 (A; inventory K7 reversed): "the user's own express request for another call".
+    "R7.8 Next automatic call": ("review-state.md", "needs the user's own express request for another call exactly while", 2),
     "R7.10 reopened calls": ("review-state.md", "zero after an automatic", 1),
     "R8.1 the definition": ("review-state.md", "consecutive automatic calls without a pass that stops", 1),
     "R8.3 main never changes it": ("review-state.md", "never raises or lowers the Stop threshold", 1),
@@ -804,8 +810,17 @@ RS_POINTERS = (
     ("plan-review.md#2", "Before the call, main runs the workspace reads as [review state](review-state.md)'s What a gated pass judged describes for plan review.", ("What a gated pass judged",)),
     ("plan-review.md#3", "per logical plan, as [review state](review-state.md)'s Consecutive non-pass count and Transitions describe;", ("Consecutive non-pass count", "Transitions")),
     ("plan-review.md#5", "Main records each claim's reading set as [review state](review-state.md)'s Reading set describes.", ("Reading set",)),
-    ("plan-review.md#5", "Whether that review needs the user's explicit request follows [review state](review-state.md)'s Next automatic call.", ("Next automatic call",)),
-    ("plan-review.md#6", "Further review then follows [review state](review-state.md)'s Next automatic call and Clearing a stop.", ("Next automatic call", "Clearing a stop")),
+    # Delegation rule conflicts ticket 01 (A, B): the request's wording, and the stop sentences point to Transitions and
+    # Stop threshold for when another call needs the user's request.
+    ("plan-review.md#5", "Whether that review needs the user's own express request for another call follows [review state](review-state.md)'s Next automatic call.", ("Next automatic call",)),
+    ("plan-review.md#5", "whether another review then needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    ("plan-review.md#6", "Whether further review then needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    ("code-review.md#6", "whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    ("outcome-verification.md#6", "whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    ("adversarial-review.md#8", "whether the next call needs the user's own express request for another call follows [review state](review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    ("adversarial-review SKILL.md#@A BROKEN from a call on a gated claim", "after plan review has stopped, whether it needs one follows [review state](../delegation/references/review-state.md)'s Transitions and Stop threshold.", ("Transitions", "Stop threshold")),
+    # Delegation rule conflicts ticket 01 (C): what a fix's changes reopen is as What a pass covers states.
+    ("code-review.md#5", "In either case the defect itself does not reopen the earlier claim, and what the fix's changes reopen is as [review state](review-state.md)'s What a pass covers states.", ("What a pass covers",)),
     ("plan-review.md#@In auto, each claim of the reviewed plan", "In off, run code review or verification as [review state](review-state.md)'s What an explicit call runs describes.", ("What an explicit call runs",)),
     ("code-review.md#@Resolve the active review mode", "In auto, a claim gets code review before its [outcome verification](outcome-verification.md), as [review state](review-state.md)'s Per-claim timing describes.", ("Per-claim timing",)),
     ("code-review.md#@Resolve the active review mode", "An explicit user request for code review runs as [review state](review-state.md)'s What an explicit call runs describes.", ("What an explicit call runs",)),
@@ -873,6 +888,8 @@ READ_POINTERS = (
     ("review-state.md#Security findings", "For the adversary's BROKEN, read the [Adversarial review procedure](adversarial-review.md) and follow it; for a pre-existing vulnerability, read its step 10 and follow it."),
     ("review-state.md#Deviations", "for a material deviation, read the [plan-review procedure](plan-review.md)'s step 5 and follow it."),
     ("review-state.md#Follow-up record", "For what it records about a vulnerability, read the [Adversarial review procedure](adversarial-review.md)'s step 10 and follow it."),
+    # Delegation rule conflicts ticket 01 (C): Non-blocking findings keeps only a pointer to code review's step 5.
+    ("review-state.md#Non-blocking findings", "In auto, a defect that an earlier claim of the same plan introduced after the plan's base revision is not a pre-existing issue and is not only recorded: read the [code-review procedure](code-review.md)'s step 5 and follow it."),
     ("review-state.md#Conversation plans", "In a new session, main identifies a plan-mode or conversation plan as plan review does: read the [plan-review procedure](plan-review.md)'s plan identification and follow it."),
     ("adversarial-review SKILL.md#@A BROKEN from a call on a gated claim", "(read the [plan-review procedure](../delegation/references/plan-review.md)'s step 5 and follow it)"),
     # Ticket 02's code review: references ticket 02 wrote as a bare "as ... describes" now use the explicit-read form.
@@ -981,11 +998,14 @@ REPLACEMENTS = {
     "D3 step 4": ("adversarial-review.md#4",
                   "A count that reaches the Stop threshold in effect without an automatic HELD main accepts under step 6 "
                   "stops automatic Adversarial review (step 8)."),
+    # Delegation rule conflicts ticket 01 (B): the stop sentence points to review state for when another call needs
+    # the user's request.
     "D3 step 8": ("adversarial-review.md#8",
                   "When the count reaches the Stop threshold in effect without an automatic HELD main accepts under step "
                   "6, stop automatic Adversarial review, report the claim with its Adversarial review missing and its open "
-                  "findings, do not land it on the default branch, release it or report it complete, and require an "
-                  "explicit user request for another call."),
+                  "findings, do not land it on the default branch, release it or report it complete; whether the next "
+                  "call needs the user's own express request for another call follows [review state](review-state.md)'s "
+                  "Transitions and Stop threshold."),
     "D4": ("adversarial-review.md#5",
            "After any INCONCLUSIVE, when main's comparison after the previous call found a change to a file the claim "
            "depends on, the next call, once the rules above on the cause of an INCONCLUSIVE let it run, covers the claim's "

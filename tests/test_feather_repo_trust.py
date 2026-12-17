@@ -393,8 +393,10 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
             USERS_ANSWER["known only from a record"],
             "After a context compaction main keeps every restriction the summary still shows; one the summary lost is "
             "not recovered, which is residual risk.",
-            "A conversation continued with resume or continue is the same session for these statements, and a new "
-            "session starts without them.",
+            # Delegation rule conflicts ticket 01 (O1; inventory U8 reversed): the sentence points to review state's
+            # Sessions, which defines the same session once.
+            "For these statements, which conversation is the same session and what a new session starts without are as "
+            "Sessions defines.",
             "A restriction stops execution on this machine; an isolated environment the user's own message or the "
             "user's answer named stays available unless the restriction says otherwise.",
             "Main follows these statements without a setting, a state file or a handoff field.",

@@ -99,8 +99,10 @@ class ReviewLevelTests(unittest.TestCase):
             "Second, main runs every item of the Claim's acceptance as Execution allows and reports each observed "
             "result; an item it did not run is reported as not run, never as passed.",
             "Third, main makes the stop at the end below.",
-            "`light` runs no final check of the Automatic flow; the final check that Final check requires in off before "
-            "a landing or release the acceptance gate does not cover still runs.",
+            # Delegation rule conflicts ticket 01 (O3; S1.7): a pointer to Final check for the final check that still
+            # runs in off, under off's rules.
+            "`light` runs no final check of the Automatic flow; the final check still runs wherever Final check requires "
+            "it in off, under off's rules.",
         ),
         # Stops-in-conversation ticket 01: the stop refers to review state's Asking in the conversation instead of saying
         # "without a question tool" itself.

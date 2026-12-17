@@ -172,7 +172,11 @@ class CommandScopeTests(unittest.TestCase):
         "procedure](../delegation/references/plan-review.md)'s step 5 and follow it): "
         "dependent work, including that claim's own landing, stops for another review of the revised plan, counted as "
         "that step describes, and the user's approval.",
-        "In off, or after plan review has stopped, that review needs the user's explicit request.",
+        # Delegation rule conflicts ticket 01 (A, B): off keeps its request; after a stop, review state's Transitions and
+        # Stop threshold decide when another call needs the user's own express request.
+        "In off, that review needs the user's own express request for another call; after plan review has stopped, "
+        "whether it needs one follows [review state](../delegation/references/review-state.md)'s Transitions and Stop "
+        "threshold.",
         "When the revision makes the claim Security-critical, the claim follows the normal flow for one, including its "
         "security analysis, implementation by security-executor, Adversarial review and a valid HELD.",
         "Main may disposition the finding REJECT with evidence as the procedure's step 7 describes, but its rejection "
@@ -461,7 +465,7 @@ class StopThresholdCommandTests(unittest.TestCase):
         ),
         "stop-threshold.md#Session": (
             "Without a scope, or with `session`, the command applies the value to this conversation, writes no file and runs no tool.",
-            "After applying it, always remind the user in the reply that no file was written: the value holds only in this conversation, a new or resumed session uses the saved value, and a context compaction may drop it.",
+            "After applying it, always remind the user in the reply that no file was written: the value holds only in this conversation, a conversation continued with resume or continue keeps it, a new or resumed session uses the saved value, and a context compaction may drop it.",
             # Delegation dedupe ticket 02: the resolution order is review state's, reached through Effect in this session.
             "State that saved value as Effect in this session takes the saved values.",
             "To keep the value, offer the same command with `project` or `user`, which needs delegation installed in that scope.",
@@ -524,8 +528,9 @@ class StopThresholdCommandTests(unittest.TestCase):
          "用 `/cc-feather:stop-threshold` 設定，或用自己的話請主 Agent 設定，效果相同。"),
         ("Without a scope (or with `session`) it applies to this session only and writes nothing; `project` or `user` saves it in an existing delegation installation of that scope, and it never installs delegation.",
          "不帶範圍（或加 `session`）時只用於這個 session，不寫入任何檔案；加 `project` 或 `user` 時，會儲存到該範圍既有的 agent 分派安裝，它絕不會安裝 agent 分派。"),
-        ("A session choice does not carry into a new or resumed session and is not written into a handoff, and context compaction may drop it.",
-         "session 選擇不會帶到新的或恢復的 session，也不會寫進交接，而且 context 壓縮可能讓它遺失。"),
+        # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
+        ("A session choice does not carry into a new or resumed session, while a conversation continued with resume or continue keeps it, is not written into a handoff, and context compaction may drop it.",
+         "session 選擇不會帶到新的或恢復的 session，以 resume 或 continue 延續的對話則保留它，它也不會寫進交接，而且 context 壓縮可能讓它遺失。"),
     )
     README_LISTINGS = {
         "README.md": ("- `/cc-feather:auto-off`: disable automatic review.\n"

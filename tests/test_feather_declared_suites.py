@@ -321,6 +321,12 @@ class ReleaseQuestionTests(Pinned, unittest.TestCase):
             "Leaving a suite out removes only its `release` gate at that commit: a suite that is also a "
             "Landing-required suite, or that an acceptance names, still has to pass, and leaving a suite out excuses "
             "no failure, so a failure observed at that commit keeps that commit failed, as Final check describes.",
+            # Delegation rule conflicts ticket 01 (D; S1.6): only at a release outside the plan, after the user's
+            # answer expressly chose to release that SHA without the final check, does that choice also remove a
+            # `landing` gate; it removes no `release` gate and excuses no failure.
+            "At a release outside the plan, once the user's answer expressly chose for that SHA to release without the "
+            "final check, that choice also removes a suite's `landing` gate and the need of an acceptance that names "
+            "it, as Final check describes; it removes no `release` gate and excuses no failure.",
             "Main's report of a release or tag names each Release-required suite the answer to the suites part left "
             "out.")
 
@@ -601,7 +607,15 @@ class GlossaryTests(unittest.TestCase):
             "Every final check runs it at the commit to be landed or tagged, at Final check scope `full` and `related` "
             "alike; when it has not passed there, the final check has not run at the scope the operation needs, so "
             "landing with it needs Accept and land that names it."),
-        "Release-required suite": ("A Declared test suite whose gates include `release`.",),
+        "Release-required suite": (
+            "A Declared test suite whose gates include `release`.",
+            # Delegation rule conflicts ticket 01 (D): the glossary names the same exception as Final check scope.
+            "Leaving it out removes only its `release` gate at that commit, never a `landing` gate or an acceptance "
+            "that names it, and waives no failure; the report of the release says which suites it left out.",
+            "The exception is a release outside the plan: once the user's answer expressly chose for that SHA to "
+            "release without the final check, that choice also removes a `landing` gate and the need of an acceptance "
+            "that names it, though never a `release` gate, and waives no failure.",
+        ),
     }
 
     def test_each_entry_is_defined_once_and_pinned(self):

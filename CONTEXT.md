@@ -57,7 +57,7 @@ How much review the user chooses for one Plan of Plan-driven work in auto, befor
 _Avoid_: review depth, light mode, fast mode, light flow
 
 **Stop threshold**:
-The number of consecutive automatic calls without a pass that stops one step of the Automatic flow for a Plan or Claim, after which the step waits for the user's explicit request. The same number applies to every step; the default is 2. In the Automatic flow, the final check, which is not a counted step, also stops for the user when it fails at that many different commits in a row.
+The number of consecutive automatic calls without a pass that stops one step of the Automatic flow for a Plan or Claim, after which the step waits for the user's own express request for another call. The same number applies to every step; the default is 2. In the Automatic flow, the final check, which is not a counted step, also stops for the user when it fails at that many different commits in a row.
 _Avoid_: budget, retry limit
 
 **Related-test acceptance**:
@@ -85,7 +85,7 @@ A Declared test suite whose gates include `landing`. Every final check runs it a
 _Avoid_: mandatory tests, smoke gate
 
 **Release-required suite**:
-A Declared test suite whose gates include `release`. Before a release or tag, main runs it at the commit to be tagged unless it has already passed there, or the user, asked in the conversation for that commit, chooses to leave it out; a question that is pending, unanswered or answered unclearly runs it. Leaving it out removes only its `release` gate at that commit, never a `landing` gate or an acceptance that names it, and waives no failure; the report of the release says which suites it left out.
+A Declared test suite whose gates include `release`. Before a release or tag, main runs it at the commit to be tagged unless it has already passed there, or the user, asked in the conversation for that commit, chooses to leave it out; a question that is pending, unanswered or answered unclearly runs it. Leaving it out removes only its `release` gate at that commit, never a `landing` gate or an acceptance that names it, and waives no failure; the report of the release says which suites it left out. The exception is a release outside the plan: once the user's answer expressly chose for that SHA to release without the final check, that choice also removes a `landing` gate and the need of an acceptance that names it, though never a `release` gate, and waives no failure.
 _Avoid_: heavy tests, nightly suite, release tier
 
 **User's answer**:

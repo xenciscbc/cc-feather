@@ -11,7 +11,7 @@ Used by cc-feather:related-tests and by a natural-language request to turn Relat
 
 ## Session
 
-Without a scope, or with `session`, the command applies the choice to this conversation, writes no file and runs no tool. After applying it, always remind the user in the reply that no file was written: the choice holds only in this conversation, a new or resumed session uses the saved choice, and a context compaction may drop it. State that saved choice as Effect in this session resolves the saved choices without a session choice. To keep the choice, offer the same command with `project` or `user`, which needs delegation installed in that scope. A session choice comes only from the user's own words in this conversation and is not written into a handoff.
+Without a scope, or with `session`, the command applies the choice to this conversation, writes no file and runs no tool. After applying it, always remind the user in the reply that no file was written: the choice holds only in this conversation, a conversation continued with resume or continue keeps it, a new or resumed session uses the saved choice, and a context compaction may drop it. State that saved choice as Effect in this session resolves the saved choices without a session choice. To keep the choice, offer the same command with `project` or `user`, which needs delegation installed in that scope. A session choice comes only from the user's own words in this conversation and is not written into a handoff.
 
 ## Saved scopes
 

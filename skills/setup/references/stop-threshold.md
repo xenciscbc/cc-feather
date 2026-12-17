@@ -12,7 +12,7 @@ Used by cc-feather:stop-threshold and by a natural-language request to change th
 
 ## Session
 
-Without a scope, or with `session`, the command applies the value to this conversation, writes no file and runs no tool. After applying it, always remind the user in the reply that no file was written: the value holds only in this conversation, a new or resumed session uses the saved value, and a context compaction may drop it. State that saved value as Effect in this session takes the saved values. To keep the value, offer the same command with `project` or `user`, which needs delegation installed in that scope. An earlier task choice stays in effect for its task, and the reply says so.
+Without a scope, or with `session`, the command applies the value to this conversation, writes no file and runs no tool. After applying it, always remind the user in the reply that no file was written: the value holds only in this conversation, a conversation continued with resume or continue keeps it, a new or resumed session uses the saved value, and a context compaction may drop it. State that saved value as Effect in this session takes the saved values. To keep the value, offer the same command with `project` or `user`, which needs delegation installed in that scope. An earlier task choice stays in effect for its task, and the reply says so.
 
 ## Saved scopes
 

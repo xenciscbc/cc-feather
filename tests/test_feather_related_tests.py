@@ -680,7 +680,7 @@ class RelatedTestsCommandTests(unittest.TestCase):
         ),
         "related-tests.md#Session": (
             "Without a scope, or with `session`, the command applies the choice to this conversation, writes no file and runs no tool.",
-            "After applying it, always remind the user in the reply that no file was written: the choice holds only in this conversation, a new or resumed session uses the saved choice, and a context compaction may drop it.",
+            "After applying it, always remind the user in the reply that no file was written: the choice holds only in this conversation, a conversation continued with resume or continue keeps it, a new or resumed session uses the saved choice, and a context compaction may drop it.",
             "State that saved choice as Effect in this session resolves the saved choices without a session choice.",
             "To keep the choice, offer the same command with `project` or `user`, which needs delegation installed in that scope.",
             "A session choice comes only from the user's own words in this conversation and is not written into a handoff.",
@@ -748,8 +748,9 @@ class RelatedTestsCommandTests(unittest.TestCase):
     REFERENCE_PAIRS = (
         ("`/cc-feather:related-tests` sets it, or asking main in your own words does the same.",
          "用 `/cc-feather:related-tests` 設定，或用自己的話請主 Agent 設定，效果相同。"),
-        ("A session choice does not carry into a new or resumed session and is not written into a handoff, and context compaction may drop it.",
-         "session 選擇不會帶到新的或恢復的 session，也不會寫進交接，而且 context 壓縮可能讓它遺失。"),
+        # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
+        ("A session choice does not carry into a new or resumed session, while a conversation continued with resume or continue keeps it, is not written into a handoff, and context compaction may drop it.",
+         "session 選擇不會帶到新的或恢復的 session，以 resume 或 continue 延續的對話則保留它，它也不會寫進交接，而且 context 壓縮可能讓它遺失。"),
         ("The rule itself is written once, in the [template](../templates/related-tests.md) the configuration tool renders into the delegation guidance; how a choice is applied, saved and resolved is the [setup Related-test acceptance procedure](../skills/setup/references/related-tests.md).",
          "規則本身只寫在設定工具渲染進分派指引的[範本](../templates/related-tests.md)中；選擇如何套用、儲存與決定，寫在[setup 的相關測試驗收流程](../skills/setup/references/related-tests.md)。"),
     )

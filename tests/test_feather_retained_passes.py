@@ -668,10 +668,14 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
 
     # Acceptance item 7: the attributed fix, the fix Claim for an unattributed failure, the rerun and the stop.
     FIXES = (
+        # Delegation rule conflicts ticket 01 (C): the failure itself reopens no other claim, or no claim when it is
+        # unattributed, and what the fix's changes reopen is as What a pass covers states.
         "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that claim's "
         "code review and outcome verification, with the failure's output as evidence, their counts continuing as for a "
-        "reopened call, as Reopened calls describes, and no other claim is reopened.",
-        "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim, and no claim is reopened.",
+        "reopened call, as Reopened calls describes; the failure itself reopens no other claim, and what that claim's "
+        "fix changes reopens is as What a pass covers states.",
+        "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim; the failure itself reopens "
+        "no claim, and what the fix claim's changes reopen is as What a pass covers states.",
         "The final check runs again after each fix.",
         "When the final check fails at as many different commits in a row as the Stop threshold in effect, without "
         "passing in between, main stops fixing and asks the user.",
@@ -687,10 +691,12 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
         "Main adds a fix claim without asking: it gets no plan review and no ticket, and main "
         "keeps it in the session's state and in any active handoff; a fix beyond the plan's scope is a Deviation, as "
         "Deviations describes.",
-        "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a fix claim that "
-        "changes a security control gets no Adversarial review, so it needs accept and land for its missing HELD, and "
-        "main discloses it, with its problem and a summary of the fix, in the decision Accept and land at the end of the "
-        "plan describes.",
+        # Delegation rule conflicts ticket 01 (O2): what holds for a Security-critical fix claim is stated once.
+        "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a "
+        "Security-critical fix claim gets no plan review, security analysis or Adversarial review, so it needs accept "
+        "and land for its missing HELD, and main discloses it, with its problem, a summary of the fix and that it had no "
+        "Adversarial review, in the decision Accept and land at the end of the plan describes, where the user decides "
+        "whether to land with it.",
     )
 
     # S4: a fix Claim never changes what it is judged by.
@@ -707,9 +713,19 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
         "Repository code that a check runs controls its own output, so it can make a check pass that should fail, hide "
         "that a check ran fewer tests, or make a failure point at the wrong claim; the last only misdirects a fix, after "
         "which the final check runs again.",
-        "A fix claim that changes a security control gets no plan review, security analysis or Adversarial review; it is "
-        "disclosed at the end, and the user decides whether to land with it.",
     )
+    # Delegation rule conflicts ticket 01 (O2, C): the restatement of what holds for a Security-critical fix claim is
+    # gone, since FIX_CLAIM states it once, and "no claim is reopened" is no longer written for any failure.
+    REMOVED_RESTATEMENTS = {
+        FINAL: (
+            "A fix claim that changes a security control gets no plan review, security analysis or Adversarial review; "
+            "it is disclosed at the end, and the user decides whether to land with it.",
+            "changes a security control",
+            "no claim is reopened",
+            "no other claim is reopened",
+        ),
+        "review-state.md#Non-blocking findings": ("without reopening the earlier claim",),
+    }
 
     # Acceptance item 15: off keeps today's final check, a failure that cannot be attributed reopening every claim. These
     # replace completion criteria ticket 02's two failure sentences, whose pins (S8) now name off.
@@ -759,8 +775,11 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
             "record, and the later claim fixes it only when its own acceptance needs it, reviewed in its own reviews.",
             "A defect introduced after the plan's base revision is not a pre-existing issue and is not only recorded: "
             "when the later claim's acceptance needs it fixed, the later claim fixes it within its own reviews; "
-            "otherwise main fixes it as a fix claim, as [review state](review-state.md)'s Final check describes, "
-            "without reopening the earlier claim.",
+            # Delegation rule conflicts ticket 01 (C): the defect itself reopens nothing; what the fix's changes reopen
+            # is as What a pass covers states.
+            "otherwise main fixes it as a fix claim, as [review state](review-state.md)'s Final check describes.",
+            "In either case the defect itself does not reopen the earlier claim, and what the fix's changes reopen is as "
+            "[review state](review-state.md)'s What a pass covers states.",
             "A security problem or data loss that the later claim's change introduces into what an earlier claim "
             "delivers is the later claim's Blocking finding, as [review state](review-state.md)'s Security findings "
             "describes; when a later claim changes a security control, main classifies it again as Security-critical "
@@ -768,8 +787,9 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
         ),
         "review-state.md#Non-blocking findings": (
             "In auto, a defect that an earlier claim of the same plan introduced after the plan's base revision is not a "
-            "pre-existing issue and is not only recorded: it is fixed as [code review](code-review.md) step 5 describes, "
-            "without reopening the earlier claim.",
+            # Delegation rule conflicts ticket 01 (C): only a pointer to code review's step 5.
+            "pre-existing issue and is not only recorded: read the [code-review procedure](code-review.md)'s step 5 and "
+            "follow it.",
         ),
         "adversarial-review.md": (
             "In auto, a fix claim gets no Adversarial review even when it is Security-critical, as [review "
@@ -789,6 +809,9 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
             "revision is not a pre-existing issue, and is fixed rather than only recorded.",
         ),
         "CONTEXT.md#Stop threshold": (
+            # Delegation rule conflicts ticket 01 (A).
+            "The number of consecutive automatic calls without a pass that stops one step of the Automatic flow for a "
+            "Plan or Claim, after which the step waits for the user's own express request for another call.",
             "In the Automatic flow, the final check, which is not a counted step, also stops for the user when it fails "
             "at that many different commits in a row.",
         ),
@@ -870,11 +893,13 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
     # Acceptance item 17, for these rules: (English label, Chinese label, English sentence, Chinese sentence).
     README_PAIRS = (
         ("Final check", "最終檢查",
-         "A fix claim that changes a security control is Security-critical, but main still adds it without asking: it "
-         "gets no plan review, security analysis or Adversarial review, and main discloses it at the end with its problem "
-         "and a summary of the fix, so you decide whether to land with it.",
-         "修正用的 claim 若改動安全控制，就屬於安全關鍵，但主 Agent 仍不先問你就加入：它沒有計畫審查、安全分析或對抗式審查，"
-         "主 Agent 會在最後揭露它，附上問題與修正摘要，由你決定是否帶著它合併。"),
+         # Delegation rule conflicts ticket 01 (O2): a fix claim is classified by what it changes.
+         "A fix claim is classified as Security-critical by what it changes, and main still adds it without asking: a "
+         "Security-critical fix claim gets no plan review, security analysis or Adversarial review, and main discloses it "
+         "at the end with its problem, a summary of the fix and that it had no Adversarial review, so you decide whether "
+         "to land with it.",
+         "修正用的 claim 依它改動的內容判定是否屬於安全關鍵，主 Agent 仍不先問你就加入：屬於安全關鍵的修正用 claim 沒有計畫審查、"
+         "安全分析或對抗式審查，主 Agent 會在最後揭露它，附上問題、修正摘要以及它沒有經過對抗式審查，由你決定是否帶著它合併。"),
         ("Final check", "最終檢查",
          "The check does not repeat everything at the final commit: acceptance items other than a claim's primary "
          "acceptance are not rerun, and an acceptance check that cannot be rerun, such as a manual check, is not "
@@ -934,6 +959,18 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
 
     def test_the_final_checks_limits_and_residual_risks_are_stated(self):
         self.assert_pinned({self.FINAL: self.LIMITS})
+
+    # Delegation rule conflicts ticket 01 (C, O2; S1.3, S1.3a, S1.4): each removed restatement is absent where the owner
+    # now holds the rule, and "a Security-critical fix claim" is what Final check says.
+    def test_the_removed_fix_claim_restatements_are_gone(self):
+        for place, phrases in self.REMOVED_RESTATEMENTS.items():
+            text = self.source(place)
+            for phrase in phrases:
+                with self.subTest(place=place, phrase=phrase[:60]):
+                    self.assertNotIn(phrase, text)
+        final = self.source(self.FINAL)
+        self.assertEqual(final.count("a Security-critical fix claim gets no plan review"), 1)
+        self.assertEqual(final.count("the failure itself reopens no claim"), 1)
 
     def test_off_keeps_todays_final_check(self):
         # Fails if off loses today's final check: its run, its fail-closed state and an unattributed failure reopening
@@ -2439,15 +2476,18 @@ class DecisionAtTheEndTests(unittest.TestCase):
             "Repository code a check runs controls its own output, so it can make a check pass that should fail, hide "
             "that a check ran fewer tests, or make a failure point at the wrong claim; the last only misdirects a fix, "
             "after which the check runs again.",
-            "A fix claim that changes a security control is Security-critical, but main still adds it without asking: it "
-            "gets no plan review, security analysis or Adversarial review, and main discloses it at the end with its "
-            "problem and a summary of the fix, so you decide whether to land with it.",
+            # Delegation rule conflicts ticket 01 (O2).
+            "A fix claim is classified as Security-critical by what it changes, and main still adds it without asking: a "
+            "Security-critical fix claim gets no plan review, security analysis or Adversarial review, and main "
+            "discloses it at the end with its problem, a summary of the fix and that it had no Adversarial review, so "
+            "you decide whether to land with it.",
         ),
         "reference.zh-TW.md#最終檢查": (
             "檢查所執行的儲存庫程式碼掌控自己的輸出，所以它可以讓該失敗的檢查通過、隱藏檢查少跑了測試，或讓失敗指向錯誤的 claim；"
             "最後這種只會讓修正找錯對象，修正之後檢查會再執行一次。",
-            "修正用的 claim 若改動安全控制，就屬於安全關鍵，但主 Agent 仍不先問你就加入：它沒有計畫審查、安全分析或對抗式審查，"
-            "主 Agent 會在最後揭露它，附上問題與修正摘要，由你決定是否帶著它合併。",
+            "修正用的 claim 依它改動的內容判定是否屬於安全關鍵，主 Agent 仍不先問你就加入：屬於安全關鍵的修正用 claim 沒有計畫"
+            "審查、安全分析或對抗式審查，主 Agent 會在最後揭露它，附上問題、修正摘要以及它沒有經過對抗式審查，由你決定是否帶著它"
+            "合併。",
         ),
     }
 
