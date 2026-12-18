@@ -4865,8 +4865,10 @@ class RemoveAutoLandReleaseTests(unittest.TestCase):
     scope that saved `off`, and that going back to 0.53.0 after migrating only such a project scope lets a user-scope
     `on` apply there again; the validation entry records the spec and its three claims with their commits, the setup
     determination with its evidence, the migration order, the way back, the test runs, the review so far, what is
-    still to come and the tag, and is the file's last release entry. The rules' own sentences are the modules claims
-    01 and 02 changed, and the migration's behaviour is tests/test_feather_config.py's RetiredAutoLandTests."""
+    still to come and the tag, and was appended after the earlier entries. The rules' own sentences are the modules
+    claims 01 and 02 changed, and the migration's behaviour is tests/test_feather_config.py's RetiredAutoLandTests.
+    Since 0.54.1 the manifest version is RemoveRestatementsReleaseTests', the note follows the 0.54.1 note, and the
+    entry is followed only by sections for work landed on main without a release and then the 0.54.1 entry."""
 
     # The Updates sections, paired in both languages: the section's opening sentence, then the 0.54.0 note in order.
     UPDATES = (
@@ -4940,16 +4942,16 @@ class RemoveAutoLandReleaseTests(unittest.TestCase):
     note = HandoffHistoryReleaseTests.note
     assert_in_order = HandoffHistoryReleaseTests.assert_in_order
 
-    def test_manifest_is_0_54_0(self):
-        self.assertEqual("0.54.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
     def test_updates_sections_start_with_the_remove_auto_land_note_in_both_languages(self):
         previous = DelegationRuleConflictsReleaseTests.UPDATES
-        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+        newer = RemoveRestatementsReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_), (_, _, *newer_sentences) \
+                in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous, newer):
             section = self.section(self.text(name), heading)
-            # The 0.54.0 note starts right after the section's opening sentence, its sentences in order, before 0.53.0's.
+            # The 0.54.0 note starts right after the 0.54.1 note, its sentences in order, before 0.53.0's.
             with self.subTest(readme=name, order=True):
-                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+                after_newer = section[section.index(newer_sentences[-1]) + len(newer_sentences[-1]):]
+                self.assertTrue(after_newer.lstrip(" ").startswith(sentences[0]))
             self.assert_in_order(section, sentences + [previous_first], name)
 
     def test_updates_sections_state_the_removal_the_migration_and_the_way_back_in_both_languages(self):
@@ -4985,10 +4987,131 @@ class RemoveAutoLandReleaseTests(unittest.TestCase):
         # The test runs' results are recorded, not left as placeholders.
         self.assertNotIn("@@", entry)
         self.assertIsNone(re.search(r"ran 0+ tests", entry))
+        # The entry was appended rather than rewriting an earlier one; after it come only sections for work landed on
+        # main without a release, and then the 0.54.1 entry.
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(RemoveRestatementsReleaseTests.ENTRY_HEADING, after)
+        between = after.split(RemoveRestatementsReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.54.0)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class RemoveRestatementsReleaseTests(unittest.TestCase):
+    """0.54.1 (docs/specs/remove-restatements.md, Acceptance 03): the manifest version is 0.54.1; the Updates note, in
+    both languages, opens the section and states that restatements were removed from the delegation rules with no
+    change to what they require, that existing installations need the plugin update and a fresh session but no setup
+    update, determined from the diff against v0.54.0 over `templates skills/setup scripts`, and how to go back to
+    0.54.0; the validation entry records the spec and its three claims with their commits, what claims 01 and 02
+    removed and that no rule changed, the withdrawn items, the setup determination with its evidence, the way back,
+    the test runs and how to reproduce them, the review so far, what is still to come and the tag, and is the file's
+    last release entry. The removals themselves are pinned in the modules claims 01 and 02 changed."""
+
+    # The Updates sections, paired in both languages: the section's opening sentence, then the 0.54.1 note in order.
+    UPDATES = (
+        ("## Updates and validation\n",
+         CheckoutLeasesReleaseTests.UPDATES[0][1],
+         "0.54.1 removes restatements from the delegation rules: about 800 words in review state, two of its references, the delegation skill and the code review, outcome verification, plan review and Adversarial review procedures that repeated a rule stated elsewhere are gone, each removed text is still stated where its rule is owned, and nothing the rules require changes.",
+         "`git diff v0.54.0 HEAD -- templates skills/setup scripts` lists no path, so 0.54.1 changes no installed guidance, policy template, role definition or configuration tool; existing installations need the plugin update and a fresh session, and no `/cc-feather:setup update` is needed.",
+         "To go back to 0.54.0, reinstall the 0.54.0 plugin; no setup update or remove is needed."),
+        ("## 更新、移除與驗證\n",
+         CheckoutLeasesReleaseTests.UPDATES[1][1],
+         "0.54.1 從分派規則移除重述：review state、它的兩份參考文件、分派 skill，以及程式碼審查、結果驗證、計畫審查與對抗式審查流程中，約 800 字重述其他地方已規定之規則的文字已刪除，每段刪除的文字仍在擁有該規則之處說明，規則要求的事沒有任何改變。",
+         "`git diff v0.54.0 HEAD -- templates skills/setup scripts` 沒有列出任何路徑，所以 0.54.1 沒有改任何已安裝的指引、政策範本、角色定義或設定工具；既有安裝需要更新 plugin 再開新 session，不需要做 `/cc-feather:setup update`。",
+         "要回到 0.54.0，重新安裝 0.54.0 的 plugin；不需要 setup update，也不需要先移除。"),
+    )
+    # The statements item 1 of the spec's Acceptance 03 requires, paired in both languages: restatements were removed
+    # from the delegation rules, with no change to what they require.
+    REQUIRED = (
+        ("0.54.1 removes restatements from the delegation rules", "nothing the rules require changes"),
+        ("0.54.1 從分派規則移除重述", "規則要求的事沒有任何改變"),
+    )
+    NO_SETUP_UPDATE = RetainedPassesReleaseTests.NO_SETUP_UPDATE
+    FRESH_SESSION = SmallerChecksReleaseTests.FRESH_SESSION
+    WAY_BACK = ("reinstall the 0.54.0 plugin", "重新安裝 0.54.0 的 plugin")
+
+    # The validation entry: the spec and its claims with their commits, what claims 01 and 02 removed, the withdrawn
+    # items, the setup determination with its evidence, the way back, the test runs and how to reproduce them, the
+    # review so far, what is still to come and the tag.
+    ENTRY_HEADING = "\n## 0.54.1 Remove restatements\n"
+    ENTRY = (
+        "Implements [the remove-restatements spec](specs/remove-restatements.md), step 2 of splitting and slimming the delegation rules,",
+        "the spec was added in a642566 and revised after the security analysis in 54c7b2f, after plan review call 1 in 2c0c047 and after plan review call 2 in 2b26b5b.",
+        "claim 01, Remove restatements from review state, the resource-risk runs reference and the test-suites reference, Security-critical, in 3fc0b7d;",
+        "claim 02, Remove restatements from the delegation skill and its procedures, Security-critical, in 6a00234;",
+        "and claim 03, Release 0.54.1, in the commit carrying this entry.",
+        "Claims 01 and 02 removed about 800 words that restated a rule owned elsewhere from review state, the resource-risk runs reference, the test-suites reference, the delegation skill and the code review, outcome verification, plan review and Adversarial review procedures.",
+        "Each removed text is stated at its owner, and no rule, condition, read trigger or gate changed.",
+        "Claim 01's item 12 and claim 02's item 3 were withdrawn after the security analysis,",
+        "No role definition changed, the plugin still packages twenty-two skills, and the 0.54.0 release tests now follow the 0.54.1 note and entry.",
+        "**No setup update is required.**",
+        "`git diff --stat v0.54.0 HEAD -- templates skills/setup scripts` prints nothing, and `git diff-tree -r --name-only v0.54.0 HEAD -- templates skills/setup scripts` lists no path:",
+        "and no template, setup skill or configuration tool, so existing installations need only the plugin update and a fresh session.",
+        "The two commands were run on this release's working tree with HEAD at 6a00234, and this entry's commit changes no file under those paths.",
+        "To go back to 0.54.0, reinstall the 0.54.0 plugin; no setup update or remove is needed.",
+        "A separate `python -B -m unittest -v tests.test_feather_releases` outside the Runner listed every test that checks a pin this release added or moved, each `... ok`.",
+        "To reproduce, run in the repository root with `FEATHER_LINK_TEST_DIR` set",
+        "`.claude-plugin/marketplace.json` carries no version,",
+        "the pins show the text, not that a model always follows it.",
+        "A security analysis by analyst at a642566 found no blocker and eight findings, SA1 to SA8, all adopted into the spec in 54c7b2f.",
+        "and READY on call 3 at 2b26b5b.",
+        "Final check scope `related`, the user's answer.",
+        "Claim 01 got code review APPROVED and outcome verification CONFIRMED on call 1 at 3fc0b7d, and claim 02 got both on call 1 at 6a00234.",
+        "`v0.54.1` does not exist when this entry is written.",
+        "it is created only after claims 01, 02 and 03 are accepted and only after the user's go-ahead.",
+        "`v0.54.0`, at 0a3af33, is not moved.",
+        "Claim 03's passes, the final check at the commit to be tagged, at scope `related`, the Adversarial reviews of claims 01 and 02 at that commit, the user's decision at the end of the plan and the tag follow the commit carrying this entry and are recorded after it, by a commit outside this plan.",
+    )
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+    note = HandoffHistoryReleaseTests.note
+    assert_in_order = HandoffHistoryReleaseTests.assert_in_order
+
+    def test_manifest_is_0_54_1(self):
+        self.assertEqual("0.54.1", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_updates_sections_start_with_the_remove_restatements_note_in_both_languages(self):
+        previous = RemoveAutoLandReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+            section = self.section(self.text(name), heading)
+            # The 0.54.1 note starts right after the section's opening sentence, its sentences in order, before 0.54.0's.
+            with self.subTest(readme=name, order=True):
+                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+            self.assert_in_order(section, sentences + [previous_first], name)
+
+    def test_updates_sections_state_the_removal_and_need_no_setup_update_in_both_languages(self):
+        for name, (heading, _, *sentences), required, no_update, fresh, way_back in zip(
+                ("README.md", "README.zh-TW.md"), self.UPDATES, self.REQUIRED, self.NO_SETUP_UPDATE,
+                self.FRESH_SESSION, self.WAY_BACK):
+            note = self.note(name, heading, sentences)
+            for part in required:
+                with self.subTest(readme=name, part=part[:30]):
+                    self.assertEqual(note.count(part), 1)
+            with self.subTest(readme=name):
+                self.assertEqual(note.count(no_update), 1)
+                self.assertIn(fresh, note)
+                self.assertEqual(note.count("`git diff v0.54.0 HEAD -- templates skills/setup scripts`"), 1)
+                self.assertIn(way_back, note)
+                # Absence is the contract: the note asks for no setup removal.
+                self.assertNotIn("`/cc-feather:setup remove`", note)
+
+    def test_validation_entry_records_the_release_check_and_tag(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        for sentence in self.ENTRY:
+            with self.subTest(sentence=sentence[:40]):
+                self.assertEqual(entry.count(sentence), 1)
+        self.assertNotIn("Setup update is required", entry)
+        self.assertNotIn(".scratch", entry)
+        # The test runs' results are recorded, not left as placeholders.
+        self.assertNotIn("@@", entry)
+        self.assertIsNone(re.search(r"ran 0+ tests", entry))
         # The entry is the file's last release entry; only sections for work landed on main without a release follow.
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.54.0)")
+        self.assertTrue(all(heading.endswith("(on main after 0.54.1)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
