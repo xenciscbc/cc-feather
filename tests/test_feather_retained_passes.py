@@ -802,10 +802,9 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
             "pre-existing issue and is not only recorded: read the [code-review procedure](code-review.md)'s step 5 and "
             "follow it.",
         ),
-        "adversarial-review.md": (
-            "In auto, a fix claim gets no Adversarial review even when it is Security-critical, as [review "
-            "state](review-state.md)'s Final check describes.",
-        ),
+        # Remove-restatements ticket 02 (item 4): the Adversarial review procedure's sentence that a fix claim gets no
+        # Adversarial review is deleted; review state's Final check owns it (FIX_CLAIM above), and At the final commit
+        # keeps "other than a fix claim" (tests/test_feather_delegation_dedupe.py, RemoveRestatementsProceduresTests).
     }
 
     # Acceptance item 16, for these rules: the glossary states fix Claims, the Plan's base revision and the stop.
@@ -1136,10 +1135,11 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
     # Acceptance item 8: the timing at the final commit, fix Claims excluded, the records of APPROVED and CONFIRMED, the
     # brief, the composed review, the break whichever Claim caused it, and INCONCLUSIVE.
     TIMING = {
+        # Remove-restatements ticket 02 (item 4): the opening sentence no longer restates when the call is made and that
+        # it comes before completion; At the final commit and review state's Commit and completion own them.
         "adversarial-review.md": (
             "In auto, each Security-critical claim of plan-driven work, other than a fix claim, gets one Adversarial "
-            "review at the final commit, once the final check has passed there and the workspace equals it, and before "
-            "main reports it complete, as At the final commit below describes.",
+            "review at the final commit, as At the final commit below describes.",
         ),
         FINAL: (
             "In auto, once the final check has passed at the final commit and the workspace equals it, as [review "
@@ -1261,28 +1261,26 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
         FINAL: (
             "A BROKEN is not fixed in the plan, and step 7 does not apply to it: it counts as a call without a pass, main "
             "does not repeat a call on unchanged code to reach the Stop threshold, and its findings go to the work's "
-            "Follow-up record, written as step 10 requires, so a tracked record carries only their summary unless the "
-            "user agrees.",
+            # Remove-restatements ticket 02 (item 8): what a tracked record carries is step 10's.
+            "Follow-up record, written as step 10 requires.",
             "The claim stays a Pending-acceptance claim with its Adversarial review result, and main lists that result, a "
             "BROKEN with its findings as the adversary stated them, in the decision [review state](review-state.md)'s "
             "Accept and land at the end of the plan describes.",
         ),
-        "adversarial-review.md#4": (
-            "In auto, a BROKEN at the final commit counts as a call without a pass, and main does not repeat a call on "
-            "unchanged code to reach the Stop threshold, as At the final commit describes.",
-        ),
+        # Remove-restatements ticket 02 (item 9): step 4's restatement of the sentence above is deleted, At the final
+        # commit owning it.
     }
 
     # S2 and code review call 1's B1: while a claim has listed BROKEN findings, every later call for it carries them at
     # step 7's disclosure level, step 10 applying, and step 6 treats each as open, so only a HELD that covered it replaces
     # it.
     LISTED_FINDINGS = {
+        # Remove-restatements ticket 02 (item 6): At the final commit points to step 2 for the brief and keeps the
+        # covering condition; steps 2 and 6 own the rest, pinned below.
         FINAL: (
-            "While a claim has listed BROKEN findings, every later Adversarial review call for it, automatic or explicit "
-            "and at any commit, carries those findings in its brief, at the disclosure level step 7 sets for findings it "
-            "passes on, with step 10 applying as usual, and step 6 treats each listed finding as open: a HELD replaces a "
-            "listed finding only when the call covered it, and a HELD that leaves one uncovered is treated as "
-            "INCONCLUSIVE with it open, as step 6 does for an uncovered earlier gap.",
+            "While a claim has listed BROKEN findings, every later Adversarial review call for it carries them in its "
+            "brief, as step 2 describes, and step 6 treats each as open, so a HELD replaces one only when the call "
+            "covered it.",
         ),
         "adversarial-review.md#2": (
             "In auto, while the claim has listed BROKEN findings, as At the final commit describes, the brief of every "
@@ -1298,9 +1296,8 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
 
     # Code review call 1's N3: a call that counts as not run establishes no coverage and is never the previously judged
     # call a narrowed follow-up starts from.
+    # Remove-restatements ticket 02 (item 7): At the final commit's copy is deleted, step 5 owning it.
     NOT_RUN_COVERAGE = {
-        FINAL: ("A call that counts as not run establishes no coverage, so it is never the previously judged call that a "
-                "narrowed follow-up starts from.",),
         "adversarial-review.md#5": (
             "In auto, a call that counts as not run under At the final commit establishes no coverage, so it is never the "
             "previously judged call that a narrowed follow-up starts from.",
@@ -1527,9 +1524,13 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
         text = self.source("adversarial-review.md")
         self.assertEqual(sum(line.startswith(self.FINAL_LABEL) for line in text.splitlines()), 1)
         self.assertLess(text.index(self.FINAL_LABEL), text.index("\n1. "))
-        # Ticket 03's statement that a fix claim gets no Adversarial review still stands beside it.
-        self.assertIn("In auto, a fix claim gets no Adversarial review even when it is Security-critical, as [review "
-                      "state](review-state.md)'s Final check describes.", text)
+        # Remove-restatements ticket 02 (item 4): ticket 03's statement that a fix claim gets no Adversarial review is
+        # gone from the procedure; At the final commit keeps the exception, and review state's Final check states it.
+        self.assertNotIn("In auto, a fix claim gets no Adversarial review even when it is Security-critical", text)
+        self.assertIn("each Security-critical claim of the plan, other than a fix claim, gets one Adversarial review there",
+                      self.source(self.FINAL))
+        self.assertIn("Security-critical fix claim gets no plan review, security analysis or Adversarial review",
+                      self.source("review-state.md#Final check"))
 
     def test_s2_only_a_call_at_the_commit_to_be_landed_gives_the_result(self):
         self.assert_pinned(self.S2)

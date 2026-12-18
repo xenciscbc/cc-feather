@@ -5188,13 +5188,14 @@ class ReadingSetTests(unittest.TestCase):
     # Acceptance item 4: the implementing Assignment's brief carries the same material.
     # Delegation dedupe ticket 02: the implementing brief points to review state's Reading set, where the material,
     # the whole-plan rule, citations and the confirmation are stated once.
+    # Remove-restatements ticket 02 (item 1): the clause on where a finding or disposition given to the implementer goes
+    # is deleted, since review state's Reading set owns that route
+    # (tests/test_feather_delegation_dedupe.py, RemoveRestatementsProceduresTests).
     IMPLEMENTING = (
         "The brief of an Assignment that implements a claim carries the claim's reading set, as [review state]"
         "(references/review-state.md)'s Reading set describes.",
         "For a Security-critical claim, the brief carries exactly the claim's own security invariants and test targets, "
-        "never another claim's, and any finding or disposition main gives the implementer also goes to the claim's code "
-        "review, outcome verification and Adversarial review, as [review state](references/review-state.md)'s Reading "
-        "set describes.",
+        "never another claim's, as [review state](references/review-state.md)'s Reading set describes.",
     )
 
     # Acceptance item 10, the `Spec:` part.

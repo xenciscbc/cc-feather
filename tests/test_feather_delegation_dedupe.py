@@ -457,7 +457,9 @@ KEPT_UNDER_S4 = {
         "A brief never carries an unmasked secret, credential or real data",  # U17
         "Main adds exploit steps only to a role that needs them to judge whether the fix closes the finding",  # U22
     ),
-    "adversarial-review.md#@**At the final commit.**": (
+    # Remove-restatements ticket 02 (item 6, SA6): At the final commit no longer restates the disclosure level, so U18's
+    # pin moves to step 2, which states it now and at v0.29.0.
+    "adversarial-review.md#2": (
         "at the disclosure level step 7 sets for findings it passes on",  # U18
     ),
     "code-review.md#@For a Security-critical claim, the verifier's REFUTED findings": (
@@ -1532,6 +1534,242 @@ class RemoveRestatementsTests(unittest.TestCase):
             for phrase in found:
                 with self.subTest(section=section, phrase=phrase[:50]):
                     self.assertIn(phrase, target)
+
+
+# Remove-restatements ticket 02 (docs/specs/remove-restatements.md, Acceptance section 02, items 1 to 10, and security
+# invariants S1 to S5): the delegation skill and its procedures lose restatements whose owner main reads at the same
+# moments. Item 3 is withdrawn and changes nothing. As for ticket 01, these pins stay apart from this module's v0.29.0
+# sets, since an owner's statement may predate that tag.
+AR_OPENING = "adversarial-review.md#@Resolve the active review mode"
+SK_DISPATCH = "delegation SKILL.md#@The brief of an Assignment that implements a claim"
+STATE_IN_TASK = "review-state.md#@State lives in the current session's task."
+
+# Each text an item deletes, or the part of a sentence it replaces, by item: the file it is gone from and the text.
+PR_DELETED = {
+    "1": ("delegation SKILL.md", "and any finding or disposition main gives the implementer also goes to the claim's code "
+                                 "review, outcome verification and Adversarial review"),
+    "2 code review": ("code-review.md", "Preserve the count and open findings in the task."),
+    "2 outcome verification": ("outcome-verification.md", "Preserve the count and open findings in the task."),
+    "2 plan review": ("plan-review.md", "Preserve plan identity, count, verdicts and unresolved blockers in the task."),
+    "4 timing": ("adversarial-review.md", "once the final check has passed there and the workspace equals it, and before "
+                                          "main reports it complete"),
+    "4 fix claim": ("adversarial-review.md", "In auto, a fix claim gets no Adversarial review even when it is "
+                                             "Security-critical"),
+    "5 adversarial review": ("adversarial-review.md", "Code review checks the code and outcome verification checks that "
+                                                      "the claim holds; Adversarial review tries to break it, so none "
+                                                      "replaces another."),
+    "5 code review": ("code-review.md", "Code review checks the code itself; outcome verification checks that the claim "
+                                        "holds, so one does not replace the other."),
+    "6 brief": ("adversarial-review.md", "carries those findings in its brief, at the disclosure level step 7 sets for "
+                                         "findings it passes on, with step 10 applying as usual"),
+    "6 open": ("adversarial-review.md", "and step 6 treats each listed finding as open: a HELD replaces a listed finding "
+                                        "only when the call covered it"),
+    "6 uncovered": ("adversarial-review.md", "as step 6 does for an uncovered earlier gap"),
+    "7": ("adversarial-review.md", "A call that counts as not run establishes no coverage, so it is never the previously "
+                                   "judged call that a narrowed follow-up starts from."),
+    "8 At the final commit": ("adversarial-review.md", "so a tracked record carries only their summary unless the user "
+                                                       "agrees"),
+    "8 step 8": ("adversarial-review.md", "so a tracked handoff carries only their summary unless the user agrees"),
+    "9": ("adversarial-review.md", "In auto, a BROKEN at the final commit counts as a call without a pass, and main does not "
+                                   "repeat a call on unchanged code to reach the Stop threshold, as At the final commit "
+                                   "describes."),
+}
+
+# Each replacement, and each sentence a deleted clause shortened, by item: its section or step and the whole sentence.
+PR_REPLACED = {
+    "1": (SK_DISPATCH,
+          "For a Security-critical claim, the brief carries exactly the claim's own security invariants and test targets, "
+          "never another claim's, as [review state](references/review-state.md)'s Reading set describes."),
+    "4": (AR_OPENING,
+          "In auto, each Security-critical claim of plan-driven work, other than a fix claim, gets one Adversarial review "
+          "at the final commit, as At the final commit below describes."),
+    "6": (AT_THE_FINAL_COMMIT,
+          "While a claim has listed BROKEN findings, every later Adversarial review call for it carries them in its brief, "
+          "as step 2 describes, and step 6 treats each as open, so a HELD replaces one only when the call covered it."),
+    "8 At the final commit": (
+        AT_THE_FINAL_COMMIT,
+        "A BROKEN is not fixed in the plan, and step 7 does not apply to it: it counts as a call without a pass, main does "
+        "not repeat a call on unchanged code to reach the Stop threshold, and its findings go to the work's Follow-up "
+        "record, written as step 10 requires."),
+    "8 step 8": ("adversarial-review.md#8", "The note records the open findings as step 10 describes."),
+}
+
+# S1: each deleted or shortened clause's owner, by item, and a phrase of the owner's statement, asserted inside the
+# owner's section or step. Item 3's entry checks that the clause it withdrew stays where it was.
+PR_OWNERS = {
+    "1": (("review-state.md#Reading set",
+           "For a Security-critical claim, any finding or disposition main gives the implementer also goes to the claim's "
+           "code review and outcome verification briefs"),
+          ("review-state.md#Reading set",
+           "Such a finding or disposition also goes to the claim's Adversarial review brief")),
+    "2": ((STATE_IN_TASK, "State lives in the current session's task."),
+          ("review-state.md#What does not reset a count",
+           "mode changes, renamed plans, different reviewers or models and cosmetic splits do not reset plan review's count "
+           "or clear its blockers"),
+          ("review-state.md#What does not reset a count",
+           "code review, outcome verification and Adversarial review apply this to their own per-claim counts"),
+          ("review-state.md#What does not reset a count",
+           "Main keeps code review's call count and open findings across mode changes within a session."),
+          ("review-state.md#@| Blockers |", "Unresolved findings and verdicts"),
+          # AR step 8's sentence stays, since review state does not name coverage there.
+          ("adversarial-review.md#8", "Preserve the count, coverage and open findings in the task.")),
+    "3": (("outcome-verification.md#4",
+           "; if that review stops without APPROVED, the claim is unreviewed under that procedure"),),
+    "4": ((AT_THE_FINAL_COMMIT,
+           "In auto, once the final check has passed at the final commit and the workspace equals it, as [review "
+           "state](review-state.md)'s Final check describes, each Security-critical claim of the plan, other than a fix "
+           "claim, gets one Adversarial review there"),
+          (AT_THE_FINAL_COMMIT,
+           "Only a call made after the final check passed at the commit to be landed, with the workspace equal to it, "
+           "gives the claim's result"),
+          (AR_OPENING,
+           "Landing and completion wait for the acceptance gate, as [review state](review-state.md)'s Commit and "
+           "completion describes."),
+          ("review-state.md#Commit and completion",
+           "reports it complete or sets its ticket to a done value only with a valid APPROVED and a valid CONFIRMED, and "
+           "for a Security-critical claim a valid HELD as well"),
+          ("review-state.md#Final check",
+           "a Security-critical fix claim gets no plan review, security analysis or Adversarial review")),
+    "5": (("review-state.md#Commit and completion",
+           "only with a valid APPROVED and a valid CONFIRMED, and for a Security-critical claim a valid HELD as well, or "
+           "with the user's accept-and-land decision for it"),
+          ("review-state.md#Commit and completion", "This is the acceptance gate."),
+          ("outcome-verification.md#@Resolve the active review mode",
+           "Plan review checks the plan before work starts, code review checks the code, outcome verification checks the "
+           "result and Adversarial review tries to break a Security-critical claim, so none replaces another.")),
+    "6": (("adversarial-review.md#2",
+           "In auto, while the claim has listed BROKEN findings, as At the final commit describes, the brief of every "
+           "later call for it, automatic or explicit and at any commit, also carries those findings, at the disclosure "
+           "level step 7 sets for findings it passes on, and step 10 applies as usual."),
+          ("adversarial-review.md#6",
+           "In auto, main also treats each listed BROKEN finding of the claim as open, as At the final commit describes: a "
+           "HELD replaces a listed finding only when the call covered it, and a HELD that leaves one uncovered is not "
+           "accepted, and main treats the call as INCONCLUSIVE with that finding open."),
+          (AT_THE_FINAL_COMMIT, "so a HELD replaces one only when the call covered it")),
+    "7": (("adversarial-review.md#5",
+           "In auto, a call that counts as not run under At the final commit establishes no coverage, so it is never the "
+           "previously judged call that a narrowed follow-up starts from."),),
+    "8": (("adversarial-review.md#10", "exploit details and secrets go only into untracked, non-public records"),
+          ("adversarial-review.md#10",
+           "anything public or possibly public, such as a tracked handoff, a commit message, a pull request, a public "
+           "tracker, an ADR or a validation entry, gets only a summary unless the user agrees")),
+    "9": ((AT_THE_FINAL_COMMIT,
+           "it counts as a call without a pass, main does not repeat a call on unchanged code to reach the Stop "
+           "threshold"),
+          (AT_THE_FINAL_COMMIT, "These rules hold in auto only")),
+}
+
+# S3 and S5: every section or step a replacement names, keyed as PR_REPLACED: the file it is in and the part.
+PR_NAMED = {
+    "1": (("review-state.md", "Reading set"),),
+    "4": (("adversarial-review.md", "At the final commit"),),
+    "6": (("adversarial-review.md", "step 2"), ("adversarial-review.md", "step 6")),
+    "8 At the final commit": (("adversarial-review.md", "step 10"),),
+    "8 step 8": (("adversarial-review.md", "step 10"),),
+}
+
+# S5: the pointers into the changed sections and steps, and what each still finds there.
+PR_POINTERS_IN = {
+    AT_THE_FINAL_COMMIT: (
+        ((AR_OPENING, "as At the final commit below describes"),
+         ("adversarial-review.md#1", "as At the final commit describes"),
+         ("adversarial-review.md#2", "as At the final commit describes"),
+         ("adversarial-review.md#5", "under At the final commit"),
+         ("adversarial-review.md#6", "as At the final commit describes"),
+         ("outcome-verification.md#6", "[Adversarial review procedure](adversarial-review.md)'s At the final commit and "
+                                       "follow it"),
+         ("review-state.md#What a pass covers", "[Adversarial review procedure](adversarial-review.md)'s At the final "
+                                                "commit and follow it"),
+         ("adversarial-review SKILL.md", "as the procedure's At the final commit describes")),
+        ("once the final check has passed at the final commit and the workspace equals it",
+         "other than a fix claim",
+         "Only a call made after the final check passed at the commit to be landed, with the workspace equal to it, gives "
+         "the claim's result",
+         "count as not run, so the claim needs accept and land or a new call",
+         "it counts as a call without a pass, main does not repeat a call on unchanged code to reach the Stop threshold",
+         "A BROKEN's findings stay listed until a HELD at the commit to be landed replaces them.",
+         "carries them in its brief",
+         "step 6 treats each as open",
+         "only when the call covered it")),
+    "adversarial-review.md#4": (
+        ((STATE_IN_TASK, "for Adversarial review, step 4 says how to recover this state"),),
+        ("Recover the count, verdicts, coverage and open gaps",)),
+    "adversarial-review.md#8": (
+        (("review-state.md#Pending acceptance",
+          "read the [Adversarial review procedure](adversarial-review.md)'s step 8 and follow it"),),
+        ("record as plain text that the claim is pending acceptance with the Adversarial review missing, its open "
+         "findings and that it must not be landed on the default branch, released or reported complete, whether or not "
+         "an earlier note existed",
+         "The note records the open findings as step 10 describes.")),
+    "code-review.md#6": (
+        (("code-review.md#@Resolve the active review mode", "the unreviewed rule in step 6 applies only to the automatic "
+                                                            "flow"),
+         ("review-state.md#Light adds", "main writes no handoff note for it under the code-review procedure's step 6")),
+        ("the claim is unreviewed",
+         "When a handoff is active, record as plain text that the claim is unreviewed, its open findings and that it must "
+         "not be landed on the default branch, released or reported complete.")),
+    "review-state.md#Reading set": (
+        ((SK_DISPATCH, "as [review state](references/review-state.md)'s Reading set describes"),),
+        ("any finding or disposition main gives the implementer also goes to the claim's code review and outcome "
+         "verification briefs",
+         "Such a finding or disposition also goes to the claim's Adversarial review brief")),
+}
+
+
+class RemoveRestatementsProceduresTests(unittest.TestCase):
+    """Remove-restatements ticket 02, item 10 (as ticket 01's item 19): each deleted text is absent from its file, each
+    replacement and shortened sentence stands whole in its section or step, each owner keeps its statement inside its
+    section or step (S1), every part a replacement names exists (S3, S5), every pointer into a changed section or step
+    still finds there what it points for (S5), and U18's moved pin stands at step 2 only (S4)."""
+
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+
+    def test_each_deleted_text_is_gone_from_its_file(self):
+        for item, (path, text) in PR_DELETED.items():
+            with self.subTest(item=item, path=path):
+                self.assertNotIn(text, rr_source(path))
+
+    def test_each_replacement_is_a_whole_sentence_in_its_section(self):
+        for item, (place, sentence) in PR_REPLACED.items():
+            with self.subTest(item=item, place=place):
+                self.assert_whole_sentence(sentence, rr_source(place))
+
+    def test_each_owner_states_what_its_copy_no_longer_restates(self):
+        for item, owners in PR_OWNERS.items():
+            for place, phrase in owners:
+                with self.subTest(item=item, place=place, phrase=phrase[:50]):
+                    self.assertIn(phrase, rr_source(place))
+
+    def test_every_part_a_replacement_names_exists(self):
+        names = review_state_names(rr_source("review-state.md"))
+        procedure = rr_source("adversarial-review.md")
+        for item, parts in PR_NAMED.items():
+            for path, part in parts:
+                with self.subTest(item=item, path=path, part=part):
+                    if path == "review-state.md":
+                        self.assertIn(part, names)
+                    else:
+                        self.assertTrue(named_part_exists(procedure, part), part)
+                    # The replacement names it.
+                    self.assertIn(part, PR_REPLACED[item][1])
+        # Item 1's link still leads to review state from the delegation skill.
+        self.assertTrue((DELEGATION / "references" / "review-state.md").is_file())
+
+    def test_every_pointer_into_a_changed_section_finds_what_it_points_for(self):
+        for section, (pointers, found) in PR_POINTERS_IN.items():
+            for place, pointer in pointers:
+                with self.subTest(section=section, place=place):
+                    self.assertIn(pointer, rr_source(place))
+            target = rr_source(section)
+            for phrase in found:
+                with self.subTest(section=section, phrase=phrase[:50]):
+                    self.assertIn(phrase, target)
+
+    def test_the_disclosure_level_is_stated_at_step_2_only(self):
+        # Item 6 (SA6, S4): U18's pin moved from At the final commit to step 2, which alone states it in the procedure.
+        self.assertIn("at the disclosure level step 7 sets for findings it passes on", rr_source("adversarial-review.md#2"))
+        self.assertEqual(rr_source("adversarial-review.md").count("at the disclosure level step 7 sets"), 1)
+        self.assertNotIn("disclosure level", rr_source(AT_THE_FINAL_COMMIT))
 
 
 if __name__ == "__main__":

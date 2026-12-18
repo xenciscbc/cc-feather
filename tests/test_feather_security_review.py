@@ -1768,8 +1768,9 @@ class AdversarialReviewRetriesTests(unittest.TestCase):
                   "does not count as the step's pass.")
     EARLY_EITHER_MODE = feather_support.ADVERSARIAL_RETRIES_EARLY_EITHER_MODE
     # Item 6: the handoff note points to step 10.
-    HANDOFF = ("The note records the open findings as step 10 describes, so a tracked handoff carries only their summary "
-               "unless the user agrees.")
+    # Remove-restatements ticket 02 (item 8): the note no longer restates what a tracked handoff carries; step 10 owns it
+    # and is pinned beside this sentence where it is used.
+    HANDOFF = "The note records the open findings as step 10 describes."
     # Item 8: ADR 0009's 0.19.0 amendment note.
     AMENDMENT = (
         "The [0.19.0 review follow-ups spec](../specs/review-followups-0-19-0.md) adds the following to this record "
