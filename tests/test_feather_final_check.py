@@ -36,8 +36,8 @@ Final check scope fixes ticket 01 (docs/specs/final-check-scope-fixes.md) adds P
 where they are, the FinalCheckScopeTests pins of the sentences it replaces: review state's Final check scope and
 Dispatch record, the resource-risk reference's A later plan review, plan review's step 5, the setup document, both
 reference documents, the README pair and the glossary's Final check scope entry; in test_feather_auto_land, review
-state's Auto land and the Auto land procedure's sentences on the user's own words and tool results, of which only the
-procedure's remain since remove-auto-land ticket 01 removed review state's Auto land.
+state's Auto land and the Auto land procedure's sentences on the user's own words and tool results, which
+remove-auto-land tickets 01 and 02 deleted with the text they pinned.
 
 Final check scope fixes ticket 02 adds CoveredPrimaryAcceptanceTests (S1.3, S2.1, S2.7, S4): at `full`, a Claim's
 primary acceptance counts as rerun command by command within the overall acceptance's own run only under the same tool
@@ -77,8 +77,8 @@ counts, that main waits while it is pending, what the choice covers and skips, t
 conversation-only choice and what it amends; the sentence before Final check's last sentence excepts a release outside
 the plan from running the final check before asking; Final check scope adds the option to the release question with its
 pending mark and points off to Final check; the glossary's Final check scope entry, both reference documents and the
-README pair describe it. The User decisions exception of S6.3 is pinned in test_feather_auto_land's
-OutsideReleaseUserDecisionTests. It changes no sentence an existing pin holds.
+README pair describe it. The User decisions exception of S6.3 is pinned in OutsideReleaseUserDecisionTests, which
+remove-auto-land ticket 02 moved here from test_feather_auto_land. It changes no sentence an existing pin holds.
 
 Remove-auto-land ticket 01 (docs/specs/remove-auto-land.md, items 01.5, 01.6 and 01.9, S1 and S4) updates, where they
 are, the pins of the sentences that named Auto land: the status-only commit states its own remote resolution in place of
@@ -1143,8 +1143,8 @@ class PendingScopeQuestionTests(unittest.TestCase):
     compaction replaces the mark; a pending question means `full`; a choice stated otherwise sets nothing, and the user's
     request to change the scope gets a new pending question; the later plan review's triggers and Deviation disclosure;
     the user's answer is defined once (S0), and only its AskUserQuestion form is excepted from tool results. The pins it
-    replaces, updated where they are, are marked in FinalCheckScopeTests and in test_feather_auto_land (since
-    remove-auto-land ticket 01, only the Auto land procedure's)."""
+    replaces, updated where they are, are marked in FinalCheckScopeTests; those that were in test_feather_auto_land
+    were deleted with the text they pinned by remove-auto-land tickets 01 and 02."""
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = RecordedFinalCheckTests.assert_pinned
@@ -2116,7 +2116,7 @@ class OutsideReleaseTests(unittest.TestCase):
     invariants S5 to S9): a release outside the plan asks before the final check. Review state's Final check and Final
     check scope carry every point of S5 to S9; the glossary, both READMEs (paired) and both reference documents describe
     it. The test targets are the shipped rule documents, attacked statically. The User decisions exception of S6.3 is
-    pinned in test_feather_auto_land's OutsideReleaseUserDecisionTests."""
+    pinned in OutsideReleaseUserDecisionTests."""
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = RecordedFinalCheckTests.assert_pinned
@@ -2526,6 +2526,47 @@ class OutsideReleaseTests(unittest.TestCase):
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
+
+
+class OutsideReleaseUserDecisionTests(unittest.TestCase):
+    """Status commits and outside releases ticket 02 (docs/specs/status-commits-and-outside-releases.md, Implementation
+    Decisions "User decisions in off." and security invariant S6.3): User decisions' rule that an accept-and-land
+    decision an active handoff records still satisfies the gate in a resumed session gains its one exception, the off
+    choice to release outside the plan without the final check. The ticket's Final check and release question pins are
+    OutsideReleaseTests'. Moved unchanged from test_feather_auto_land by remove-auto-land ticket 02 (item 02.7), which
+    deleted that module; only the source helper changed, from that module's Auto land source to the review rules'."""
+
+    source = staticmethod(feather_support.review_rules_source)
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+    assert_pinned = feather_support.stop_threshold_assert_pinned
+
+    PLACE = "review-state.md#User decisions"
+    RULE = ("Unlike a pass, it is the user's decision, so one recorded in an active handoff still satisfies the gate in a "
+            "resumed session while no relevant change has followed the commit it names.")
+    EXCEPTION = ("The exception is the choice in off to accept and land a release outside the plan without its final "
+                 "check, as Final check describes: it is valid only in this session and before the next context "
+                 "compaction, and an active handoff may note it for the report, but a resumed session and main after a "
+                 "context compaction do not take it as the user's answer.")
+
+    def test_the_off_choice_is_the_one_exception_to_the_handoff_rule(self):
+        self.assert_pinned({self.PLACE: (self.RULE, self.EXCEPTION)})
+        # The exception follows the rule it excepts directly, and the rule itself is unchanged.
+        self.assertIn(self.RULE + " " + self.EXCEPTION, self.source(self.PLACE))
+
+    def test_final_check_states_the_same_limit_and_points_to_it(self):
+        final_check = self.source("review-state.md#Final check")
+        self.assertIn("the answer is valid only in this session and before the next context compaction, and an active "
+                      "handoff may note it for the report, but a resumed session and main after a context compaction do "
+                      "not take it as the answer, as User decisions states, so main asks again.", final_check)
+
+    def test_no_sentence_lets_a_handoff_carry_the_off_choice(self):
+        # S6.3, attacked statically: no shipped sentence lets a handoff, a record or a compaction summary carry the
+        # off choice into a resumed session or past a compaction.
+        carried = re.compile(r"(?:handoff|record|compaction summary)[^.;]*\b(?:carries|keeps|holds|satisfies)[^.;]*"
+                             r"release outside the plan", re.I)
+        for place in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
+            with self.subTest(place=place):
+                self.assertIsNone(carried.search(self.source(place)))
 
 
 class DecisionRecordTests(unittest.TestCase):

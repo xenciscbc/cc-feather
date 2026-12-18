@@ -71,12 +71,22 @@ RELATED_TESTS_VALUES = {"project": ("on", "off"), "user": ("on",)}
 USER_RELATED_TESTS_ON = "Related-test acceptance is on."
 PROJECT_RELATED_TESTS_ON = "Related-test acceptance is on in this project; this overrides broader Feather guidance."
 PROJECT_RELATED_TESTS_OFF = "Related-test acceptance is off in this project; this overrides broader Feather guidance."
-# Saved Auto land: like Related-test acceptance, on in either scope or off in project scope, and nothing while unset.
-# What it authorises lives only in templates/auto-land.md; these sentences only say whether it applies.
-AUTO_LAND_VALUES = {"project": ("on", "off"), "user": ("on",)}
-USER_AUTO_LAND_ON = "Auto land is on."
-PROJECT_AUTO_LAND_ON = "Auto land is on in this project; this overrides broader Feather guidance."
-PROJECT_AUTO_LAND_OFF = "Auto land is off in this project; this overrides broader Feather guidance."
+# Auto land was removed in 0.54.0. A state 0.37.0 to 0.53.0 saved may still hold it, with the values those releases
+# accepted: on in either scope or off in project scope. It is retired: nothing sets it or renders it again. The frozen
+# copy below of the paragraph and sentences 0.37.0 to 0.53.0 rendered (templates/auto-land.md, unchanged from ac10499
+# to its removal) is kept only to recognise that rendering by exact comparison; it is never written.
+RETIRED_AUTO_LAND_VALUES = {"project": ("on", "off"), "user": ("on",)}
+RETIRED_USER_AUTO_LAND_ON = "Auto land is on."
+RETIRED_PROJECT_AUTO_LAND_ON = "Auto land is on in this project; this overrides broader Feather guidance."
+RETIRED_PROJECT_AUTO_LAND_OFF = "Auto land is off in this project; this overrides broader Feather guidance."
+RETIRED_AUTO_LAND_RULE = (
+    "It is the user's standing authority, given in advance, for main to land a Plan of plan-driven work without asking "
+    "when nothing in the decision at the end of the Plan needs accept and land, only by the one fast-forward push to the "
+    "remote default branch that cc-feather:delegation's review state describes; anything that needs accept and land "
+    "still waits for the user's decision. It applies in auto only, never covers release, tagging or a merge through a "
+    "hosting service, and an explicit instruction not to push holds it.")
+# SHA-256 of templates/auto-land.md at 0.53.0 (7eba237), whose text is the frozen copy followed by one LF.
+RETIRED_AUTO_LAND_TEMPLATE_SHA256 = "b741b6518f099a159be37c6525f545025c35800a062c462b3052de4f89406928"
 # Commands allowed where project scope is the user configuration: inspection and removal of an earlier install.
 ALIASED_PROJECT_COMMANDS = {"check", "show", "session", "remove"}
 # YAML plain scalars starting with these may mean something other than their text.
@@ -522,7 +532,7 @@ def _load_state(path: Path, scope: str, defaults: dict[str, dict[str, str]]) -> 
                 # Optional: present only while Related-test acceptance is saved.
                 expected |= {"related_tests"}
             if value["version"] == VERSION and isinstance(record, dict) and "auto_land" in record:
-                # Optional: present only while Auto land is saved.
+                # Optional: a retired Auto land 0.37.0 to 0.53.0 saved, kept until setup update removes it.
                 expected |= {"auto_land"}
         if not isinstance(record, dict) or (value["version"] >= 3 and set(record) != expected):
             raise ConfigError(f"invalid {name} state schema")
@@ -543,7 +553,7 @@ def _load_state(path: Path, scope: str, defaults: dict[str, dict[str, str]]) -> 
                 raise ConfigError("invalid saved stop threshold")
             if "related_tests" in record and not _valid_related_tests(record["related_tests"], scope):
                 raise ConfigError("invalid saved related-test acceptance")
-            if "auto_land" in record and not _valid_auto_land(record["auto_land"], scope):
+            if "auto_land" in record and not _valid_retired_auto_land(record["auto_land"], scope):
                 raise ConfigError("invalid saved auto land")
             if (not isinstance(record["choices"], dict) or not isinstance(record["hashes"], dict)
                     or set(record["hashes"]) != set(record["choices"])
@@ -632,7 +642,7 @@ def _block_template(path: Path) -> str:
 
 
 def _policy(review_mode: str, prefix: str = "", *, scope: str = "user", stop_threshold: int | None = None,
-            related_tests: str | None = None, auto_land: str | None = None) -> str:
+            related_tests: str | None = None, _retired_paragraph: str | None = None) -> str:
     path = ROOT / "templates" / "CLAUDE.md"
     text = _block_template(path)
     parts = _block_parts(text)
@@ -654,12 +664,10 @@ def _policy(review_mode: str, prefix: str = "", *, scope: str = "user", stop_thr
         auto += opening + " " + _related_tests_rule() + "\n\n"
     elif related_tests == "off":
         auto += PROJECT_RELATED_TESTS_OFF + "\n\n"
-    # Saved Auto land is the last paragraph, in both modes; its text says that it applies in auto only.
-    if auto_land == "on":
-        opening = PROJECT_AUTO_LAND_ON if scope == "project" else USER_AUTO_LAND_ON
-        auto += opening + " " + _auto_land_rule() + "\n\n"
-    elif auto_land == "off":
-        auto += PROJECT_AUTO_LAND_OFF + "\n\n"
+    # Only _retired_delegation_block passes the retired Auto land paragraph, where 0.53.0 rendered it, to compare an
+    # installed block with that rendering; no rendering that is written carries it.
+    if _retired_paragraph is not None:
+        auto += _retired_paragraph + "\n\n"
     names = ""
     if prefix:
         listed = ", ".join(f"{role} = {_role_name(role, prefix)}" for role in ROLES if role != "Explore")
@@ -703,43 +711,77 @@ def _related_tests_report(saved: str | None) -> dict[str, Any]:
     return {"related_tests": "off" if saved is None else saved, "related_tests_set": saved is not None}
 
 
-def _valid_auto_land(value: object, scope: str) -> bool:
-    # User-scope off equals the default and is never saved, so a saved one is malformed.
-    return isinstance(value, str) and value in AUTO_LAND_VALUES[scope]
-
-
-def _parse_auto_land(value: str, scope: str) -> str | None:
-    """A requested Auto land: the value to save, or None for nothing saved."""
-    if value not in ("on", "off", "default"):
-        raise ConfigError("--auto-land must be on, off or default")
-    return value if value in AUTO_LAND_VALUES[scope] else None
-
-
-def _auto_land_report(saved: str | None) -> dict[str, Any]:
-    """How show, check and previews report a scope's Auto land: the saved value, or off while unset."""
-    return {"auto_land": "off" if saved is None else saved, "auto_land_set": saved is not None}
+def _valid_retired_auto_land(value: object, scope: str) -> bool:
+    # The values 0.37.0 to 0.53.0 saved; user-scope off was never saved, so a saved one is malformed.
+    return isinstance(value, str) and value in RETIRED_AUTO_LAND_VALUES[scope]
 
 
 def _delegation_block(review_mode: str, prefix: str, scope: str, stop_threshold: int | None,
-                      related_tests: str | None = None, auto_land: str | None = None) -> str:
+                      related_tests: str | None = None) -> str:
     """The delegation block for these choices; without saved settings, exactly the plain policy rendering."""
     saved: dict[str, Any] = {}
     if stop_threshold is not None:
         saved["stop_threshold"] = stop_threshold
     if related_tests is not None:
         saved["related_tests"] = related_tests
-    if auto_land is not None:
-        saved["auto_land"] = auto_land
     return _policy(review_mode, prefix, scope=scope, **saved)
 
 
-def _auto_land_rule() -> str:
-    """What a saved Auto land authorises: one paragraph, written only in its template."""
-    path = ROOT / "templates" / "auto-land.md"
-    text = _block_template(path).strip()
-    if not text or "{{" in text or "\n\n" in text or "<!--" in text:
-        raise ConfigError("auto land template must be one paragraph without placeholders or markers")
-    return text
+def _retired_delegation_block(review_mode: str, prefix: str, scope: str, stop_threshold: int | None,
+                              related_tests: str | None, auto_land: str) -> str:
+    """The block 0.53.0 rendered for these choices and a saved Auto land, from the current templates and the frozen
+    copy; used only to compare an installed block with it, never written."""
+    if digest((RETIRED_AUTO_LAND_RULE + "\n").encode("utf-8")) != RETIRED_AUTO_LAND_TEMPLATE_SHA256:
+        raise ConfigError("frozen Auto land copy changed")
+    if auto_land == "on":
+        paragraph = ((RETIRED_PROJECT_AUTO_LAND_ON if scope == "project" else RETIRED_USER_AUTO_LAND_ON) + " "
+                     + RETIRED_AUTO_LAND_RULE)
+    else:
+        paragraph = RETIRED_PROJECT_AUTO_LAND_OFF
+    saved: dict[str, Any] = {}
+    if stop_threshold is not None:
+        saved["stop_threshold"] = stop_threshold
+    if related_tests is not None:
+        saved["related_tests"] = related_tests
+    return _policy(review_mode, prefix, scope=scope, _retired_paragraph=paragraph, **saved)
+
+
+def _is_retired_rendering(block: str, review_mode: str, prefix: str, scope: str, stop_threshold: int | None,
+                          related_tests: str | None, auto_land: str) -> bool:
+    """Whether a block is exactly 0.53.0's rendering of these choices with the saved Auto land, line endings aside.
+
+    A project that was off before the off line existed has the user-scope rendering, as _edit_review_block allows.
+    """
+    current = block.replace("\r\n", "\n")
+    return current in (
+        _retired_delegation_block(review_mode, prefix, scope, stop_threshold, related_tests, auto_land),
+        _retired_delegation_block(review_mode, prefix, "user", stop_threshold, related_tests, auto_land))
+
+
+def _retired_auto_land_warning(value: str) -> str:
+    return (f"this scope carries a retired Auto land setting ({value}), which grants nothing since 0.54.0; "
+            "setup update of the delegation component removes it and its guidance text")
+
+
+def _user_retired_auto_land_on(args: argparse.Namespace) -> Path | None:
+    """For project scope: the user state of the same Claude configuration root when it still saves a retired `on`.
+
+    Read only; a user state that cannot be read is reported by the user scope's own check, not here.
+    """
+    if args.scope != "project":
+        return None
+    path = _roots(args)[1] / "cc-feather" / "state.json"
+    try:
+        state = _load_state(path, "user", {})
+    except (ConfigError, OSError):
+        return None
+    record = _components(state).get("delegation")
+    return path if record is not None and record.get("auto_land") == "on" else None
+
+
+def _user_retired_auto_land_warning(path: Path) -> str:
+    return (f"the user scope of this Claude configuration ({path}) still carries a retired Auto land on; "
+            "run setup update of the delegation component in user scope too")
 
 
 def _related_tests_rule() -> str:
@@ -973,20 +1015,25 @@ def _edit_role_fields(data: bytes, old: dict[str, str], new: dict[str, str], pat
 def _edit_review_block(block: str, old: str, new: str, prefix: str, *, scope: str = "user",
                        old_threshold: int | None = None, new_threshold: int | None = None,
                        old_related: str | None = None, new_related: str | None = None,
-                       old_auto_land: str | None = None, new_auto_land: str | None = None) -> str:
+                       retired_auto_land: str | None = None) -> str:
     # Blocks rendered from a CRLF checkout keep CRLF; compare as LF and write back the file's endings.
     current = block.replace("\r\n", "\n")
+    if retired_auto_land is not None:
+        # A retired Auto land leaves with its text: only a block that is exactly 0.53.0's rendering, recognised by
+        # comparison with the frozen copy, is rendered again without it; any other block waits for setup update.
+        if not _is_retired_rendering(current, old, prefix, scope, old_threshold, old_related, retired_auto_land):
+            raise ConfigError("installed guidance carries a retired Auto land setting; run setup update first")
+        result = _delegation_block(new, prefix, scope, new_threshold, new_related)
     # A project that was off before the off line existed has the user-scope rendering.
-    if current in (_delegation_block(old, prefix, scope, old_threshold, old_related, old_auto_land),
-                   _delegation_block(old, prefix, "user", old_threshold, old_related, old_auto_land)):
-        result = _delegation_block(new, prefix, scope, new_threshold, new_related, new_auto_land)
+    elif current in (_delegation_block(old, prefix, scope, old_threshold, old_related),
+                     _delegation_block(old, prefix, "user", old_threshold, old_related)):
+        result = _delegation_block(new, prefix, scope, new_threshold, new_related)
     else:
         # Guidance from earlier templates keeps its rules and switches them with a mode line; it has no place
-        # for a Stop threshold sentence, the Related-test acceptance rule or the Auto land paragraph, so
-        # changing any of these saved settings needs setup update first.
+        # for a Stop threshold sentence or the Related-test acceptance rule, so changing either saved setting
+        # needs setup update first.
         line = f"Automatic plan review mode: {old}"
-        if (current.count(line) != 1 or old_threshold != new_threshold or old_related != new_related
-                or old_auto_land != new_auto_land):
+        if current.count(line) != 1 or old_threshold != new_threshold or old_related != new_related:
             raise ConfigError("installed guidance is from an older template; run setup update first")
         result = current.replace(line, f"Automatic plan review mode: {new}", 1)
     return result.replace("\n", "\r\n") if "\r\n" in block else result
@@ -1001,8 +1048,11 @@ def _older_template(block: str, record: dict[str, Any], scope: str) -> bool:
     """
     mode, prefix = record["review_mode"], record.get("role_prefix", "")
     try:
-        current = _delegation_block(mode, prefix, scope, record.get("stop_threshold"), record.get("related_tests"),
-                                    record.get("auto_land"))
+        if "auto_land" in record:
+            # A retired Auto land: the block is current only as 0.53.0's exact rendering with it.
+            return not _is_retired_rendering(block, mode, prefix, scope, record.get("stop_threshold"),
+                                             record.get("related_tests"), record["auto_land"])
+        current = _delegation_block(mode, prefix, scope, record.get("stop_threshold"), record.get("related_tests"))
     except ConfigError:
         return False
     return block.replace("\r\n", "\n") != current
@@ -1176,13 +1226,10 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
         raise ConfigError("--related-tests is supported only by review")
     requested_related = (_parse_related_tests(args.related_tests, args.scope)
                          if args.related_tests is not None else None)
-    if args.auto_land is not None and args.command != "review":
-        raise ConfigError("--auto-land is supported only by review")
-    requested_auto_land = _parse_auto_land(args.auto_land, args.scope) if args.auto_land is not None else None
     if (args.command == "review" and args.review_mode is None and args.stop_threshold is None
-            and args.related_tests is None and args.auto_land is None):
+            and args.related_tests is None):
         raise ConfigError("review requires --review-mode auto|off, --stop-threshold 2-10|default, "
-                          "--related-tests on|off|default, --auto-land on|off|default, or a combination of them")
+                          "--related-tests on|off|default, or a combination of them")
     if args.command not in {"install", "review"} and args.review_mode is not None:
         raise ConfigError("--review-mode is supported only by install or review")
     if args.review_mode is not None and "delegation" not in selected:
@@ -1339,8 +1386,9 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
     stop_threshold = requested_threshold if args.stop_threshold is not None else saved_threshold
     saved_related = delegation.get("related_tests") if delegation else None
     related_tests = requested_related if args.related_tests is not None else saved_related
-    saved_auto_land = delegation.get("auto_land") if delegation else None
-    auto_land = requested_auto_land if args.auto_land is not None else saved_auto_land
+    # A retired Auto land leaves only with its text: update renders the verified block again and review only an exact
+    # 0.53.0 rendering, both without it; model keeps the block and so keeps the key; remove drops both.
+    retired_auto_land = delegation.get("auto_land") if delegation else None
     for name in active_components:
         record = records.get(name)
         if args.command == "remove" and record is None:
@@ -1378,12 +1426,12 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
             block = _edit_review_block(parts[1], record["review_mode"], review_mode, prefix, scope=args.scope,
                                        old_threshold=saved_threshold, new_threshold=stop_threshold,
                                        old_related=saved_related, new_related=related_tests,
-                                       old_auto_land=saved_auto_land, new_auto_land=auto_land)
+                                       retired_auto_land=retired_auto_land)
         elif args.command == "model":
             block = parts[1]
         else:
             block = _file_line_endings(_delegation_block(review_mode, prefix, args.scope, stop_threshold,
-                                                         related_tests, auto_land), text)
+                                                         related_tests), text)
         text, added_before, added_after = _put_block(text, name, block, record)
         records[name] = {"choices": choices, "hashes": {role: digest(after[str(path)]) for role, path in agents.items()},
                          "block_hash": _block_digest(block), "review_mode": review_mode,
@@ -1395,9 +1443,9 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
         if related_tests is not None:
             # Present only while saved, like the Stop threshold.
             records[name]["related_tests"] = related_tests
-        if auto_land is not None:
-            # Present only while saved, like Related-test acceptance.
-            records[name]["auto_land"] = auto_land
+        if retired_auto_land is not None and args.command == "model":
+            # The block is kept as it is, its Auto land text included, so the key stays with it.
+            records[name]["auto_land"] = retired_auto_land
     created_imports = list(target["imports"])
     created_guidance = state is not None and state.get("created_guidance") is True
     guidance_warnings = []
@@ -1413,6 +1461,16 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
         if not records and not text.strip():
             # Without the flag, a file setup created and the user's own empty file look the same.
             guidance_warnings.append(f"{guidance} is now empty; setup did not record creating it, so it was kept")
+    if retired_auto_land is not None:
+        kept = records.get("delegation", {}).get("auto_land")
+        if kept is not None:
+            guidance_warnings.append(_retired_auto_land_warning(kept))
+        else:
+            guidance_warnings.append(f"this removes the retired Auto land setting ({retired_auto_land}) and its "
+                                     "guidance text from this scope")
+            user_on = _user_retired_auto_land_on(args) if retired_auto_land == "off" else None
+            if user_on is not None:
+                guidance_warnings.append(_user_retired_auto_land_warning(user_on))
     new_state = {"version": VERSION, "scope": args.scope, "components": records,
                  "guidance": target["rel"], "created_imports": created_imports}
     if created_guidance or (args.command == "install" and before[str(guidance)] is None
@@ -1435,7 +1493,7 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
                 "templates": {role: digest(_render(role, choices[role], prefix)) for role in choices}
                              if "delegation" in active_components and args.command in {"install", "update"} else {},
                 "policy": digest(_delegation_block(review_mode, prefix, args.scope, stop_threshold,
-                                                   related_tests, auto_land).encode("utf-8")) if "delegation" in active_components and args.command in {"install", "update"} else None,
+                                                   related_tests).encode("utf-8")) if "delegation" in active_components and args.command in {"install", "update"} else None,
                 "handoff_policy": digest(_handoff_policy().encode("utf-8")) if "handoff" in active_components and args.command in {"install", "update"} else None,
                 "leases_policy": digest(_leases_policy().encode("utf-8")) if "leases" in active_components and args.command in {"install", "update"} else None}
     plan_id = digest(canonical(identity))
@@ -1444,7 +1502,6 @@ def _plan(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, bytes | N
               "choices": choices if choices else (delegation["choices"] if delegation else {}),
               "review_mode": review_mode, **_threshold_report(stop_threshold if "delegation" in records else None),
               **_related_tests_report(related_tests if "delegation" in records else None),
-              **_auto_land_report(auto_land if "delegation" in records else None),
               "guidance": str(guidance), "requested_configuration_only": True,
               "changes": changes,
               "warnings": (_warnings(args) + list(_AGENT_WARNINGS) if "delegation" in selected else []) + guidance_warnings}
@@ -1694,6 +1751,11 @@ def _inspect(args: argparse.Namespace) -> dict[str, Any]:
             component_info["handoff"]["issues"].append(str(exc))
             component_info["handoff"]["status"] = "conflict"
             issues.append(str(exc))
+    if delegation is not None and "auto_land" in delegation:
+        guidance_warnings.append(_retired_auto_land_warning(delegation["auto_land"]))
+    user_on = _user_retired_auto_land_on(args)
+    if user_on is not None:
+        guidance_warnings.append(_user_retired_auto_land_warning(user_on))
     return {"status": "ok" if not issues else "conflict", "scope": args.scope,
             "installed": bool(records), "components": component_info, "migration_required": migration_required,
             "role_migration_required": role_migration_required,
@@ -1708,7 +1770,6 @@ def _inspect(args: argparse.Namespace) -> dict[str, Any]:
             "review_mode": delegation["review_mode"] if delegation else "off",
             **_threshold_report(delegation.get("stop_threshold") if delegation else None),
             **_related_tests_report(delegation.get("related_tests") if delegation else None),
-            **_auto_land_report(delegation.get("auto_land") if delegation else None),
             "paths": {"config_root": str(base / "cc-feather"), "state": str(state_path),
                       "guidance": str(guidance), "agents": {role: str(path) for role, path in reported_agents.items()}},
             "choices": delegation["choices"] if delegation else {r: {"model": defaults[r]["model"], "effort": defaults[r]["effort"]} for r in ROLES},
@@ -1806,8 +1867,6 @@ def main(argv: list[str] | None = None) -> int:
                         help="review: save the Stop threshold for the scope, or remove it with default")
     parser.add_argument("--related-tests", metavar="on|off|default",
                         help="review: save Related-test acceptance for the scope, or remove it with default")
-    parser.add_argument("--auto-land", metavar="on|off|default",
-                        help="review: save Auto land for the scope, or remove it with default")
     parser.add_argument("--component", choices=("handoff", "delegation", "leases", "both"),
                         help="Component for mutations; default delegation. both is handoff and delegation, never leases")
     parser.add_argument("--guidance", choices=("claude", "agents"),
@@ -1830,8 +1889,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise ConfigError("--stop-threshold is supported only by review")
             if args.related_tests is not None:
                 raise ConfigError("--related-tests is supported only by review")
-            if args.auto_land is not None:
-                raise ConfigError("--auto-land is supported only by review")
             if args.apply or args.expected_plan or args.review_mode or args.guidance or args.component != "delegation":
                 raise ConfigError("session is read-only and delegation-only")
             result = _session(args)
@@ -1840,8 +1897,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise ConfigError("--stop-threshold is supported only by review")
             if args.related_tests is not None:
                 raise ConfigError("--related-tests is supported only by review")
-            if args.auto_land is not None:
-                raise ConfigError("--auto-land is supported only by review")
             if args.apply or args.expected_plan or args.set or args.review_mode or args.guidance:
                 raise ConfigError("check and show are read-only and accept no mutation options")
             result = _inspect(args)

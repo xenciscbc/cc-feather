@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import importlib.util
 import io
 import json
 import os
@@ -13,6 +14,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import types
 import unittest
@@ -6028,6 +6030,514 @@ class LeasesComponentTests(unittest.TestCase):
         self.assertIn(self.BEGIN, (self.home / "CLAUDE.md").read_text(encoding="utf-8"))
         self.assertFalse(self.guidance.exists())
         self.assertTrue(self.call("check", scope="user")[1]["components"]["leases"]["installed"])
+
+
+# The commit whose configuration tool and templates are 0.53.0's, the last release that saved and rendered Auto land.
+RELEASE_0_53_0 = "7eba237"
+
+
+def load_release_0_53_0_tool(directory: Path) -> types.ModuleType:
+    """0.53.0's scripts/feather_config.py, with the templates it reads, exported from Git into directory and loaded
+    under its own name, so its saved states and renderings are 0.53.0's exact bytes. Skips without that history."""
+    try:
+        result = subprocess.run(["git", "-C", str(config.ROOT), "archive", "--format=tar", RELEASE_0_53_0,
+                                 "scripts/feather_config.py", "templates"], capture_output=True, check=False, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise unittest.SkipTest(f"git archive {RELEASE_0_53_0} failed: {exc}")
+    if result.returncode != 0:
+        raise unittest.SkipTest(f"{RELEASE_0_53_0} is not available: {result.stderr.decode('utf-8', 'replace').strip()}")
+    with tarfile.open(fileobj=io.BytesIO(result.stdout)) as archive:
+        members = [member for member in archive.getmembers()
+                   if member.name == "scripts/feather_config.py" or member.name.startswith("templates/")]
+        archive.extractall(directory, members=members, filter="data")
+    spec = importlib.util.spec_from_file_location("feather_config_0_53_0", directory / "scripts" / "feather_config.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class RetiredAutoLandTests(unittest.TestCase):
+    """Remove-auto-land ticket 02 (docs/specs/remove-auto-land.md, Acceptance 02.1 to 02.6, security invariants S1 and
+    S5): the Auto land command, procedure and template are gone; the configuration tool has no --auto-land, renders no
+    Auto land text and reports neither auto_land nor auto_land_set; it still reads a state 0.53.0 saved with Auto land,
+    the exact bytes 0.53.0 writes, warns that the setting is retired and that setup update removes it, and removes the
+    key and the text only together, from a block it verified as its own rendering; writes that keep the block keep both;
+    an edited block is a conflict; Auto land text outside the block is neither touched nor warned about; a project
+    migration that removes `off` names a user scope that still saves `on`; a second migration changes nothing, and a
+    state without Auto land is unaffected. The fixtures are 0.53.0's own tool and templates, exported from Git into a
+    temporary directory, writing into a temporary configuration root.
+
+    Moved and adapted from test_feather_auto_land, which this ticket deleted: the manifest and template pins, the
+    rendering without a setting, the refused option, the malformed saved value, the writes that keep the setting, the
+    rollback, the session export and the hand-written sentence, each marked where it is."""
+
+    setUp = FeatherConfigTests.setUp
+    call = FeatherConfigTests.call
+    apply = FeatherConfigTests.apply
+
+    @classmethod
+    def setUpClass(cls):
+        release_dir = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(release_dir.cleanup)
+        cls.release = load_release_0_53_0_tool(Path(os.path.realpath(release_dir.name)))
+
+    # The frozen copy's openings: 0.53.0's paragraph for a saved `on` and sentence for a project `off`.
+    ON_OPENING = {"project": "Auto land is on in this project; this overrides broader Feather guidance.",
+                  "user": "Auto land is on."}
+    OFF_SENTENCE = "Auto land is off in this project; this overrides broader Feather guidance."
+
+    def files(self):
+        return {str(path): path.read_bytes() for path in sorted(self.root.rglob("*"))
+                if path.is_file() and "backups" not in path.parts}
+
+    def old(self, command, scope="project", *extra):
+        """Apply a command with 0.53.0's tool against the same configuration root."""
+        def run(*args):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = self.release.main([command, "--project", str(self.project), "--scope", scope,
+                                          "--claude-home", str(self.home), *extra, *args])
+            return code, json.loads(output.getvalue())
+        code, preview = run()
+        self.assertEqual((code, preview["status"]), (0, "preview"), preview)
+        code, result = run("--apply", "--expected-plan", preview["plan_id"])
+        self.assertEqual((code, result["status"]), (0, "applied"), result)
+        return result
+
+    def guidance(self, scope):
+        return self.project / "CLAUDE.md" if scope == "project" else self.home / "CLAUDE.md"
+
+    def state_path(self, scope):
+        base = self.project / ".claude" if scope == "project" else self.home
+        return base / "cc-feather" / "state.json"
+
+    def record(self, scope):
+        return json.loads(self.state_path(scope).read_bytes())["components"]["delegation"]
+
+    def block(self, scope):
+        return config._block_parts(self.guidance(scope).read_text(encoding="utf-8"))[1].replace("\r\n", "\n")
+
+    def paragraph(self, scope, value):
+        return (self.ON_OPENING[scope] + " " + config.RETIRED_AUTO_LAND_RULE) if value == "on" else self.OFF_SENTENCE
+
+    def saved_0_53_0(self, scope, value, mode="auto", *extra):
+        """A scope installed and given Auto land by 0.53.0's tool."""
+        self.old("install", scope, "--review-mode", mode)
+        self.old("review", scope, "--auto-land", value, *extra)
+        self.assertEqual(self.record(scope)["auto_land"], value)
+        self.assertIn(self.paragraph(scope, value), self.block(scope))
+
+    @staticmethod
+    def retired_warnings(result):
+        return [warning for warning in result["warnings"] if "Auto land" in warning]
+
+    @staticmethod
+    def removal_warning(value):
+        return f"this removes the retired Auto land setting ({value}) and its guidance text from this scope"
+
+    def assert_together(self, scope, present, step=""):
+        """S5: the key and the text are both present or both gone, never one without the other."""
+        has_key = self.state_path(scope).exists() and "auto_land" in self.record(scope)
+        text = self.guidance(scope).read_text(encoding="utf-8") if self.guidance(scope).exists() else ""
+        parts = config._block_parts(text)
+        block = parts[1].replace("\r\n", "\n") if parts else ""
+        has_text = any(self.paragraph(scope, value) in block for value in ("on", "off"))
+        self.assertEqual((has_key, has_text), (present, present), step)
+
+    # Item 02.1.
+
+    def test_the_command_procedure_and_template_are_deleted_and_unlisted(self):
+        for path in ("skills/auto-land", "skills/setup/references/auto-land.md", "templates/auto-land.md"):
+            with self.subTest(path=path):
+                self.assertFalse((config.ROOT / path).exists())
+        # Moved and adapted from test_feather_auto_land's test_command_is_user_invoked_and_listed_in_the_manifest: the
+        # manifest no longer lists the command, and the skill order around its former place still holds.
+        skills = json.loads((config.ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["skills"]
+        self.assertNotIn("./skills/auto-land", skills)
+        self.assertEqual(skills.index("./skills/stop-threshold"), skills.index("./skills/auto-off") + 1)
+        self.assertEqual(skills.index("./skills/related-tests"), skills.index("./skills/stop-threshold") + 1)
+        self.assertEqual(skills.index("./skills/test-speedup"), skills.index("./skills/related-tests") + 1)
+        self.assertEqual(skills.index("./skills/overdesign-check"), skills.index("./skills/test-speedup") + 1)
+        # Moved and adapted from test_feather_auto_land's test_no_template_names_the_command_or_its_procedure.
+        for path in sorted((config.ROOT / "templates").rglob("*.md")):
+            with self.subTest(template=path.relative_to(config.ROOT).as_posix()):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("cc-feather:auto-land", text)
+                self.assertNotIn("references/auto-land.md", text)
+                self.assertNotIn("Auto land", text)
+
+    def test_the_frozen_copy_is_the_0_53_0_template(self):
+        # Item 02.4: the frozen copy is templates/auto-land.md as 0.53.0 shipped it, unchanged since ac10499 (0.37.0),
+        # and its openings are 0.53.0's.
+        shown = subprocess.run(["git", "-C", str(config.ROOT), "show", f"{RELEASE_0_53_0}:templates/auto-land.md"],
+                               capture_output=True, check=False, timeout=60)
+        if shown.returncode != 0:
+            self.skipTest(f"{RELEASE_0_53_0} is not available")
+        self.assertEqual(shown.stdout, (config.RETIRED_AUTO_LAND_RULE + "\n").encode("utf-8"))
+        self.assertEqual(config.digest(shown.stdout), config.RETIRED_AUTO_LAND_TEMPLATE_SHA256)
+        self.assertEqual((config.RETIRED_USER_AUTO_LAND_ON, config.RETIRED_PROJECT_AUTO_LAND_ON,
+                          config.RETIRED_PROJECT_AUTO_LAND_OFF),
+                         (self.release.USER_AUTO_LAND_ON, self.release.PROJECT_AUTO_LAND_ON,
+                          self.release.PROJECT_AUTO_LAND_OFF))
+        self.assertEqual(config.RETIRED_AUTO_LAND_VALUES, self.release.AUTO_LAND_VALUES)
+        # A changed copy recognises nothing: the comparison refuses before it renders.
+        with mock.patch.object(config, "RETIRED_AUTO_LAND_RULE", config.RETIRED_AUTO_LAND_RULE + " Edited."):
+            with self.assertRaisesRegex(config.ConfigError, "frozen Auto land copy changed"):
+                config._retired_delegation_block("auto", "", "project", None, None, "on")
+
+    def test_the_retired_rendering_is_only_compared_and_never_searched(self):
+        # Item 02.4 and S5, statically: the retired rendering is built only to compare a whole block with it, the
+        # frozen copy is used nowhere else, and no code removes Auto land text by searching for it.
+        source = (config.ROOT / "scripts" / "feather_config.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count("_retired_delegation_block("), 3)  # its definition and two comparisons
+        self.assertEqual(source.count("_is_retired_rendering("), 3)  # its definition, review and the older template
+        self.assertEqual(source.count("_retired_paragraph="), 1)
+        self.assertEqual(source.count("RETIRED_AUTO_LAND_RULE"), 3)  # its definition, the digest check, the paragraph
+        for name in ("RETIRED_AUTO_LAND_RULE", "RETIRED_PROJECT_AUTO_LAND_OFF", "RETIRED_USER_AUTO_LAND_ON",
+                     "RETIRED_PROJECT_AUTO_LAND_ON"):
+            with self.subTest(name=name):
+                self.assertNotRegex(source, rf"\.(?:replace|find|index|split|count|sub|partition)\([^)\n]*{name}")
+                self.assertNotRegex(source, rf"{name}[^\n]*\bin (?:text|block|current|parts)\b")
+
+    # Item 02.2 and S5: nothing sets, renders or reports Auto land.
+
+    def test_the_tool_has_no_auto_land_option(self):
+        # Moved and adapted from test_feather_auto_land's test_invalid_values_commands_and_scopes_are_refused_before_
+        # writing: every command refuses the option as unknown, before anything is written.
+        self.apply("install", "project", "--review-mode", "auto")
+        before = self.files()
+        for command, extra in (("review", ("--auto-land", "on")), ("review", ("--auto-land", "default")),
+                               ("install", ("--component", "handoff", "--auto-land", "on")),
+                               ("update", ("--auto-land", "off")),
+                               ("model", ("--set", "scout.model=sonnet", "--auto-land", "on")),
+                               ("check", ("--auto-land", "on")), ("show", ("--auto-land", "on")),
+                               ("session", ("--auto-land", "on"))):
+            with self.subTest(command=command, extra=extra):
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()), \
+                        self.assertRaises(SystemExit) as raised:
+                    config.main([command, "--project", str(self.project), "--scope", "project",
+                                 "--claude-home", str(self.home), *extra])
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("unrecognized arguments: --auto-land", errors.getvalue())
+                self.assertEqual(self.files(), before)
+        code, error = self.call("review", "project")
+        self.assertEqual(code, 2, error)
+        self.assertNotIn("auto-land", error["error"])
+
+    def test_no_write_renders_or_reports_auto_land(self):
+        # Moved and adapted from test_feather_auto_land's test_guidance_without_a_saved_setting_is_byte_identical_to_
+        # 0_36_0: without Auto land the block is still the earlier releases' rendering, after every setting change too.
+        for scope, mode in (("project", "auto"), ("project", "off"), ("user", "auto"), ("user", "off")):
+            with self.subTest(scope=scope, mode=mode):
+                results = [self.apply("install", scope, "--review-mode", mode),
+                           self.apply("review", scope, "--stop-threshold", "4", "--related-tests", "on"),
+                           self.apply("model", scope, "--set", "scout.model=sonnet"),
+                           self.apply("update", scope),
+                           self.apply("review", scope, "--stop-threshold", "default", "--related-tests", "default")]
+                self.assertEqual(self.block(scope), SavedStopThresholdTests.release_0_19_0_block(mode, scope))
+                self.assertEqual(self.block(scope), self.release._policy(mode, scope=scope))
+                self.assertNotIn("auto_land", self.record(scope))
+                self.assertNotIn("Auto land", self.guidance(scope).read_text(encoding="utf-8"))
+                results += [self.call(command, scope)[1] for command in ("show", "check")]
+                for result in results:
+                    self.assertNotIn("auto_land", result)
+                    self.assertNotIn("auto_land_set", result)
+                    self.assertEqual(self.retired_warnings(result), [])
+                self.apply("remove", scope)
+
+    # Item 02.3 and S5: a 0.53.0 state still loads, and its setting is reported as retired.
+
+    def test_a_0_53_0_state_with_auto_land_loads_and_is_reported_retired(self):
+        for scope, value, mode in (("project", "on", "auto"), ("project", "off", "auto"), ("user", "on", "off")):
+            with self.subTest(scope=scope, value=value, mode=mode):
+                self.saved_0_53_0(scope, value, mode)
+                self.assertEqual(json.loads(self.state_path(scope).read_bytes())["version"], config.VERSION)
+                before = self.files()
+                self.assertTrue(config._is_retired_rendering(self.block(scope), mode, "", scope, None, None, value))
+                for command in ("check", "show"):
+                    code, shown = self.call(command, scope)
+                    self.assertEqual((code, shown["status"]), (0, "ok"), shown)
+                    self.assertNotIn("auto_land", shown)
+                    self.assertNotIn("auto_land_set", shown)
+                    self.assertEqual(shown["review_mode"], mode)
+                    self.assertIn(f"this scope carries a retired Auto land setting ({value}), which grants nothing "
+                                  "since 0.54.0; setup update of the delegation component removes it and its guidance "
+                                  "text", shown["warnings"])
+                    self.assertEqual([w for w in shown["warnings"] if "older template" in w], [])
+                # Moved and adapted from test_feather_auto_land's test_session_export_is_unchanged_by_a_saved_setting.
+                code, exported = self.call("session", scope)
+                self.assertEqual(code, 0, exported)
+                self.assertEqual(self.files(), before)
+                self.apply("update", scope)
+                self.assertEqual(self.call("session", scope), (0, exported))
+                self.apply("remove", scope)
+
+    def test_a_value_0_53_0_did_not_accept_stays_an_invalid_state(self):
+        # Moved and adapted from test_feather_auto_land's test_a_malformed_saved_setting_is_refused_on_load.
+        for scope, bads in (("project", (True, False, "yes", "default", None, ["on"], "On")),
+                            ("user", ("off", True, "unknown"))):
+            self.saved_0_53_0(scope, "on")
+            path = self.state_path(scope)
+            valid = path.read_bytes()
+            for bad in bads:
+                with self.subTest(scope=scope, bad=bad):
+                    state = json.loads(valid)
+                    state["components"]["delegation"]["auto_land"] = bad
+                    path.write_bytes(config.canonical(state) + b"\n")
+                    before = self.files()
+                    for command, extra in (("check", ()), ("show", ()), ("session", ()), ("update", ()),
+                                           ("review", ("--stop-threshold", "4")),
+                                           ("model", ("--set", "scout.model=sonnet"))):
+                        code, error = self.call(command, scope, *extra)
+                        self.assertEqual((code, error["status"]), (2, "error"), (command, error))
+                        self.assertIn("invalid saved auto land", error["error"])
+                    self.assertEqual(self.files(), before)
+            path.write_bytes(valid)
+            self.assertEqual(self.call("check", scope)[1]["status"], "ok")
+
+    # Item 02.4 and S5: the key and the text leave only together.
+
+    def test_update_removes_the_key_and_the_text_together_and_nothing_else(self):
+        for scope, value, mode, crlf in (("project", "on", "auto", False), ("project", "off", "off", True),
+                                         ("user", "on", "auto", True)):
+            with self.subTest(scope=scope, value=value, crlf=crlf):
+                newline = "\r\n" if crlf else "\n"
+                guidance = self.guidance(scope)
+                guidance.write_bytes(f"# My notes{newline}{newline}Keep this.{newline}".encode("utf-8"))
+                self.saved_0_53_0(scope, value, mode, "--stop-threshold", "5")
+                prefix, _, suffix = config._block_parts(guidance.read_bytes().decode("utf-8"))
+                code, preview = self.call("update", scope)
+                self.assertEqual(code, 0, preview)
+                self.assertEqual(sorted(change["path"] for change in preview["changes"]),
+                                 sorted((str(guidance), str(self.state_path(scope)))))
+                self.assertIn(self.removal_warning(value), preview["warnings"])
+                self.apply("update", scope)
+                self.assert_together(scope, False)
+                parts = config._block_parts(guidance.read_bytes().decode("utf-8"))
+                self.assertEqual((parts[0], parts[2]), (prefix, suffix))
+                self.assertEqual("\r\n" in parts[1], crlf)
+                # The block is rendered again: what 0.53.0 renders for the same choices without Auto land.
+                self.assertEqual(self.block(scope), self.release._policy(mode, scope=scope, stop_threshold=5))
+                self.assertEqual(self.record(scope)["stop_threshold"], 5)
+                shown = self.call("check", scope)[1]
+                self.assertEqual((shown["status"], self.retired_warnings(shown)), ("ok", []))
+                self.apply("remove", scope)
+                guidance.unlink()
+
+    def test_review_of_another_setting_removes_both_or_refuses(self):
+        # The exact 0.53.0 rendering is rendered again with the new setting and without Auto land.
+        self.saved_0_53_0("project", "off", "auto", "--related-tests", "on")
+        result = self.apply("review", "project", "--stop-threshold", "4")
+        self.assertIn(self.removal_warning("off"), result["warnings"])
+        self.assert_together("project", False)
+        self.assertEqual(self.block("project"),
+                         self.release._policy("auto", scope="project", stop_threshold=4, related_tests="on"))
+        self.apply("remove", "project")
+        # A block the tool owns by its recorded hash but that is not exactly 0.53.0's rendering, such as one an older
+        # template rendered, is refused until setup update renders it again.
+        for value in ("on", "off"):
+            with self.subTest(value=value):
+                self.saved_0_53_0("project", value)
+                older = self.block("project").replace("Keep small or tightly coupled work with main",
+                                                      "Keep small work with main")
+                FeatherConfigTests.replace_delegation_block(self, self.guidance("project"), older)
+                before = self.files()
+                for extra in (("--review-mode", "off"), ("--stop-threshold", "4"), ("--related-tests", "on")):
+                    code, error = self.call("review", "project", *extra)
+                    self.assertEqual(code, 2, error)
+                    self.assertIn("installed guidance carries a retired Auto land setting; run setup update first",
+                                  error["error"])
+                    self.assertEqual(self.files(), before)
+                self.assert_together("project", True)
+                self.apply("update", "project")
+                self.assert_together("project", False)
+                self.apply("review", "project", "--stop-threshold", "4")
+                self.apply("remove", "project")
+
+    def test_writes_that_keep_the_block_keep_the_key_and_the_text(self):
+        # Moved and adapted from test_feather_auto_land's test_other_changes_keep_the_setting_and_removing_delegation_
+        # drops_it: model --set and every install, update or remove of another component keep both, and removing
+        # delegation drops both.
+        for scope, value in (("project", "on"), ("project", "off"), ("user", "on")):
+            with self.subTest(scope=scope, value=value):
+                self.saved_0_53_0(scope, value)
+                steps = (("model", ("--set", "scout.model=sonnet")),
+                         ("install", ("--component", "handoff")),
+                         ("update", ("--component", "handoff")),
+                         ("install", ("--component", "leases")),
+                         ("update", ("--component", "leases")),
+                         ("remove", ("--component", "leases")),
+                         ("remove", ("--component", "handoff")),
+                         ("model", ("--set", "scout.model=opus")))
+                for command, extra in steps:
+                    result = self.apply(command, scope, *extra)
+                    self.assert_together(scope, True, (command, extra))
+                    self.assertEqual(self.record(scope)["auto_land"], value, (command, extra))
+                    self.assertIn(config._retired_auto_land_warning(value), result["warnings"])
+                    shown = self.call("check", scope)[1]
+                    self.assertEqual(shown["status"], "ok", (command, extra))
+                    self.assertEqual([w for w in shown["warnings"] if "older template" in w], [], (command, extra))
+                result = self.apply("remove", scope, "--component", "delegation")
+                self.assert_together(scope, False)
+                self.assertFalse(self.state_path(scope).exists())
+                self.assertIn(self.removal_warning(value), result["warnings"])
+                self.apply("install", scope, "--component", "delegation")
+                self.assert_together(scope, False)
+                self.apply("remove", scope, "--component", "delegation")
+
+    def test_an_edited_block_is_a_conflict_and_is_not_overwritten(self):
+        for scope, value in (("project", "off"), ("user", "on")):
+            with self.subTest(scope=scope, value=value):
+                self.saved_0_53_0(scope, value)
+                guidance = self.guidance(scope)
+                paragraph = self.paragraph(scope, value).encode("utf-8")
+                edited = guidance.read_bytes().replace(paragraph, paragraph + b" My note.")
+                guidance.write_bytes(edited)
+                before = self.files()
+                shown = self.call("check", scope)[1]
+                self.assertEqual(shown["components"]["delegation"]["status"], "conflict")
+                self.assertTrue(any("managed delegation guidance block changed or missing" in issue
+                                    for issue in shown["issues"]))
+                for command, extra in (("update", ()), ("review", ("--stop-threshold", "4")),
+                                       ("model", ("--set", "scout.model=sonnet")), ("remove", ())):
+                    code, error = self.call(command, scope, *extra)
+                    self.assertEqual(code, 2, (command, error))
+                    self.assertIn("managed delegation guidance block changed or missing", error["error"])
+                self.assertEqual(self.files(), before)
+                # A write of another component leaves the edited block and the key as they are.
+                self.apply("install", scope, "--component", "handoff")
+                self.assertTrue(guidance.read_bytes().startswith(edited))
+                self.assertEqual(self.record(scope)["auto_land"], value)
+
+    def test_auto_land_text_outside_the_block_is_neither_touched_nor_warned_about(self):
+        # Moved and adapted from test_feather_auto_land's test_a_hand_written_auto_land_sentence_is_not_a_saved_setting.
+        for scope in ("project", "user"):
+            own = ("\n" + self.paragraph(scope, "on") + "\n").encode("utf-8")
+            with self.subTest(scope=scope, saved=False):
+                self.apply("install", scope, "--review-mode", "auto")
+                guidance = self.guidance(scope)
+                guidance.write_bytes(guidance.read_bytes() + own)
+                for command in ("check", "show"):
+                    shown = self.call(command, scope)[1]
+                    self.assertEqual((shown["status"], self.retired_warnings(shown)), ("ok", []))
+                    self.assertNotIn("auto_land", shown)
+                code, preview = self.call("update", scope)
+                self.assertEqual((code, preview["changes"], self.retired_warnings(preview)), (0, [], []))
+                self.apply("review", scope, "--stop-threshold", "4")
+                self.assertTrue(guidance.read_bytes().endswith(own))
+                self.assertNotIn("auto_land", self.record(scope))
+                self.apply("remove", scope)
+                self.assertTrue(guidance.read_bytes().endswith(own))
+                guidance.unlink()
+            with self.subTest(scope=scope, saved=True):
+                self.saved_0_53_0(scope, "on")
+                guidance = self.guidance(scope)
+                guidance.write_bytes(guidance.read_bytes() + own)
+                self.assertEqual(guidance.read_bytes().count(self.paragraph(scope, "on").encode("utf-8")), 2)
+                self.apply("update", scope)
+                self.assert_together(scope, False)
+                self.assertTrue(guidance.read_bytes().endswith(own))
+                self.assertEqual(guidance.read_bytes().count(self.paragraph(scope, "on").encode("utf-8")), 1)
+                shown = self.call("check", scope)[1]
+                self.assertEqual((shown["status"], self.retired_warnings(shown)), ("ok", []))
+                self.apply("remove", scope)
+                guidance.unlink()
+
+    def test_a_failed_migration_rolls_back_state_and_guidance(self):
+        # Moved and adapted from test_feather_auto_land's test_a_failed_write_rolls_back_state_and_guidance.
+        self.saved_0_53_0("project", "on")
+        guidance, state_path = self.guidance("project"), self.state_path("project")
+        for command, extra in (("update", ()), ("review", ("--stop-threshold", "4"))):
+            with self.subTest(command=command):
+                original = (guidance.read_bytes(), state_path.read_bytes())
+                _, preview = self.call(command, "project", *extra)
+                real_replace = config._replace
+
+                def fail_state(path, data):
+                    if path == state_path:
+                        raise OSError("injected state failure")
+                    return real_replace(path, data)
+
+                with mock.patch.object(config, "_replace", side_effect=fail_state):
+                    code, result = self.call(command, "project", *extra, "--apply", "--expected-plan",
+                                             preview["plan_id"])
+                self.assertEqual(code, 2, result)
+                self.assertIn("injected state failure", result["error"])
+                self.assertEqual((guidance.read_bytes(), state_path.read_bytes()), original)
+                self.assert_together("project", True)
+
+    # Item 02.5 and S5: a project migration that removes `off` names a user scope that still saves `on`.
+
+    def test_a_project_migration_names_a_retired_user_on(self):
+        self.saved_0_53_0("user", "on")
+        self.saved_0_53_0("project", "off")
+        user_warning = config._user_retired_auto_land_warning(self.state_path("user"))
+        self.assertIn("still carries a retired Auto land on; run setup update of the delegation component in user "
+                      "scope too", user_warning)
+        shown = self.call("check", "project")[1]
+        self.assertIn(user_warning, shown["warnings"])
+        self.assertIn(config._retired_auto_land_warning("off"), shown["warnings"])
+        for command, extra in (("update", ()), ("review", ("--stop-threshold", "4"))):
+            with self.subTest(command=command):
+                code, preview = self.call(command, "project", *extra)
+                self.assertEqual(code, 0, preview)
+                self.assertIn(self.removal_warning("off"), preview["warnings"])
+                self.assertIn(user_warning, preview["warnings"])
+        self.apply("update", "project")
+        self.assert_together("project", False)
+        # After the project migration, the project's check still names the user scope, which keeps its own.
+        self.assertIn(user_warning, self.call("check", "project")[1]["warnings"])
+        self.assert_together("user", True)
+        self.assertIn(config._retired_auto_land_warning("on"), self.call("check", "user")[1]["warnings"])
+        self.apply("update", "user")
+        self.assert_together("user", False)
+        for scope in ("project", "user"):
+            self.assertEqual(self.retired_warnings(self.call("check", scope)[1]), [])
+
+    def test_a_project_without_auto_land_names_a_retired_user_on_only_while_it_lasts(self):
+        self.saved_0_53_0("user", "on")
+        self.apply("install", "project", "--review-mode", "auto")
+        user_warning = config._user_retired_auto_land_warning(self.state_path("user"))
+        self.assertIn(user_warning, self.call("check", "project")[1]["warnings"])
+        # A project update that removes no Auto land of its own changes nothing and reports nothing about it.
+        code, preview = self.call("update", "project")
+        self.assertEqual((code, preview["changes"], self.retired_warnings(preview)), (0, [], []))
+        self.apply("update", "user")
+        self.assertEqual(self.retired_warnings(self.call("check", "project")[1]), [])
+
+    # Item 02.6 and S5.
+
+    def test_a_repeated_migration_changes_nothing(self):
+        for scope, value in (("project", "on"), ("project", "off"), ("user", "on")):
+            with self.subTest(scope=scope, value=value):
+                self.saved_0_53_0(scope, value)
+                self.apply("update", scope)
+                after = self.files()
+                for command, extra in (("update", ()), ("update", ("--component", "both")),
+                                       ("review", ("--stop-threshold", "default"))):
+                    code, preview = self.call(command, scope, *extra)
+                    self.assertEqual((code, preview["changes"], self.retired_warnings(preview)), (0, [], []),
+                                     (command, extra))
+                self.assertEqual(self.files(), after)
+                self.apply("remove", scope)
+
+    def test_a_state_without_auto_land_is_not_affected(self):
+        # A state 0.53.0 saved without Auto land, and one this tool saved, keep their bytes through update and check.
+        for scope, writer in (("project", "0.53.0"), ("user", "0.53.0"), ("project", "this")):
+            with self.subTest(scope=scope, writer=writer):
+                write = self.old if writer == "0.53.0" else self.apply
+                write("install", scope, "--review-mode", "auto")
+                write("review", scope, "--stop-threshold", "4", "--related-tests", "on")
+                before = self.files()
+                for command, extra in (("update", ()), ("review", ("--related-tests", "on"))):
+                    code, preview = self.call(command, scope, *extra)
+                    self.assertEqual((code, preview["changes"], self.retired_warnings(preview)), (0, [], []),
+                                     (command, extra))
+                shown = self.call("check", scope)[1]
+                self.assertEqual((shown["status"], self.retired_warnings(shown)), ("ok", []))
+                self.assertEqual(self.files(), before)
+                self.apply("remove", scope)
 
 
 if __name__ == "__main__":
