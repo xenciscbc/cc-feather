@@ -1367,8 +1367,18 @@ class TestSuitesCommandTests(unittest.TestCase):
 
     def test_setup_document_points_to_the_command(self):
         setup = (config.ROOT / "docs" / "setup.md").read_text(encoding="utf-8")
-        # The section's example entry has its own '## ' heading inside a code block, so it ends at the next section.
-        catalogue = setup.split("\n## Test suite catalogue\n", 1)[1].split("\n## Auto land\n", 1)[0]
+        # The section's example entry has its own '## ' heading inside a code block, so it ends at the next '## '
+        # heading outside a fence. Remove-auto-land ticket 01 (01.11): no longer delimited by the Auto land heading.
+        lines, fenced = [], False
+        for line in setup.split("\n## Test suite catalogue\n", 1)[1].split("\n"):
+            if line.startswith("```"):
+                fenced = not fenced
+            elif not fenced and line.startswith("## "):
+                break
+            lines.append(line)
+        catalogue = "\n".join(lines)
+        self.assertIn("`/cc-feather:test-suites` drafts the catalogue", catalogue)
+        self.assertNotIn("\n## Auto land\n", catalogue)
         self.assertIn("`/cc-feather:test-suites` drafts the catalogue from the project's test configuration and checks "
                       "it against the tests, writing only the suites, gates and ignore change you confirm; it is a "
                       "command you run, not a setup step, and the catalogue needs no setup.", catalogue)

@@ -127,7 +127,8 @@ class PerClaimTimingTests(unittest.TestCase):
             "In auto, each claim of plan-driven work gets its code review and then its outcome verification once that "
             "claim is implemented and committed, not once the whole plan is implemented.",
             "This is the only review timing in auto: no setting or plan statement selects another.",
-            "A plan with a single claim is unchanged.",
+            # Remove-auto-land ticket 01 (01.10, B6.3): "A plan with a single claim is unchanged." is removed, pinned
+            # absent in test_per_claim_timing_is_the_only_timing_in_auto.
             "Implementation and reviews in one working tree stay serial as Serial within a working tree states, so a "
             "claim with no dependency still waits for a review call running in the same working tree.",
             "Which claim starts next follows Dependent claims.",
@@ -278,6 +279,8 @@ class PerClaimTimingTests(unittest.TestCase):
 
     def test_per_claim_timing_is_the_only_timing_in_auto(self):
         self.assert_pinned(self.TIMING)
+        # Remove-auto-land ticket 01 (01.10, B6.3): the comparison with the rule before 0.26.0 is gone.
+        self.assertNotIn("A plan with a single claim is unchanged.", self.source("review-state.md#Per-claim timing"))
 
     def test_a_dependent_claim_waits_for_its_upstream_passes(self):
         self.assert_pinned(self.DEPENDENT)
@@ -2229,11 +2232,11 @@ class DecisionAtTheEndTests(unittest.TestCase):
     # Acceptance item 13: in auto, a ticket is set to a done value only after the decision.
     TICKETS = {
         "review-state.md#Ticket status": (
-            # Replaced by Auto land (final-check-reuse-and-auto-land 03): an automatic landing also sets tickets done.
+            # Replaced by Auto land (final-check-reuse-and-auto-land 03), then by remove-auto-land ticket 01 (01.6, S1):
+            # only the user's decision at the end of the plan sets tickets done.
             "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's decision "
-            "at the end of the plan, as Accept and land at the end of the plan describes, or after main landed the plan "
-            "under Auto land, as Auto land describes, even when the claim has passed; until then main records the "
-            "claim's pass state in the plan's dispatch record.",
+            "at the end of the plan, as Accept and land at the end of the plan describes, even when the claim has "
+            "passed; until then main records the claim's pass state in the plan's dispatch record.",
         ),
     }
 
@@ -2309,17 +2312,16 @@ class DecisionAtTheEndTests(unittest.TestCase):
             "The list states the final check, each Claim's passes, missing passes and unresolved Blocking findings, each "
             "Adversarial review result, each Security-critical fix Claim with its problem and fix, the Follow-up record "
             "and what the flow does not check.",
-            # Replaced by Auto land (final-check-reuse-and-auto-land 03): Auto land gives that authority in advance.
+            # Replaced by Auto land (final-check-reuse-and-auto-land 03), then by remove-auto-land ticket 01 (01.9, S1):
+            # nothing gives that authority in advance.
             "Landing as it stands is recorded as Accept and land only for the Claims that need it; when nothing listed "
-            "needs it, the question is only the user's authority to land, which Auto land gives in advance, so that "
-            "with Auto land in effect main lands without asking.",
+            "needs it, the question is only the user's authority to land.",
         ),
         "CONTEXT.md#Acceptance gate": (
-            # Replaced by Auto land (final-check-reuse-and-auto-land 03).
+            # Replaced by Auto land (final-check-reuse-and-auto-land 03), then by remove-auto-land ticket 01 (01.9).
             "In the Automatic flow, a Plan's Claims are landed only after the user's decision at the end of the Plan, "
-            "which records Accept and land only for the Claims that need it, or, when nothing needs Accept and land, by "
-            "main without asking while Auto land is in effect, and their tickets are set to a done value only after "
-            "that decision or that landing.",
+            "which records Accept and land only for the Claims that need it, and their tickets are set to a done value "
+            "only after that decision.",
         ),
     }
 

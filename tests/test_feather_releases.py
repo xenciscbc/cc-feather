@@ -2878,37 +2878,39 @@ class MergeUpstreamReleaseTests(unittest.TestCase):
     )
 
     # Every place that lists the command, with what it says: user-invoked, for a plan in auto whose remote default
-    # branch moved, merges and never rebases, and the plan then lands only on the user's command.
+    # branch moved, merges and never rebases, and the plan then lands only on the user's command. Remove-auto-land ticket
+    # 01 (01.8, 01.9) replaced the sentences that named Auto land: the plan lands as every plan does, and the reference
+    # no longer says that Auto land stops and suggests the command.
     LISTINGS = {
         "README.md": (
             "- `/cc-feather:merge-upstream [plan name]`: bring the remote default branch into one plan in auto that waits to land after that branch moved, for example because another plan landed first; only you can run it.",
             "After you agree, main merges it into the plan's branch locally and never rebases;",
-            "and the plan then lands only on your own command or accept and land, never under Auto land.",
+            "and the plan then lands only on your own command or accept and land. See [Merge upstream]",
             "See [Merge upstream](docs/reference.md#merge-upstream).\n"),
         "README.zh-TW.md": (
             "| `/cc-feather:merge-upstream [計畫名稱]` | 遠端預設 branch 移動後（例如另一份計畫先合併了），把它帶進一份在 auto 下等待合併的計畫；只能由你執行。",
             "你同意後，主 Agent 在本機把它 merge 進計畫的 branch，絕不 rebase；",
-            "之後這份計畫只在你親自下令或接受並合併時才合併，絕不經由自動合併。",
+            "之後這份計畫只在你親自下令或接受並合併時才合併。見[合併上游]",
             "見[合併上游](docs/reference.zh-TW.md#合併上游) |\n"),
         "docs/setup.md": (
             "`/cc-feather:merge-upstream [plan name]` is a user-invoked command, never run by the model on its own, for one Plan in the Automatic flow whose remote default branch moved while it waited to land.",
             "main fetches the remote and merges its default branch into the Plan's work branch locally with `git merge --no-ff`, never rebasing, pulling or forcing and pushing nothing in that step;",
-            "The Plan then lands only on the user's own command or Accept and land, never under Auto land.",
+            "The Plan then lands only on the user's own command or Accept and land, as every Plan does.",
             "after a plugin update it needs only a fresh session, not a setup update.",
             "See [the command](../skills/merge-upstream/SKILL.md) and [Merge upstream](reference.md#merge-upstream) in the reference."),
         "docs/reference.md": (
             "When the remote default branch moves while a plan in auto waits to land,",
-            "Auto land stops and its report suggests `/cc-feather:merge-upstream`.",
+            "you can run `/cc-feather:merge-upstream`.",
             "The command runs only when you invoke it; main never runs it on its own.",
             "it never pulls, rebases or forces, and pushes nothing in this step, so the reviewed commits keep their identities.",
-            "The plan then lands only on your own command or your accept-and-land decision, never under Auto land, which also does not land a range with a merge commit.",
+            "The plan then lands only on your own command or your accept-and-land decision, as every plan does.",
             "See [the command](../skills/merge-upstream/SKILL.md)."),
         "docs/reference.zh-TW.md": (
             "在 auto 下等待合併的計畫，遠端預設 branch 卻移動了",
-            "自動合併會停下，它的回報會建議 `/cc-feather:merge-upstream`。",
+            "你可以執行 `/cc-feather:merge-upstream`。",
             "這個指令只在你執行時才跑；主 Agent 絕不自行執行。",
             "它絕不 pull、rebase 或 force，這一步也不推送任何東西，所以審查過的 commit 保有原本的識別。",
-            "之後這份計畫只在你親自下令或你決定接受並合併時才合併，絕不經由自動合併；自動合併也不會合併含有 merge commit 的範圍。",
+            "之後這份計畫只在你親自下令或你決定接受並合併時才合併，就像每份計畫一樣。",
             "詳見[指令說明](../skills/merge-upstream/SKILL.md)。"),
     }
     # The reference sections, paired in both languages, between Auto land and Delegation preview.

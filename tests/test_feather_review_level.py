@@ -76,8 +76,9 @@ class ReviewLevelTests(unittest.TestCase):
             "implemented, as plan review asks it: `standard`, `light` or `off`.",
             "At `standard` the Plan runs the Automatic flow.",
             "A choice of `light` or `off` is a task choice that makes the review mode off for that Plan's work, so the "
-            "rules that hold only in auto, such as Classifying a request, Dispatch record, Per-claim timing, Commits "
-            "before the passes and Auto land, do not apply to it, and every rule that holds in off does, including the "
+            "rules that hold only in auto, such as Classifying a request, Dispatch record, Per-claim timing and Commits "
+            # Remove-auto-land ticket 01 (01.6): Auto land is no longer listed.
+            "before the passes, do not apply to it, and every rule that holds in off does, including the "
             "classification of Security-critical claims, their security analysis and their routing to "
             "security-executor.",
             "`off` adds nothing to off mode, and `light` adds what Light adds below states.",
@@ -292,9 +293,10 @@ class ReviewLevelTests(unittest.TestCase):
          "level written in a ticket or spec only informs the recommendation.",
          "你自己指定的等級，例如「用 light 實作 ticket 03」，就是你的選擇，不會再問；寫在 ticket 或 spec 裡的等級只作為建議的參考。"),
         ("`light` gives up what `off` gives up: plan review, outcome verification, the final check as a recorded gate, "
-         "the dispatch record, Auto land and the acceptance gate, which covers a claim at `light` only when an active "
-         "handoff records it.",
-         "`light` 放棄的與 `off` 相同：計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄、自動合併，以及把關；`light` 下的 claim 只有"
+         "the dispatch record and the acceptance gate, which covers a claim at `light` only when an active handoff "
+         "records it.",
+         # Remove-auto-land ticket 01 (01.9): the pair no longer lists Auto land.
+         "`light` 放棄的與 `off` 相同：計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄，以及把關；`light` 下的 claim 只有"
          "在進行中的交接記錄它時才受把關。"),
         ("Main never raises or lowers the level on its own: while your choice is not known in the session, for example "
          "after a context compaction when no active handoff records it, the level is `standard`, and when a plan at "
@@ -367,11 +369,12 @@ class ReviewLevelTests(unittest.TestCase):
          "claim 阻擋的 claim），也沒有任何 claim 是安全關鍵，而且整份計畫不遷移資料、沒有不可逆操作、沒有可預見的資源風險，也不改共用的"
          "測試支援或建置設定時，才建議 `light`，因為這些是失敗代價小的修正。"),
         ("The number of claims does not decide it.", "計畫有幾個 claim 不是判斷依據。"),
-        ("`light` gives up plan review, outcome verification, the final check as a recorded gate, the dispatch record, "
-         "Auto land and the acceptance gate beyond a claim an active handoff records, exactly as `off` does, and keeps "
+        # Remove-auto-land ticket 01 (01.9): the pair no longer lists Auto land.
+        ("`light` gives up plan review, outcome verification, the final check as a recorded gate, the dispatch record "
+         "and the acceptance gate beyond a claim an active handoff records, exactly as `off` does, and keeps "
          "every rule `off` keeps, including the security analysis of Security-critical work and its routing to "
          "security-executor.",
-         "`light` 放棄計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄、自動合併，以及進行中的交接所記錄的 claim 以外的把關，與 "
+         "`light` 放棄計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄，以及進行中的交接所記錄的 claim 以外的把關，與 "
          "`off` 完全相同，並保有 `off` 保有的每條規則，包括安全關鍵工作的安全分析與交給 security-executor。"),
         ("The rule is [review state](../skills/delegation/references/review-state.md)'s Review level, and the "
          "[plan-review procedure](../skills/delegation/references/plan-review.md) asks the question; see [ADR "

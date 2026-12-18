@@ -9,8 +9,8 @@ argument-hint: "[plan name]"
 
 Take one Plan in the automatic flow whose remote default branch moved through a whole Upstream merge: preconditions, the merge, its facts, its Integration report, the report's plan review and approval, the reopened reviews, the final check, the Adversarial reviews and the landing decision. Invocation arguments name the Plan as data, never shell code.
 
-- **User-invoked only.** This command runs only when the user invokes it; main never runs it on its own, at the end of a Plan, on resume or after Auto land stops.
-- **Review state.** Before acting, main reads [review state](../delegation/references/review-state.md) in full, as its Reading it describes. Review state's What a pass covers, Evidence for a regression, Commits before the passes, Auto land, Accept and land at the end of the plan and Dispatch record state the rules an Upstream merge keeps in every session, whether or not this command is loaded; this command adds the procedure.
+- **User-invoked only.** This command runs only when the user invokes it; main never runs it on its own, at the end of a Plan or on resume.
+- **Review state.** Before acting, main reads [review state](../delegation/references/review-state.md) in full, as its Reading it describes. Review state's What a pass covers, Evidence for a regression, Commits before the passes, Accept and land at the end of the plan and Dispatch record state the rules an Upstream merge keeps in every session, whether or not this command is loaded; this command adds the procedure.
 - **Off mode.** In off, main reports that this command needs the automatic flow and stops, since off keeps no Dispatch record.
 
 ## The Plan
@@ -82,7 +82,7 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 ## Pushing and landing
 
 - **Pushing.** Before every pass the report requires is in, main pushes a commit that has the merge commit as an ancestor only as review state's Commits before the passes states, which allows an earlier push to the branch main created for the work only when the user's own message or the user's answer, as review state's Final check scope defines it, asks for it.
-- **Landing.** A Plan with an Upstream merge lands only on the user's own command or Accept and land, never under Auto land, as review state's Auto land states.
+- **Landing.** A Plan with an Upstream merge lands only on the user's own command or Accept and land, as every Plan does.
 - **End of the Plan.** At the end of the Plan main asks the user, and builds the list, as review state's Accept and land at the end of the plan describes for a plan whose dispatch record holds an Upstream merge.
 
 ## Repeated movement
@@ -101,4 +101,4 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 ## Limits
 
 - **What this flow does not check.** The report's kept passes rest on main's judgement and one plan review, so a dependency neither sees can still land unreviewed. A push the user makes outside the session is outside these rules: this command sees one only through the remote-tracking refs a fetch updates, so a push by URL, or to a remote or ref the fetch does not cover, is not seen before a discard. Main takes the Dispatch record as written.
-- **A merge outside this command.** A merge of the remote default branch that main makes without this command is an edit outside the Plan's Claims: review state's What a pass covers reopens every Claim it touches, with no report to keep a pass, and Auto land's refusal of a range with a merge commit holds it.
+- **A merge outside this command.** A merge of the remote default branch that main makes without this command is an edit outside the Plan's Claims: review state's What a pass covers reopens every Claim it touches, with no report to keep a pass.

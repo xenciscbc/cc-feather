@@ -53,8 +53,16 @@ def bullet(path, label: str) -> str:
 
 def setup_section() -> str:
     text = SETUP.read_text(encoding="utf-8")
-    # The section's example holds a `## <suite name>` line, so it ends at the next section's own heading.
-    return text.split("\n## Test suite catalogue\n", 1)[1].split("\n## Auto land\n", 1)[0]
+    # The section's example holds a `## <suite name>` line inside a code fence, so it ends at the next `## ` heading
+    # outside a fence. Remove-auto-land ticket 01 (01.11): no longer delimited by the Auto land heading.
+    body, fenced = [], False
+    for line in text.split("\n## Test suite catalogue\n", 1)[1].split("\n"):
+        if line.startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("## "):
+            break
+        body.append(line)
+    return "\n".join(body)
 
 
 class Pinned:
@@ -440,9 +448,12 @@ class AcceptanceWritingTests(Pinned, unittest.TestCase):
         self.assert_bullet(
             OWNER, "Wording kept",
             "Acceptance the user wrote, existing specs and tickets, a fix Claim's acceptance, and acceptance that says "
-            "\"the full suite\" keep their wording and meaning.",
-            "This section never changes what acceptance that says \"the full suite\" runs.",
-            "New tests in a suite applies only to acceptance main writes after it.")
+            "\"the full suite\" keep their wording and meaning.")
+        # Remove-auto-land ticket 01 (01.10, B6.2): the restatement and the transitional sentence are removed.
+        for removed in ("This section never changes what acceptance that says \"the full suite\" runs.",
+                        "New tests in a suite applies only to acceptance main writes after it."):
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, bullet(OWNER, "Wording kept"))
 
     def test_new_tests_show_they_ran_and_gaps_are_reported(self):
         """docs/specs/test-suites-skill.md, ticket 02."""

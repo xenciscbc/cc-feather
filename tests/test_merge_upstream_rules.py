@@ -3,6 +3,12 @@
 covers, Evidence for a regression, Commits before the passes, Auto land, Accept and land at the end of the plan and
 Dispatch record) and the delegation skill's pointer, pinned as whole sentences in the places that state them.
 
+Remove-auto-land ticket 01 (docs/specs/remove-auto-land.md, item 01.8 and S1) removed review state's Auto land and the
+command's Auto land sentences: a Plan with an Upstream merge lands only on the user's own command or Accept and land, as
+every Plan does, and the command no longer refers to Auto land's refusal of a range with a merge commit. The pins of
+those sentences are updated where they are and their absence is pinned in
+test_the_command_no_longer_refers_to_auto_land.
+
 The tool's own behaviour is pinned by tests/test_merge_upstream_tool.py; this module checks only that the command names
 the tool's real input keys and output parts."""
 
@@ -50,12 +56,14 @@ class MergeUpstreamRuleTests(unittest.TestCase):
     # Items 19, 20 and 33 and S2: which Plan, user-invoked only, the preconditions and off mode.
     INVOCATION = {
         "merge-upstream SKILL.md#User-invoked only": (
-            "This command runs only when the user invokes it; main never runs it on its own, at the end of a Plan, on "
-            "resume or after Auto land stops.",
+            # Remove-auto-land ticket 01 (01.8): no longer "or after Auto land stops".
+            "This command runs only when the user invokes it; main never runs it on its own, at the end of a Plan or on "
+            "resume.",
         ),
         "merge-upstream SKILL.md#Review state": (
-            "Review state's What a pass covers, Evidence for a regression, Commits before the passes, Auto land, Accept "
-            "and land at the end of the plan and Dispatch record state the rules an Upstream merge keeps in every "
+            # Remove-auto-land ticket 01 (01.8): review state's Auto land is no longer listed.
+            "Review state's What a pass covers, Evidence for a regression, Commits before the passes, Accept and land at "
+            "the end of the plan and Dispatch record state the rules an Upstream merge keeps in every "
             "session, whether or not this command is loaded; this command adds the procedure.",
         ),
         "merge-upstream SKILL.md#Off mode": (
@@ -289,8 +297,8 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "Final check scope defines it, asks for it.",
         ),
         "merge-upstream SKILL.md#Landing": (
-            "A Plan with an Upstream merge lands only on the user's own command or Accept and land, never under Auto "
-            "land, as review state's Auto land states.",
+            # Remove-auto-land ticket 01 (01.8, S1): it lands as every Plan does.
+            "A Plan with an Upstream merge lands only on the user's own command or Accept and land, as every Plan does.",
         ),
         # Delegation rule conflicts ticket 03 (D12): a pointer to review state's Accept and land at the end of the plan,
         # whose Upstream merge sentences REVIEW_STATE pins below.
@@ -360,28 +368,10 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "command](../../merge-upstream/SKILL.md) states, and otherwise fixes it with new commits.",
             "It never rewrites pushed history, so a fix is a new commit.",
         ),
-        "review-state.md#Auto land": (
-            # S2: a plan with an Upstream merge lands only with the user.
-            "Auto land does not apply to a plan whose dispatch record holds an Upstream merge: such a plan lands only on "
-            "the user's own command, in the user's own message or the user's answer as Final check scope defines it, or "
-            "on accept and land, and at its end main asks as Accept and land at the end of the plan describes, even when "
-            "nothing listed needs accept and land.",
-            # S2.2: a range with a merge commit, whatever the record holds.
-            "Main does not land under Auto land when `git rev-list --merges <tip>..<judged commit>` lists any commit, "
-            "whatever the plan's dispatch record holds: such a commit is one the range check does not allow.",
-            # Auto land's stop suggests the command and does nothing else.
-            "When main stops because the remote default branch's tip is not an ancestor of the judged commit, its report "
-            "also suggests the [merge-upstream command](../../merge-upstream/SKILL.md), `/cc-feather:merge-upstream`, "
-            "which runs only when the user invokes it, and main does nothing else.",
-            # Code review call 1, non-blocking 1: an Upstream merge entry, like a hold, can only hold landing.
-            "The only records that affect Auto land are a hold a plan's dispatch record keeps, as the next sentences "
-            "state, and an Upstream merge entry, as stated above, and each, an Upstream merge entry like a hold, can "
-            "only hold landing: no record turns Auto land on or stands in for the user's choice to turn it on.",
-        ),
+        # Remove-auto-land ticket 01 (01.8, S1) removed review state's Auto land, whose Upstream merge sentences were
+        # pinned here, and Accept and land at the end of the plan's Auto land sentence: every plan, one with an Upstream
+        # merge included, is asked at its end.
         "review-state.md#Accept and land at the end of the plan": (
-            "In auto with Auto land in effect, when nothing listed needs accept and land, main does not ask that "
-            "question and lands as Auto land describes, except for a plan whose dispatch record holds an Upstream "
-            "merge, for which main asks it; when anything listed needs it, main asks as above.",
             "For a plan whose dispatch record holds an Upstream merge, the list covers every claim on the branch with its "
             "state after the integration, and names each Upstream merge by its merge commit's full SHA and its report's "
             "hash.",
@@ -538,6 +528,36 @@ class MergeUpstreamRuleTests(unittest.TestCase):
         self.assertIn("`${CLAUDE_PLUGIN_ROOT}/skills/merge-upstream/scripts/merge_upstream.py`", tool)
         self.assertTrue((config.ROOT / "skills" / "merge-upstream" / "scripts" / "merge_upstream.py").is_file())
         self.assertIn("--project", cli)
+
+    # Remove-auto-land ticket 01 (01.8, S1): the command's and review state's Auto land sentences that an Upstream merge
+    # relied on, absent, and the sentence the merge outside this command keeps.
+    AUTO_LAND_REMOVED = {
+        "merge-upstream SKILL.md": ("after Auto land stops", "never under Auto land",
+                                    "Auto land's refusal of a range with a merge commit"),
+        "review-state.md": ("Auto land does not apply to a plan whose dispatch record holds an Upstream merge",
+                            "Main does not land under Auto land when `git rev-list --merges",
+                            "its report also suggests the [merge-upstream command]",
+                            "In auto with Auto land in effect"),
+    }
+    OUTSIDE_MERGE = ("A merge of the remote default branch that main makes without this command is an edit outside the "
+                     "Plan's Claims: review state's What a pass covers reopens every Claim it touches, with no report "
+                     "to keep a pass.")
+
+    def test_the_command_no_longer_refers_to_auto_land(self):
+        command = " ".join(COMMAND.read_text(encoding="utf-8").split())
+        self.assertIsNone(re.search(r"auto[ _-]?land", command, re.I))
+        texts = {"merge-upstream SKILL.md": command,
+                 "review-state.md": " ".join(REVIEW_STATE.read_text(encoding="utf-8").split())}
+        for place, phrases in self.AUTO_LAND_REMOVED.items():
+            for phrase in phrases:
+                with self.subTest(place=place, phrase=phrase):
+                    self.assertNotIn(phrase, texts[place])
+        self.assert_whole_sentence(self.OUTSIDE_MERGE, source("merge-upstream SKILL.md#A merge outside this command"))
+        # At the end of a plan with an Upstream merge, main still asks, with the list covering every claim.
+        self.assert_whole_sentence(
+            "For a plan whose dispatch record holds an Upstream merge, the list covers every claim on the branch with its "
+            "state after the integration, and names each Upstream merge by its merge commit's full SHA and its report's "
+            "hash.", source("review-state.md#Accept and land at the end of the plan"))
 
     def test_every_link_of_the_command_and_to_it_resolves(self):
         places = {COMMAND: COMMAND.read_text(encoding="utf-8"), REVIEW_STATE: REVIEW_STATE.read_text(encoding="utf-8"),

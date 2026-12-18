@@ -10,6 +10,8 @@ The user decided (2026-11-17, in a grilling session; the [spec](../specs/final-c
 
 (Amended by ADR 0026: in off and in auto, landing a status-only commit on the default branch needs no final check; its final check is "not needed", its own state, never passed and never not run, so landing it needs no Accept and land for its final check; a failure at it or any commit of its range still blocks landing it, its push still needs the user's own words and Auto land does not cover it, and releasing or tagging it keeps the release rules.)
 
+(Amended by ADR 0027: Auto land was removed in 0.54.0. No setting authorises landing in advance, and every Plan lands only on the user's own command or Accept and land, the question at the end of the Plan being asked even when nothing in it needs Accept and land; the recorded final check runs and the Final check scope stand.)
+
 This amends [ADR 0015](0015-each-claim-is-reviewed-when-done-and-keeps-its-passes.md) (a new session: the final check's state no longer comes only from this session; the decision at the end of the Plan: with Auto land on, a clean Plan's question about the authority to land is not asked) and [ADR 0008](0008-repository-authority-acceptance-and-gate-lifetime.md) (landing needs the user's authority: Auto land is that authority, given in advance and saved). It also amends the [Related-test acceptance spec](../specs/related-test-acceptance.md)'s statement that the final check runs the Plan's overall acceptance: it does so at scope `full`. Off mode is unchanged.
 
 ## Considered Options

@@ -40,14 +40,13 @@ claude plugin update cc-feather@cc-feather
 | `/cc-feather:auto-off` | 關閉自動審查 |
 | `/cc-feather:stop-threshold <2–10 或 default> [範圍]` | 設定自動審查的[停止門檻](#停止門檻)：只用於這個 session（不帶範圍或 `session`），或儲存在 `project` 或 `user` 範圍 |
 | `/cc-feather:related-tests <on、off 或 default> [範圍]` | 開啟或關閉[相關測試驗收](#相關測試驗收)：只用於這個 session（不帶範圍或 `session`），或儲存在 `project` 或 `user` 範圍 |
-| `/cc-feather:auto-land <on、off 或 default> [範圍]` | 開啟或關閉[自動合併](#自動合併)：只用於這個 session（不帶範圍或 `session`），或儲存在 `project` 或 `user` 範圍 |
 | `/cc-feather:test-speedup [show \| prune \| --full] [測試路徑或範圍]` | 找出讓測試（或你指定的部分）變快、又不削弱驗證內容的方法；只能由你執行，不改任何程式碼、測試或設定，只寫入它自己的紀錄，Git 會忽略這份紀錄。先做靜態分析，列出可能耗盡記憶體或時間的既有測試，經你同意才量測；見[參考文件](docs/reference.zh-TW.md#設計與測試檢查) |
 | `/cc-feather:overdesign-check [檔案、目錄、spec、diff 範圍或規則文字]` | 檢查剛才討論的提案，或你指定的對象，是否有過度設計：防範只有專案自己的程式碼才會造成的狀態、為已不存在的格式或 token 保留相容、只有一個使用者的設定，以及重疊的防禦。只能由你執行，不改任何檔案；每一項都附權衡與建議，舊格式相容只有在有證據時才判定為不需要，否則會問你；見[參考文件](docs/reference.zh-TW.md#設計與測試檢查) |
 | `/cc-feather:test-design [spec、ticket 或功能路徑]` | 為剛才討論的提案，或你指定的 spec、ticket 或既有功能，提出需要的測試：每個建議的測試都指出它能抓到、而其他測試抓不到的缺陷，使用仍能抓到它的最小輸入與最少執行次數，並評為 Recommended 或 Optional；報告以驗收問題、需你決定的事項與由 Recommended 測試組成的 Lean set 開頭。只能由你執行，不改也不執行任何東西；你挑選的項目只有在你要求修改時才寫進 ticket 的驗收；見[參考文件](docs/reference.zh-TW.md#設計與測試檢查) |
 | `/cc-feather:test-suites [要重新起草或檢查的部分]` | 依專案的測試設定起草 Test suite catalogue，或對照測試檢查既有的 catalogue：Uncatalogued test、被選到卻沒啟用的測試、過時的指令與前提、薄弱的通過條件與無效的 entry。只能由你執行；只寫入你確認的組、gate 與忽略規則變更，寫入前取得 Checkout lease，不 commit；見[參考文件](docs/reference.zh-TW.md#設計與測試檢查) |
 | `/cc-feather:leases` | 取得、續期、接手、歸還與列出 Checkout lease；主 Agent 維護 lease 時載入。見 [Checkout lease](#checkout-lease) |
 | `/cc-feather:worktrees` | 列出這個儲存庫的每個 checkout，以及它的 Checkout lease、Git worktree lock 與留在其中的工作；只能由你執行。它不是唯讀：持有中的 lease 所在 worktree 沒有 lock 時會重新上鎖，並移除 Git 已不再登記其 checkout 的 lease |
-| `/cc-feather:merge-upstream [計畫名稱]` | 遠端預設 branch 移動後（例如另一份計畫先合併了），把它帶進一份在 auto 下等待合併的計畫；只能由你執行。你同意後，主 Agent 在本機把它 merge 進計畫的 branch，絕不 rebase；這次 merge 的整合報告（Integration report）要經過計畫審查與你的核可，被它重新開啟的審查會再跑一次，之後這份計畫只在你親自下令或接受並合併時才合併，絕不經由自動合併。見[合併上游](docs/reference.zh-TW.md#合併上游) |
+| `/cc-feather:merge-upstream [計畫名稱]` | 遠端預設 branch 移動後（例如另一份計畫先合併了），把它帶進一份在 auto 下等待合併的計畫；只能由你執行。你同意後，主 Agent 在本機把它 merge 進計畫的 branch，絕不 rebase；這次 merge 的整合報告（Integration report）要經過計畫審查與你的核可，被它重新開啟的審查會再跑一次，之後這份計畫只在你親自下令或接受並合併時才合併。見[合併上游](docs/reference.zh-TW.md#合併上游) |
 
 交接指令在 plugin 安裝後即可使用。Setup 可只裝 handoff 自動維護規則、只裝 agent 分派（規則＋角色），或兩者都裝。例如：
 
@@ -168,7 +167,7 @@ Setup 先查現有狀態，再補問未指定的操作、項目與範圍；寫�
 - **依 claim 審查的時機：**在 auto 下，每個 claim 一實作完並 commit，就做程式碼審查、再做結果驗證；依賴另一個 claim 的 claim，要等那個 claim 拿到有效的 APPROVED 與 CONFIRMED 才開始。之後計畫中另一個 claim 改到這個 claim 的檔案時，只要改動落在那個 claim 自己通過的審查所判斷的範圍內，這些通過結果就維持不變。
 - **擋住 claim 的只有：**驗收沒有照所寫的達成、有 failing test 或重現步驟證明既有行為壞了、引入安全問題或資料遺失，或偏離計畫。其他問題都記進這份工作的後續紀錄，由你決定之後要不要開計畫修。
 - **次數上限：**每個步驟連續沒通過的自動呼叫達到[停止門檻](#停止門檻)（預設 2）就停下來等你。次數只屬於同一個 session；在 auto 下，通過結果、對抗式審查結果與你的決定會透過 `.feather/dispatch/` 下這份計畫的派工紀錄跨 session 延續，主 Agent 照紀錄所寫的內容採信。
-- **最終檢查與合併：**在 auto 下，主 Agent 可以在通過前 commit claim、推送到它為這份工作建立的 branch 並開 pull request。合併前，主 Agent 會在要合併的 commit 上重跑每個 claim 的主要驗收，除非你選了最終檢查範圍 `related`，否則也會跑計畫的整體驗收；失敗時由造成失敗的 claim 或一個修正用的 claim 修正。在 auto 下，主 Agent 接著只在計畫結束時問你一次，列出每個 claim 的通過結果、缺少的部分，以及這套流程沒有檢查的事。主 Agent 在對話中提出這個決定，不用提問工具並結束它的回合，計畫開始實作後它停下來等你回答的每個問題都是如此，讓你可以用 `/clear` 或新的 session 離開，不必多一次模型呼叫。審查等級的提問與 READY 之後的提問在實作開始前提出，仍使用提問工具。合併到預設 branch、release、回報完成與 ticket 完成，都要等兩項通過（安全關鍵 claim 還要 HELD）或你的接受並合併決定。計畫的工作進入預設 branch 之後，只把它的 ticket 與 spec 標為完成的後續 commit（status-only commit）不需最終檢查就能進入預設 branch，auto 與 `off` 下都一樣：主 Agent 在每次 push 時從 Git 確認這次 push 加入的每個 commit 都只改了那些狀態行與註記，並把最終檢查回報為不需要，這既不是通過，也不是未執行。主 Agent 仍只依你自己的話才 push 它，Auto land 不涵蓋這次 push；那些 commit 中任何一個的失敗仍會擋下它，release 或 tag 它時仍依 release 的規則。計畫的工作進入預設 branch 之後，在最終檢查與審查判斷過的 commit 以外的其他 commit 上 release 或打 tag，是計畫外的 release：那個 commit 沒有有效的最終檢查通過時，主 Agent 不會直接開始最終檢查，而是先問你要執行它（auto 下在 release 問題中選 `full` 或 `related`），還是不跑它就接受並合併這次 release，並等你回答，auto 與 `off` 下都一樣。這個提問會寫出那個 commit、範圍與每個 commit 改動的路徑、那個 commit 的最終檢查狀態，以及每個不會執行的 landing 套件；只有你明確選擇不跑最終檢查就 release 那個 commit 的回答才算數，所以「繼續」或「打 tag」會先執行最終檢查，這個選擇只涵蓋提問寫出的狀態，也不是要求打 tag 的指示，在 `off` 下它只在這個 session 中、context 壓縮之前有效。
+- **最終檢查與合併：**在 auto 下，主 Agent 可以在通過前 commit claim、推送到它為這份工作建立的 branch 並開 pull request。合併前，主 Agent 會在要合併的 commit 上重跑每個 claim 的主要驗收，除非你選了最終檢查範圍 `related`，否則也會跑計畫的整體驗收；失敗時由造成失敗的 claim 或一個修正用的 claim 修正。在 auto 下，主 Agent 接著只在計畫結束時問你一次，列出每個 claim 的通過結果、缺少的部分，以及這套流程沒有檢查的事。主 Agent 在對話中提出這個決定，不用提問工具並結束它的回合，計畫開始實作後它停下來等你回答的每個問題都是如此，讓你可以用 `/clear` 或新的 session 離開，不必多一次模型呼叫。審查等級的提問與 READY 之後的提問在實作開始前提出，仍使用提問工具。合併到預設 branch、release、回報完成與 ticket 完成，都要等兩項通過（安全關鍵 claim 還要 HELD）或你的接受並合併決定。計畫的工作進入預設 branch 之後，只把它的 ticket 與 spec 標為完成的後續 commit（status-only commit）不需最終檢查就能進入預設 branch，auto 與 `off` 下都一樣：主 Agent 在每次 push 時從 Git 確認這次 push 加入的每個 commit 都只改了那些狀態行與註記，並把最終檢查回報為不需要，這既不是通過，也不是未執行。主 Agent 仍只依你自己的話才 push 它；那些 commit 中任何一個的失敗仍會擋下它，release 或 tag 它時仍依 release 的規則。計畫的工作進入預設 branch 之後，在最終檢查與審查判斷過的 commit 以外的其他 commit 上 release 或打 tag，是計畫外的 release：那個 commit 沒有有效的最終檢查通過時，主 Agent 不會直接開始最終檢查，而是先問你要執行它（auto 下在 release 問題中選 `full` 或 `related`），還是不跑它就接受並合併這次 release，並等你回答，auto 與 `off` 下都一樣。這個提問會寫出那個 commit、範圍與每個 commit 改動的路徑、那個 commit 的最終檢查狀態，以及每個不會執行的 landing 套件；只有你明確選擇不跑最終檢查就 release 那個 commit 的回答才算數，所以「繼續」或「打 tag」會先執行最終檢查，這個選擇只涵蓋提問寫出的狀態，也不是要求打 tag 的指示，在 `off` 下它只在這個 session 中、context 壓縮之前有效。
 - **最終檢查範圍：**在 auto 下，計畫審查會為計畫建議 `full` 或 `related` 並說明理由，主 Agent 會在 READY 之後、與資源風險提議同一次的提問中問你，附上計畫審查的建議與它自己的建議；之後的計畫審查在建議與上次提問所依據的建議不同，或主 Agent 無法確定是否不同時，會再問你。`full` 會執行計畫的整體驗收，也重跑每個 claim 的主要驗收；`related` 只重跑每個 claim 的主要驗收。在 `full` 下，claim 主要驗收中整體驗收自己的執行已明確跑過、且工具與條件都相同的指令，不會再跑第二次；主 Agent 無法確立已涵蓋的指令會另外執行，計畫結束時的決定與完成報告會列出被涵蓋的 claim。是否涵蓋是依指令與執行的輸出判斷，而輸出由儲存庫的程式碼掌控。只有你自己對主 Agent 所問範圍問題的回答能設定範圍，沒有這個提問時你表示的選擇不會設定範圍；你要求改變範圍時，主 Agent 會問你一個新的範圍問題。主 Agent 在問每個範圍問題之前，會先在計畫的派工紀錄中把它標為待回答，在你的回答記錄下來之前範圍是 `full`，所以因 context 壓縮而遺失的回答只會擴大最終檢查。release 或 tag 時，它的 commit 上若已有有效的 `full` 通過就直接沿用而不問；否則主 Agent 會針對那個 commit 問你要執行 `full`，還是以那裡 `related` 的執行打 tag（這會省略整體驗收），在你的回答記錄下來之前，release 執行 `full`。你的回答只適用於那個 commit，不會改變計畫的範圍，也不是要求打 tag 的指示；那個 commit 上的失敗不會因此免除，tag 的報告會寫出這次 release 用的是 `related`。兩種範圍會跑相同檢查時不會問你。計畫結束時的決定與完成報告會寫出最終檢查執行時的範圍。在用 Git 追蹤 `.feather/test-suites.md` 測試套件目錄的專案中，兩種範圍也都會執行每個 gates 含 `landing` 的套件，如 [setup 文件](docs/setup.md#test-suite-catalogue)所述。
 - **明確要求**任何審查，兩種模式都可用，只跑你要求的部分，不占自動次數。
 - **成本：**在預設停止門檻下，一次不中斷的過程中，每個 claim 最多 6 次自動呼叫，安全關鍵 claim 最多 8 次；每次重新打開的 claim、最終檢查的修正或核准的偏離都會再增加呼叫；其他門檻的公式與降低成本的方法見參考文件。
@@ -183,7 +182,7 @@ Setup 先查現有狀態，再補問未指定的操作、項目與範圍；寫�
 - `light` 對這份計畫關閉自動審查，並加上三件主 Agent 自行做的事：claim 實作完後，請 reviewer 審查這個 claim 的程式碼，收到 CHANGES_REQUESTED 就修正發現的問題再請它審查，直到審查通過或在[停止門檻](#停止門檻)停下；執行 claim 驗收的每一項並回報每項實際觀察到的結果，沒執行的項目回報為未執行；之後在對話中停下，不用提問，列出審查結論、驗收結果、未解決的發現與剩下的工作，包括合併。
 - `off` 對這份計畫關閉自動審查。
 
-主 Agent 只在計畫的每個 claim 都原因已知、範圍小、驗收能直接顯示結果，沒有任何 claim 建立在另一個 claim 的設計上（例如被另一個 claim 阻擋的 claim），也沒有任何 claim 是安全關鍵，而且整份計畫不遷移資料、沒有不可逆操作、沒有可預見的資源風險，也不改共用的測試支援或建置設定時，才建議 `light`。`light` 放棄的與 `off` 相同：計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄、自動合併，以及把關；`light` 下的 claim 只有在進行中的交接記錄它時才受把關。`light` 的計畫只透過進行中的交接跨 session 延續，它的 ticket 在你接受或說它完成之前都維持未完成，而且只在你下令時才合併。`off` 保有的每條規則仍然適用，包括安全關鍵工作的安全分析與交給 security-executor。主 Agent 絕不自行調高或調低等級：在這個 session 還不知道你的選擇時，例如 context 壓縮後沒有進行中的交接記錄它，等級就是 `standard`；`light` 的計畫若發現需要安全關鍵變更或出現重大偏離，主 Agent 會停下，由你重新選擇它的等級。規則是審查狀態規則的 Review level，[參考文件](docs/reference.zh-TW.md#審查等級)說明原因。
+主 Agent 只在計畫的每個 claim 都原因已知、範圍小、驗收能直接顯示結果，沒有任何 claim 建立在另一個 claim 的設計上（例如被另一個 claim 阻擋的 claim），也沒有任何 claim 是安全關鍵，而且整份計畫不遷移資料、沒有不可逆操作、沒有可預見的資源風險，也不改共用的測試支援或建置設定時，才建議 `light`。`light` 放棄的與 `off` 相同：計畫審查、結果驗證、作為記錄關卡的最終檢查、派工紀錄，以及把關；`light` 下的 claim 只有在進行中的交接記錄它時才受把關。`light` 的計畫只透過進行中的交接跨 session 延續，它的 ticket 在你接受或說它完成之前都維持未完成，而且只在你下令時才合併。`off` 保有的每條規則仍然適用，包括安全關鍵工作的安全分析與交給 security-executor。主 Agent 絕不自行調高或調低等級：在這個 session 還不知道你的選擇時，例如 context 壓縮後沒有進行中的交接記錄它，等級就是 `standard`；`light` 的計畫若發現需要安全關鍵變更或出現重大偏離，主 Agent 會停下，由你重新選擇它的等級。規則是審查狀態規則的 Review level，[參考文件](docs/reference.zh-TW.md#審查等級)說明原因。
 
 ### 安全關鍵工作
 
@@ -261,15 +260,7 @@ project 範圍會寫進既有的 CLAUDE.md，沒有的話寫進 `.claude/CLAUDE.
 
 ### 自動合併
 
-自動合併（Auto land）是你事先給主 Agent 的常設授權：在 auto 下，計畫最後的決定裡沒有任何項目需要你決定接受並合併時，主 Agent 不再詢問，直接合併計畫。預設關閉。
-
-```text
-/cc-feather:auto-land on
-/cc-feather:auto-land off project
-/cc-feather:auto-land default user
-```
-
-不帶範圍（或加 `session`）時用於這個 session，不寫入任何設定檔；加 `project` 或 `user` 時，會儲存到該範圍既有的 agent 分派安裝，它絕不會安裝 agent 分派。主 Agent 依序採用你在這個 session 的選擇、專案儲存的選擇、使用者儲存的選擇，最後才是關閉，所以專案的 `off` 會覆蓋使用者的 `on`；主 Agent 絕不自行更改。session 的 `off` 也會擋住這個對話中的每個計畫：主 Agent 會把它記在每個這類計畫的 dispatch 紀錄中，之後對那個計畫而言，它排在你的 session 選擇之後、儲存的選擇之前，在恢復的 session 中與 context 壓縮之後也一樣。只有你在這個對話中親口說的話（包括你對主 Agent 提問的回答）能解除它：session 的 `on` 或 `default`、明確解除，或儲存 `on`；儲存 `off` 或 `default` 不會解除它，而且主 Agent 每次說明目前的設定時，都會指出來源是記錄下來的 `off`，以及它記錄的時間與解除方式。主 Agent 只會把最終檢查與審查判斷過的 commit 以 fast-forward 推送到預設 branch 來合併，無法這樣推送時就停下來問你；release 與 tag 仍由你決定，不推送的指示會擋住它。專案範圍的 `on` 通常會隨專案的指示檔一起 commit，所以每個載入它的 clone 都會用自己的推送權限合併。詳見參考文件的[自動合併](docs/reference.zh-TW.md#自動合併)。
+自動合併（Auto land）這項讓主 Agent 在 auto 下不在計畫最後詢問就合併計畫的設定，已在 0.54.0 移除。現在每份計畫都只依你親自下令或你對計畫最後提問的回答才合併：你事先說的話，例如「Auto land on」或「不用問就合併」，都不能取代那個提問，指示檔中殘留的自動合併文字也不授予任何權限，所以主 Agent 仍會詢問，並告訴你自動合併已移除。`/cc-feather:setup update` 會從範圍中移除已儲存的自動合併設定。不 commit 或不推送的指示仍然有效，直到你親口解除：它涵蓋合併計畫的推送、status-only commit 的推送與 release 的推送，主 Agent 會把它記在它適用的每個計畫的 dispatch 紀錄中。
 
 ### 分派預覽
 

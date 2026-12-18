@@ -135,8 +135,9 @@ EXPRESS_LIFTS = {
         "question about something else included."),
     "an answer about something else": (
         "The content that answers a question about something else, such as choosing a Final check scope, answering a "
-        "release question, adopting a resource-risk mark, or answering about Auto land or accept and land, neither lifts "
-        "a restriction nor names an isolated environment."),
+        # Remove-auto-land ticket 01 (01.6): no longer "answering about Auto land or accept and land".
+        "release question, adopting a resource-risk mark, or answering about accept and land, neither lifts a "
+        "restriction nor names an isolated environment."),
     "words that name nothing": (
         "Words such as \"continue\" or \"yes\" that, with the question they answer, name no restriction or environment "
         "neither lift a restriction nor name an isolated environment."),
@@ -869,7 +870,7 @@ class UsersAnswerRestrictionTests(unittest.TestCase):
 
     def test_r2_1_an_answer_about_something_else_lifts_nothing(self):
         self.assert_case(EXPRESS_LIFTS["an answer about something else"])
-        # The objects are kept, so the sentence says nothing about Auto land, a release or the scope themselves.
+        # The objects are kept, so the sentence says nothing about accept and land, a release or the scope themselves.
         self.assertTrue(EXPRESS_LIFTS["an answer about something else"].endswith(
             "neither lifts a restriction nor names an isolated environment."))
 

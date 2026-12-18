@@ -36,7 +36,8 @@ Final check scope fixes ticket 01 (docs/specs/final-check-scope-fixes.md) adds P
 where they are, the FinalCheckScopeTests pins of the sentences it replaces: review state's Final check scope and
 Dispatch record, the resource-risk reference's A later plan review, plan review's step 5, the setup document, both
 reference documents, the README pair and the glossary's Final check scope entry; in test_feather_auto_land, review
-state's Auto land and the Auto land procedure's sentences on the user's own words and tool results.
+state's Auto land and the Auto land procedure's sentences on the user's own words and tool results, of which only the
+procedure's remain since remove-auto-land ticket 01 removed review state's Auto land.
 
 Final check scope fixes ticket 02 adds CoveredPrimaryAcceptanceTests (S1.3, S2.1, S2.7, S4): at `full`, a Claim's
 primary acceptance counts as rerun command by command within the overall acceptance's own run only under the same tool
@@ -76,8 +77,15 @@ counts, that main waits while it is pending, what the choice covers and skips, t
 conversation-only choice and what it amends; the sentence before Final check's last sentence excepts a release outside
 the plan from running the final check before asking; Final check scope adds the option to the release question with its
 pending mark and points off to Final check; the glossary's Final check scope entry, both reference documents and the
-README pair describe it. The User decisions exception of S6.3 is pinned in test_feather_auto_land. It changes no
-sentence an existing pin holds.
+README pair describe it. The User decisions exception of S6.3 is pinned in test_feather_auto_land's
+OutsideReleaseUserDecisionTests. It changes no sentence an existing pin holds.
+
+Remove-auto-land ticket 01 (docs/specs/remove-auto-land.md, items 01.5, 01.6 and 01.9, S1 and S4) updates, where they
+are, the pins of the sentences that named Auto land: the status-only commit states its own remote resolution in place of
+"as Auto land does", and no status-only, release or release-question sentence names Auto land any more. It moves here
+from test_feather_auto_land the pins of the two status-only push sentences Repository authority and Ticket status keep
+and of the reference documents' Ticket status sentences, and adds ADR 0021's "Amended by ADR 0027" line beside its ADR
+0026 line.
 
 Status commits and outside releases ticket 03 adds DecisionRecordTests: ADR 0026 records the status-only exemption, its
 "not needed" state and limits, that a release outside the plan asks before the final check, and the deferral of carry
@@ -183,7 +191,8 @@ RELEASE_SETUP = (
     "Main marks that release question pending in the plan's dispatch record as a separate entry naming the commit, and "
     "until the user's answer is recorded, or with an unclear answer, the release runs `full`; the answer applies to "
     "that commit only, never changes the plan's scope and is not an instruction to release or tag, which still needs "
-    "the user's instruction, and Auto land never tags.",
+    # Remove-auto-land ticket 01 (01.6): no longer "and Auto land never tags".
+    "the user's instruction.",
     "A release on `related` needs a passed `related` run at that commit and leaves out only the overall acceptance "
     "there: a failure observed at that commit, the overall acceptance's included, and anything else that needs the "
     "user's accept-and-land decision still need it, and the tag report states that the release used `related`.",
@@ -196,7 +205,8 @@ RELEASE_REFERENCE = (
     "Main marks that release question pending in the plan's dispatch record as a separate entry naming the commit, and "
     "until your answer is recorded, or with an unclear answer, the release runs `full`; your answer applies to that "
     "commit only, never changes the plan's scope and is not an instruction to release or tag, which still needs your "
-    "instruction, and Auto land never tags.",
+    # Remove-auto-land ticket 01 (01.9): no longer "and Auto land never tags".
+    "instruction.",
     "A release on `related` needs a passed `related` run at that commit and leaves out only the overall acceptance "
     "there: a failure observed at that commit, the overall acceptance's included, and anything else that needs your "
     "accept-and-land decision still need it, and the tag report states that the release used `related`.",
@@ -207,7 +217,7 @@ RELEASE_REFERENCE_ZH = (
     "驗收，只重跑這份計畫各 claim 的主要驗收。",
     "主 Agent 會在計畫的派工紀錄中，把這個 release 問題標為待回答，作為寫明那個 commit 的獨立項目；在你的回答記錄下來之前或"
     "回答不清楚時，release 執行 `full`；你的回答只適用於那個 commit，不會改變計畫的範圍，也不是要求 release 或打 tag 的指示，"
-    "release 或打 tag 仍需要你的指示，而 Auto land 從不打 tag。",
+    "release 或打 tag 仍需要你的指示。",
     "以 `related` release 需要那個 commit 上通過的 `related` 執行，且只省略那裡的整體驗收：在那個 commit 上觀察到的失敗"
     "（包括整體驗收的失敗），以及其他需要你決定接受並合併的事項，仍然需要這個決定，tag 的報告也會寫出這次 release 用的是 "
     "`related`。",
@@ -1133,7 +1143,8 @@ class PendingScopeQuestionTests(unittest.TestCase):
     compaction replaces the mark; a pending question means `full`; a choice stated otherwise sets nothing, and the user's
     request to change the scope gets a new pending question; the later plan review's triggers and Deviation disclosure;
     the user's answer is defined once (S0), and only its AskUserQuestion form is excepted from tool results. The pins it
-    replaces, updated where they are, are marked in FinalCheckScopeTests and in test_feather_auto_land."""
+    replaces, updated where they are, are marked in FinalCheckScopeTests and in test_feather_auto_land (since
+    remove-auto-land ticket 01, only the Auto land procedure's)."""
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = RecordedFinalCheckTests.assert_pinned
@@ -1572,12 +1583,12 @@ class ReleaseScopeTests(unittest.TestCase):
         ),
     }
 
-    # S2.6: the answer is no instruction to release or tag, and Auto land never tags.
+    # S2.6: the answer is no instruction to release or tag. Remove-auto-land ticket 01 (01.6, S1): no longer "and Auto
+    # land never tags".
     NO_AUTHORITY = {
         SCOPE: (
             "The answer chooses only what the final check runs at that commit: it is not an instruction to release or "
-            "tag, which still needs the user's instruction, as Repository authority describes, and Auto land never "
-            "tags.",
+            "tag, which still needs the user's instruction, as Repository authority describes.",
         ),
     }
 
@@ -1633,10 +1644,11 @@ class ReleaseScopeTests(unittest.TestCase):
 
     def test_the_answer_is_no_instruction_to_release_or_tag(self):
         self.assert_pinned(self.NO_AUTHORITY)
-        # Auto land still covers no release or tag.
-        self.assertIn("It covers no rebase, merge, merge through a hosting service, retry, release or tag, and no later "
-                      "push to the default branch, such as one of a later status change.",
+        # Remove-auto-land ticket 01 (01.3, S1): releasing and tagging still need the user's authority for that
+        # operation, and no setting gives it in advance.
+        self.assertIn("landing, merging, releasing and tagging need the user's authority for that operation.",
                       source("review-state.md#Repository authority"))
+        self.assertNotIn("Auto land never tags", source(self.SCOPE))
 
     def test_a_release_on_related_waives_only_the_overall_acceptance_and_no_failure(self):
         self.assert_pinned(self.ON_RELATED)
@@ -1748,7 +1760,9 @@ class StatusOnlyCommitTests(unittest.TestCase):
     invariants S0 to S4 and S9): review state's Final check states the status-only exemption once for off and auto,
     Accept and land at the end of the plan states that "not needed" is not "not run", and the glossary, both READMEs
     (paired) and both reference documents describe it. The test targets are the shipped rule documents, attacked
-    statically. Ticket status and Repository authority pins are in test_feather_auto_land."""
+    statically. Remove-auto-land ticket 01 moved here the Ticket status and Repository authority pins that were in
+    test_feather_auto_land (LATER_PUSH), and replaced "as Auto land does" with the status-only commit's own remote
+    resolution (RANGE)."""
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = RecordedFinalCheckTests.assert_pinned
@@ -1792,8 +1806,11 @@ class StatusOnlyCommitTests(unittest.TestCase):
         FINAL_CHECK: (
             "The anchor is the commit that landed the plan's work on the default branch, named by its full SHA, and the "
             "range is the commits the push adds to the remote default branch: at push time main resolves that branch "
-            "and its tip from the remote itself, as Auto land does, with `git ls-remote --symref <remote> HEAD`, which "
-            "must name a branch, and `git ls-remote <remote> refs/heads/<branch>`, which must print exactly one line.",
+            # Remove-auto-land ticket 01 (01.5, S4): the remote is the one Commit and completion names, and without it
+            # the commit is not status-only, in place of "as Auto land does".
+            "and its tip from the remote itself, where `<remote>` is the remote Commit and completion names, and when "
+            "that remote cannot be established the commit is not status-only; `git ls-remote --symref <remote> HEAD` "
+            "must name a branch, and `git ls-remote <remote> refs/heads/<branch>` must print exactly one line.",
             "The anchor must be an ancestor of the tip and the tip an ancestor of the status-only commit, each shown by "
             "`git merge-base --is-ancestor` exiting 0, every commit `git rev-list <tip>..<commit>` lists must be "
             "status-only as the sentences above define it, and no commit of the range may be a merge commit: `git "
@@ -1812,9 +1829,9 @@ class StatusOnlyCommitTests(unittest.TestCase):
             "\"Not needed\" is its own state, never passed and never not run: it is not a final check run, it is not "
             "written as one of Recorded final check runs, it is no recorded pass, and main reports it as \"final check: "
             "not needed (status-only)\" with the anchor's full SHA and the range.",
-            "It carries nothing to the status-only commit: no pass, no HELD, no answer to a release question and no "
-            "Auto land setting of the anchor holds there; claims already landed at the anchor are not landed again by "
-            "the push, so their passes and HELD are not judged again there, and nothing at that commit is available to "
+            "It carries nothing to the status-only commit: no pass, no HELD and no answer to a release question of the "
+            # Remove-auto-land ticket 01 (01.6): no longer "and no Auto land setting".
+            "anchor holds there; claims already landed at the anchor are not landed again by the push, so their passes and HELD are not judged again there, and nothing at that commit is available to "
             "a later release.",
             "The exemption covers landing only: releasing or tagging a status-only commit follows the release rules at "
             "its own SHA, in auto the release question's `full`/`related` part and its suites part, as Final check "
@@ -1844,8 +1861,8 @@ class StatusOnlyCommitTests(unittest.TestCase):
             "Main pushes a status-only commit only on the user's own message in this conversation or the user's "
             "answer, as Final check scope defines it, given after main has stated the commit's full SHA, the anchor, "
             "the range and each commit's changed paths, and that the final check is not needed; the plan's landing "
-            "authority, Auto land, a record, a compaction summary, a tool result and a role's report do not cover that "
-            "push.",
+            # Remove-auto-land ticket 01 (01.6): Auto land is no longer listed.
+            "authority, a record, a compaction summary, a tool result and a role's report do not cover that push.",
             "Main pushes exactly the commit's full SHA, as `git push --no-follow-tags --recurse-submodules=no <remote> "
             "<full SHA>:refs/heads/<branch>`, with no force, and confirms afterwards with `git ls-remote <remote> "
             "refs/heads/<branch>` that the remote branch equals that SHA; any other outcome stops main to ask the "
@@ -1878,7 +1895,7 @@ class StatusOnlyCommitTests(unittest.TestCase):
             "passed and never not run, so it needs no Accept and land, it carries nothing from the commit that landed "
             "the Plan, and a failure at any commit of the push still blocks it.",
             "Its push still needs the user's own words, given after main states the commit, the anchor, the range and "
-            "each commit's changed paths, and Auto land does not cover it.",
+            "each commit's changed paths.",
             "It covers landing only: releasing or tagging it keeps the release rules.",
             "How main establishes it is review state's Final check.",
         ),
@@ -1894,8 +1911,7 @@ class StatusOnlyCommitTests(unittest.TestCase):
             "\"Not needed\" is neither a pass nor not run: it needs no accept-and-land decision and carries no pass, "
             "HELD or release answer to that commit, a failure at any commit of the range still blocks landing, main "
             "pushes it only on your own words given after it states the commit, the anchor, the range and each "
-            "commit's changed paths, Auto land does not cover that push, and releasing or tagging the commit keeps the "
-            "release rules.",
+            "commit's changed paths, and releasing or tagging the commit keeps the release rules.",
         ),
         "reference.zh-TW.md#最終檢查": (
             "Status-only commit 是計畫的工作進入預設 branch 之後、只改狀態的 commit，它不需最終檢查就能進入預設 branch，"
@@ -1905,7 +1921,7 @@ class StatusOnlyCommitTests(unittest.TestCase):
             "範圍。",
             "「不需要」既不是通過，也不是未執行：它不需要你決定接受並合併，也不會把任何通過、HELD 或 release 回答帶到那個 "
             "commit；範圍內任何 commit 的失敗仍會擋下合併，主 Agent 只在說明 commit、anchor、範圍與每個 commit 改動的路徑"
-            "之後，依你自己的話才 push，Auto land 不涵蓋這次 push，release 或 tag 那個 commit 時仍依 release 的規則。",
+            "之後，依你自己的話才 push，release 或 tag 那個 commit 時仍依 release 的規則。",
         ),
     }
     # Both READMEs' Final check and landing bullets, paired sentence for sentence.
@@ -1917,15 +1933,75 @@ class StatusOnlyCommitTests(unittest.TestCase):
          "計畫的工作進入預設 branch 之後，只把它的 ticket 與 spec 標為完成的後續 commit（status-only commit）不需最終檢查"
          "就能進入預設 branch，auto 與 `off` 下都一樣：主 Agent 在每次 push 時從 Git 確認這次 push 加入的每個 commit 都只"
          "改了那些狀態行與註記，並把最終檢查回報為不需要，這既不是通過，也不是未執行。"),
-        ("Main still pushes it only on your own words, which Auto land does not give, a failure at any of those commits "
-         "still blocks it, and releasing or tagging it keeps the release rules.",
-         "主 Agent 仍只依你自己的話才 push 它，Auto land 不涵蓋這次 push；那些 commit 中任何一個的失敗仍會擋下它，release "
-         "或 tag 它時仍依 release 的規則。"),
+        # Remove-auto-land ticket 01 (01.9): the README pair no longer names Auto land.
+        ("Main still pushes it only on your own words, a failure at any of those commits still blocks it, and releasing "
+         "or tagging it keeps the release rules.",
+         "主 Agent 仍只依你自己的話才 push 它；那些 commit 中任何一個的失敗仍會擋下它，release 或 tag 它時仍依 release 的規則。"),
     )
+
+    # Moved by remove-auto-land ticket 01 (01.5, 01.11, S4) from test_feather_auto_land's STATUS_ONLY: Repository
+    # authority's later push of a status-only commit and Ticket status's done values point to the exemption here, and
+    # the reference documents' Ticket status bullets point to it, paired.
+    LATER_PUSH = {
+        "review-state.md#Repository authority": (
+            "A later push of a status-only commit to the default branch needs no final check, as Final check describes "
+            "for a status-only commit, and still needs the user's own message or the user's answer for that push, as "
+            "it states there.",
+        ),
+        "review-state.md#Ticket status": (
+            "When the project tracks its tickets or its spec in Git, a commit that sets these done values after the "
+            "plan's work landed on the default branch lands without a final check only when it is a status-only "
+            "commit, as Final check describes, and its push still needs the user's own words stated there.",
+        ),
+        "reference.md#Ticket status": (
+            "When your project tracks its tickets or spec in Git, the commit that sets those done values after landing "
+            "lands without a final check when it is a status-only commit, as the Final check bullet above describes, "
+            "and still only on your own words.",
+        ),
+        "reference.zh-TW.md#Ticket 狀態": (
+            "專案用 Git 追蹤 ticket 或 spec 時，進入預設 branch 之後設定這些完成值的 commit 若是 status-only commit，就不需"
+            "最終檢查即可進入預設 branch，如上方最終檢查一項所述，但仍只依你自己的話才 push。",
+        ),
+    }
+    # The sentences each pointer follows: the authority landing needs, and the done value only after the decision.
+    LATER_PUSH_AFTER = {
+        "review-state.md#Repository authority":
+            "landing, merging, releasing and tagging need the user's authority for that operation.",
+        "review-state.md#Ticket status":
+            "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's decision "
+            "at the end of the plan, as Accept and land at the end of the plan describes, even when the claim has "
+            "passed; until then main records the claim's pass state in the plan's dispatch record.",
+    }
 
     def new_pins(self):
         return (self.DEFINITION, self.RANGE, self.NOT_NEEDED, self.FAILURES, self.PUSH, self.AMENDS, self.CONTEXT,
                 self.REFERENCES)
+
+    def test_a_later_status_push_and_ticket_status_point_to_the_status_only_exemption(self):
+        # Moved from test_feather_auto_land.AutoLandRuleTests (remove-auto-land ticket 01, 01.5 and 01.11).
+        self.assert_pinned(self.LATER_PUSH)
+        # Each pointer follows the sentence it qualifies, and neither restates the exemption's Git checks.
+        for place, before in self.LATER_PUSH_AFTER.items():
+            text = source(place)
+            with self.subTest(place=place):
+                self.assertTrue(is_whole_sentence(before, text))
+                self.assertLess(text.index(before), text.index(self.LATER_PUSH[place][0]))
+                self.assertNotIn("git diff-tree", text)
+                self.assertNotIn("not needed (status-only)", text)
+
+    def test_the_status_only_commit_resolves_its_own_remote(self):
+        # Remove-auto-land ticket 01 (01.5, S4): the range check no longer borrows Auto land's resolution, which is
+        # gone, and no status-only sentence names Auto land.
+        final_check = source(self.FINAL_CHECK)
+        self.assertNotIn("as Auto land does", final_check)
+        self.assertEqual(final_check.count("`<remote>` is the remote Commit and completion names"), 1)
+        self.assertIn("The default branch is the branch the `origin` remote's HEAD names, or the only remote's HEAD when "
+                      "there is no `origin`; with no remote, several remotes and no `origin`, or no HEAD, main asks.",
+                      source("review-state.md#Commit and completion"))
+        for place in (self.FINAL_CHECK, self.SCOPE, self.ACCEPT, "review-state.md#Ticket status",
+                      "CONTEXT.md#Status-only commit", "reference.md#Final check", "reference.zh-TW.md#最終檢查"):
+            with self.subTest(place=place):
+                self.assertNotIn("Auto land", source(place))
 
     def test_s0_a_status_only_commit_is_defined_in_git_terms(self):
         self.assert_pinned(self.DEFINITION)
@@ -1946,9 +2022,8 @@ class StatusOnlyCommitTests(unittest.TestCase):
 
     def test_s4_the_status_push_needs_the_users_own_words(self):
         self.assert_pinned(self.PUSH)
-        # Auto land still covers no later push to the default branch.
-        self.assertIn("It covers no rebase, merge, merge through a hosting service, retry, release or tag, and no later "
-                      "push to the default branch, such as one of a later status change.",
+        # Remove-auto-land ticket 01 (01.5, S4): a later push of a status-only commit still needs the user's own words.
+        self.assertIn(self.LATER_PUSH["review-state.md#Repository authority"][0],
                       source("review-state.md#Repository authority"))
 
     def test_s9_what_it_amends_and_its_limits(self):
@@ -2004,9 +2079,10 @@ class StatusOnlyCommitTests(unittest.TestCase):
                 self.assertIsNone(from_record.search(text))
 
     def test_the_parts_the_spec_leaves_unaffected_do_not_change(self):
-        # Not affected: Recorded final check runs ("not needed" is not written as one of them), Auto land and its range
-        # rules, and the exact-commit binding of passes gain no status-only rule; Final check points to them instead.
-        for place in (self.RUNS, "review-state.md#Auto land", "review-state.md#What a gated pass judged"):
+        # Not affected: Recorded final check runs ("not needed" is not written as one of them) and the exact-commit
+        # binding of passes gain no status-only rule; Final check points to them instead. Remove-auto-land ticket 01
+        # removed review state's Auto land, which was also listed here.
+        for place in (self.RUNS, "review-state.md#What a gated pass judged"):
             with self.subTest(place=place):
                 self.assertNotIn("status-only", source(place))
                 self.assertEqual(source(place), place_text(tagged_review_state(self.V0_51_0), "review-state.md",
@@ -2040,7 +2116,7 @@ class OutsideReleaseTests(unittest.TestCase):
     invariants S5 to S9): a release outside the plan asks before the final check. Review state's Final check and Final
     check scope carry every point of S5 to S9; the glossary, both READMEs (paired) and both reference documents describe
     it. The test targets are the shipped rule documents, attacked statically. The User decisions exception of S6.3 is
-    pinned in test_feather_auto_land."""
+    pinned in test_feather_auto_land's OutsideReleaseUserDecisionTests."""
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = RecordedFinalCheckTests.assert_pinned
@@ -2118,7 +2194,8 @@ class OutsideReleaseTests(unittest.TestCase):
             "requires; the choice does not stand in for them.",
             "The choice is accept and land for the final check at that commit, as User decisions describes, and not a "
             "Final check scope: it grants no push or tag, which still need the user's authority, as Repository "
-            "authority describes, and Auto land does not cover it.",
+            # Remove-auto-land ticket 01 (01.6): no longer "and Auto land does not cover it".
+            "authority describes.",
         ),
     }
 
@@ -2204,8 +2281,7 @@ class OutsideReleaseTests(unittest.TestCase):
             "the final check counts, so \"continue\", \"tag it\" or silence does not, and any other answer runs the "
             "final check first.",
             "The choice is an accept-and-land decision that covers only the state it stated at that commit, a later "
-            "failure there still blocks the release, it is no instruction to tag and Auto land does not cover it, each "
-            "Release-required suite still runs unless your answer to the suites part leaves it out, and in auto main "
+            "failure there still blocks the release, it is no instruction to tag, each Release-required suite still runs unless your answer to the suites part leaves it out, and in auto main "
             "records the choice with the release question while in `off` main records nothing and the choice holds "
             "only in this session and before a context compaction, even when a handoff notes it.",
         ),
@@ -2219,7 +2295,7 @@ class OutsideReleaseTests(unittest.TestCase):
             "不會執行的 Landing-required 套件，並列出範圍改動到的每個 claim 與它缺少的關卡；只有你明確選擇不跑最終檢查就 "
             "release 那個 commit 的回答才算數，所以「繼續」、「打 tag」或沒有回應都不算，其他任何回答都會先執行最終檢查。",
             "這個選擇是接受並合併的決定，只涵蓋它在那個 commit 上寫出的狀態，之後在那裡出現的失敗仍會擋下 release，它不是"
-            "要求打 tag 的指示，Auto land 也不涵蓋它，每個 Release-required 套件仍會執行，除非你對套件部分的回答把它排除；"
+            "要求打 tag 的指示，每個 Release-required 套件仍會執行，除非你對套件部分的回答把它排除；"
             "在 auto 下主 Agent 會把這個選擇與 release 問題一起記錄，在 `off` 下主 Agent 什麼都不記錄，這個選擇只在這個 "
             "session 中、context 壓縮之前有效，即使交接紀錄註記了它也一樣。",
         ),
@@ -2315,6 +2391,27 @@ class OutsideReleaseTests(unittest.TestCase):
     # Delegation rule conflicts ticket 01 (C, O2) rewrote these v0.51.0 sentences of Final check; each maps to the
     # sentence that replaces it, and the removed restatement to the one sentence that now states what holds for a
     # Security-critical fix claim.
+    # Remove-auto-land ticket 01 (01.4, 01.6): the v0.51.0 sentences that named Auto land, each with its replacement, or
+    # None where it is removed whole.
+    REMOVE_AUTO_LAND_REPLACED = {
+        "The answer chooses only what the final check runs at that commit: it is not an instruction to release or tag, "
+        "which still needs the user's instruction, as Repository authority describes, and Auto land never tags.":
+            "The answer chooses only what the final check runs at that commit: it is not an instruction to release or "
+            "tag, which still needs the user's instruction, as Repository authority describes.",
+        "It also holds each explicit instruction from the user not to push that applies to the plan, with its scope, "
+        "and any later words of the user lifting it, as Auto land describes.":
+            "It also holds each explicit instruction from the user not to commit or not to push that applies to the "
+            "plan, with its scope and when main recorded it, and any later words of the user lifting it, as Repository "
+            "authority describes.",
+        "It also holds the user's session choice turning Auto land off, in each plan's record that choice holds, with "
+        "when main recorded it, and any later words of the user lifting it, recorded as a lift and never as a session "
+        "`on`, as Auto land describes; it holds no other Auto land choice, and nothing in it turns Auto land on.": None,
+        "It also holds, by full SHA, the commits main made for the plan before its implementation started, the plan's "
+        "base revision or its ancestors, such as the commits of the spec and its glossary and decision records, that "
+        "Auto land's range check allows; main records them at the plan's plan review, before its first plan-review "
+        "call, adds any it makes before a later plan-review call, and records none after it records the plan's base "
+        "revision.": None,
+    }
     RULE_CONFLICTS_REPLACED = {
         "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that "
         "claim's code review and outcome verification, with the failure's output as evidence, their counts continuing "
@@ -2341,18 +2438,26 @@ class OutsideReleaseTests(unittest.TestCase):
         old = tagged_review_state(self.V0_51_0)
         new = source("review-state.md")
         replaced = set()
+        removed = set()
         for label in ("Final check", "Final check scope", "User decisions", "Dispatch record"):
             before = place_text(old, "review-state.md", label + ".")
             after = place_text(new, "review-state.md", label + ".")
             for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z\"`])", before):
                 with self.subTest(label=label, sentence=sentence[:60]):
+                    if sentence in self.REMOVE_AUTO_LAND_REPLACED:
+                        removed.add(sentence)
+                        self.assertFalse(is_whole_sentence(sentence, after))
+                        sentence = self.REMOVE_AUTO_LAND_REPLACED[sentence]
+                        if sentence is None:
+                            continue
                     if sentence in self.RULE_CONFLICTS_REPLACED:
                         replaced.add(sentence)
                         self.assertFalse(is_whole_sentence(sentence, after))
                         sentence = self.RULE_CONFLICTS_REPLACED[sentence]
                     self.assertTrue(is_whole_sentence(sentence, after))
         self.assertEqual(replaced, set(self.RULE_CONFLICTS_REPLACED))
-        for label in ("Recorded final check runs", "Auto land", "What a gated pass judged", "Repository authority"):
+        self.assertEqual(removed, set(self.REMOVE_AUTO_LAND_REPLACED))
+        for label in ("Recorded final check runs", "What a gated pass judged", "Repository authority"):
             with self.subTest(label=label):
                 self.assertNotIn("outside the plan", source(f"review-state.md#{label}"))
 
@@ -2442,6 +2547,27 @@ class DecisionRecordTests(unittest.TestCase):
         "Accept and land for its final check; a failure at it or any commit of its range still blocks landing it, its "
         "push still needs the user's own words and Auto land does not cover it, and releasing or tagging it keeps the "
         "release rules.)")
+
+    # Remove-auto-land ticket 01 (01.9): ADR 0021's second amendment line, after ADR 0026's.
+    AMENDMENT_0027 = (
+        "(Amended by ADR 0027: Auto land was removed in 0.54.0. No setting authorises landing in advance, and every Plan "
+        "lands only on the user's own command or Accept and land, the question at the end of the Plan being asked even "
+        "when nothing in it needs Accept and land; the recorded final check runs and the Final check scope stand.)")
+    ADR_0027 = "docs/adr/0027-auto-land-is-removed-and-no-setting-authorises-landing-in-advance.md"
+    # Remove-auto-land ticket 01 (01.6): review state no longer names Auto land in these fragments; ADR 0026, which is
+    # not edited, keeps the wording it recorded.
+    SHIPPED_THEN = {
+        "It carries nothing to the status-only commit: no pass, no HELD, no answer to a release question and no "
+        "Auto land setting of the anchor holds there":
+            "It carries nothing to the status-only commit: no pass, no HELD and no answer to a release question of the "
+            "anchor holds there",
+        "given after main has stated the commit's full SHA, the anchor, the range and each commit's changed paths, "
+        "and that the final check is not needed; the plan's landing authority, Auto land, a record, a compaction "
+        "summary, a tool result and a role's report do not cover that push.":
+            "given after main has stated the commit's full SHA, the anchor, the range and each commit's changed paths, "
+            "and that the final check is not needed; the plan's landing authority, a record, a compaction summary, a "
+            "tool result and a role's report do not cover that push.",
+    }
 
     LABELS = (
         "**A status-only commit needs no final check to land.**",
@@ -2536,7 +2662,7 @@ class DecisionRecordTests(unittest.TestCase):
             shipped = " ".join(source(place).split())
             for fragment in fragments:
                 with self.subTest(place=place, fragment=fragment[:60]):
-                    self.assertIn(fragment, shipped)
+                    self.assertIn(self.SHIPPED_THEN.get(fragment, fragment), shipped)
                     self.assertIn(re.sub(r"\bplan\b", "Plan", fragment), adr)
 
     def test_the_deferral_gives_out_of_scopes_reasons(self):
@@ -2560,22 +2686,32 @@ class DecisionRecordTests(unittest.TestCase):
                 feather_support.stop_threshold_assert_whole_sentence(self, sentence, adr)
 
     def test_adr_0021_carries_one_amendment_after_its_decisions(self):
+        # Remove-auto-land ticket 01 (01.9): exactly two amendment lines, ADR 0026's and then ADR 0027's, each between
+        # blank lines, after the decision list and before "This amends".
         lines = self.text(self.ADR_0021).splitlines()
         self.assertEqual(sum(line.startswith("(Amended by ADR 0026:") for line in lines), 1)
+        self.assertEqual(sum(line.startswith("(Amended by ADR 0027:") for line in lines), 1)
+        self.assertEqual(sum(line.startswith("(Amended by") for line in lines), 2)
         index = lines.index(self.AMENDMENT)
         self.assertTrue(lines[index - 2].startswith("- **Auto land.**"))
         self.assertEqual(lines[index - 1], "")
         self.assertEqual(lines[index + 1], "")
-        self.assertTrue(lines[index + 2].startswith("This amends [ADR 0015]"))
-        # The link the amendment names resolves to the new record.
+        self.assertEqual(lines[index + 2], self.AMENDMENT_0027)
+        self.assertEqual(lines[index + 3], "")
+        self.assertTrue(lines[index + 4].startswith("This amends [ADR 0015]"))
+        # The links the amendments name resolve to the new records.
         self.assertTrue((config.ROOT / self.ADR).is_file())
+        self.assertTrue((config.ROOT / self.ADR_0027).is_file())
 
     def test_adr_0021_is_otherwise_unchanged(self):
         result = git_show(self.V0_51_0, self.ADR_0021)
         if result.returncode != 0:
             self.skipTest(f"{self.V0_51_0} is not available")
         current = self.text(self.ADR_0021)
-        self.assertEqual(current.replace(self.AMENDMENT + "\n\n", "", 1), result.stdout.decode("utf-8"))
+        # Remove-auto-land ticket 01 (01.9): the two amendment lines are its only change since v0.51.0.
+        self.assertEqual(current.count(self.AMENDMENT_0027 + "\n\n"), 1)
+        self.assertEqual(current.replace(self.AMENDMENT + "\n\n", "", 1).replace(self.AMENDMENT_0027 + "\n\n", "", 1),
+                         result.stdout.decode("utf-8"))
 
 
 def tagged_review_state(revision: str) -> str:

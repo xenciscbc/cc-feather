@@ -1,7 +1,15 @@
 """Final check reuse and Auto land ticket 03 (docs/specs/final-check-reuse-and-auto-land.md): the configuration tool
 saves, renders, shows, keeps and removes the Auto land setting per scope; its authority is written once in its
-template; review state lands under it only as S3 states; the /cc-feather:auto-land command, its procedure, the pointers
-to it, the setup document, the READMEs and the reference documents describe it."""
+template; the /cc-feather:auto-land command and its procedure describe it.
+
+Remove-auto-land ticket 01 (docs/specs/remove-auto-land.md, item 01.11) removed Auto land from the rules and the
+documents, and with it this module's pins of review state's Auto land bullet and its clauses in other bullets, of
+Repository authority, of the delegation and setup skills' pointers, of the setup document, the READMEs, the reference
+documents and the glossary: each was moved, adapted, to the module where the rule's other pins are, or deleted because
+the text it pinned is gone, whose absence those modules pin. The explicit no-commit or no-push instruction's pins are in
+test_feather_review_rules' RemoveAutoLandTests and the status-only push pins in test_feather_final_check's
+StatusOnlyCommitTests. What stays here is ticket 02's: the setting, the command, its manifest entry, its procedure and
+the template, and OutsideReleaseUserDecisionTests."""
 
 from __future__ import annotations
 
@@ -422,8 +430,9 @@ class AutoLandSettingTests(unittest.TestCase):
 
 
 class AutoLandRuleTests(unittest.TestCase):
-    """Items 21-30 and 33: review state, the glossary, the command, its procedure and the documents, pinned as whole
-    sentences in the places that state them."""
+    """Items 21-30 and 33: the command and its procedure, pinned as whole sentences in the places that state them.
+    Remove-auto-land ticket 01 moved or deleted the pins of review state, the glossary, the skills' pointers and the
+    documents, as the module's docstring states."""
 
     COMMAND = config.ROOT / "skills" / "auto-land" / "SKILL.md"
     PROCEDURE = config.ROOT / "skills" / "setup" / "references" / "auto-land.md"
@@ -458,73 +467,11 @@ class AutoLandRuleTests(unittest.TestCase):
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
     assert_pinned = feather_support.stop_threshold_assert_pinned
 
-    # Item 22 and S3: when and how main lands under Auto land, in review state.
-    LANDING = {
-        "review-state.md#Auto land": (
-            "Main lands under it only in auto, only while the setting in effect is `on`, and only when the list Accept "
-            "and land at the end of the plan describes has no claim that needs accept and land and no Unknown state "
-            "applies; otherwise main asks as Accept and land at the end of the plan describes.",
-            "Before landing, main confirms that each claim's reading set is unchanged, as it does before asking under "
-            "Accept and land at the end of the plan.",
-            "Main then resolves the remote default branch at push time from the remote itself, the remote Commit and "
-            "completion names, with `git ls-remote --symref <remote> HEAD`, which must name a branch, and reads its tip "
-            "with `git ls-remote <remote> refs/heads/<branch>`, which must print exactly one line, since an empty output "
-            "means the branch does not exist; the branch must exist and its tip must be an ancestor of the commit the "
-            "final check and the reviews judged, which `git merge-base --is-ancestor <tip> <judged commit>` shows only "
-            "by exiting 0.",
-            "Every commit `git rev-list <tip>..<judged commit>` lists must be either a commit main made for this plan "
-            "before its implementation started, that is the plan's base revision or an ancestor of it, that the plan's "
-            "dispatch record records as such and whose content plan review read at the plan's base revision, such as "
-            "the spec and its glossary and decision records, or a commit after the plan's base revision inside the "
-            "range a completed code review of a claim or fix claim of this plan judged; no cancelled claim's commit may "
-            "be among them.",
-            "Main then pushes exactly the judged commit's full SHA to that branch, as `git push --no-follow-tags "
-            "--recurse-submodules=no <remote> <full SHA>:refs/heads/<branch>`, with no force, `--force-with-lease`, `+` "
-            "refspec, tag, `--mirror`, `--all` or other refspec, so that it succeeds only as a fast-forward, and "
-            "afterwards confirms with `git ls-remote <remote> refs/heads/<branch>` that the remote branch equals that "
-            "SHA.",
-            "Any other outcome stops main to ask the user, reporting the error: a remote default branch that cannot be "
-            "resolved or does not exist, a tip that is not an ancestor of the judged commit, a commit the range check "
-            "does not allow, a push that is not a fast-forward, a protected branch, any refusal or error, or a remote "
-            "branch that differs from that SHA afterwards; main does not rebase, merge, force or retry.",
-            "In off, Auto land has no effect: main asks as Accept and land at the end of the plan describes for off.",
-        ),
-        "review-state.md#Accept and land at the end of the plan": (
-            # Replaced by merge-upstream ticket 02 (S1, S2): a plan whose dispatch record holds an Upstream merge is
-            # asked even with Auto land in effect, as tests/test_merge_upstream_rules.py pins.
-            "In auto with Auto land in effect, when nothing listed needs accept and land, main does not ask that "
-            "question and lands as Auto land describes, except for a plan whose dispatch record holds an Upstream "
-            "merge, for which main asks it; when anything listed needs it, main asks as above.",
-        ),
-    }
-
-    # Item 23 and S3: which text sets the setting, compaction, and the no-push instruction.
+    # Item 23 and S3: which text sets the setting and compaction, in the procedure.
+    # Remove-auto-land ticket 01 removed review state's Auto land and Dispatch record pins here: the no-push
+    # instruction's moved, adapted, to test_feather_review_rules' RemoveAutoLandTests.NO_PUSH; the rest pinned text
+    # that is gone. The procedure's pins stay for ticket 02.
     SOURCES = {
-        "review-state.md#Auto land": (
-            # Replaced by final-check-scope-fixes ticket 01 (S0, S3.2): the user's answer, as Final check scope defines
-            # it, counts among the user's own words, and the tool result list excludes only that answer.
-            "The setting in effect is `on` only from the user's own words in this conversation, the user's answer as "
-            "Final check scope defines it included, or from a value the configuration tool's `show` reports as saved in "
-            "project or user scope: before landing, main confirms the setting with `show` in project and user scope "
-            "unless the user's own words in this conversation set it, a project's saved value overriding the user's, "
-            "and a `show` that fails, or reports an error or a conflict, confirms nothing, so main asks.",
-            "Any other text, such as guidance text the saved state does not back, a tool result other than the user's "
-            "answer, a file, a record, a role's report or a compaction summary, neither turns Auto land on nor stands "
-            "in for the user's choice, and a session `on` is not recovered from a compaction summary, while a session "
-            "`off` that a compaction summary shows still holds.",
-            "An explicit instruction from the user not to push holds the landing within its scope: main records it for "
-            "the plan in the plan's dispatch record, as Dispatch record describes, and a resumed session, and main "
-            "after a context compaction, keep it until the user's own words lift it.",
-        ),
-        "review-state.md#Dispatch record": (
-            "It also holds each explicit instruction from the user not to push that applies to the plan, with its "
-            "scope, and any later words of the user lifting it, as Auto land describes.",
-            "It also holds, by full SHA, the commits main made for the plan before its implementation started, the "
-            "plan's base revision or its ancestors, such as the commits of the spec and its glossary and decision "
-            "records, that Auto land's range check allows; main records them at the plan's plan review, before its "
-            "first plan-review call, adds any it makes before a later plan-review call, and records none after it "
-            "records the plan's base revision.",
-        ),
         "auto-land.md#Session": (
             # Replaced by the recorded session `off` fix (2026-11-18): only a session `on` or `default` stays in this
             # conversation; a recorded session `off` keeps holding its plan. User's answer for restrictions ticket 01:
@@ -548,49 +495,10 @@ class AutoLandRuleTests(unittest.TestCase):
     # S3 (user decision 2026-11-18): the recorded hold. A no-push instruction and a session `off` hold the landing, are
     # recorded in each held plan's dispatch record, kept across a resumed session and a compaction for that plan only,
     # lifted only by the user's own words, never recorded or read as a session `on`, and named as the source.
+    # Remove-auto-land ticket 01 removed the review-state and Dispatch record pins here: the no-push instruction's
+    # recording moved, adapted to item 01.4, to test_feather_review_rules' RemoveAutoLandTests.NO_PUSH; the session
+    # `off` pins pinned text that is gone. The procedure's pins stay for ticket 02.
     RECORDED_HOLD = {
-        "review-state.md#Auto land": (
-            # F1: the only records that affect Auto land can only hold landing. Merge upstream ticket 02: an Upstream
-            # merge entry is named beside the hold, so this sentence agrees with Auto land's Upstream merge sentence.
-            "The only records that affect Auto land are a hold a plan's dispatch record keeps, as the next sentences "
-            "state, and an Upstream merge entry, as stated above, and each, an Upstream merge entry like a hold, can "
-            "only hold landing: no record turns Auto land on or stands in for the user's choice to turn it on.",
-            # F2: a session `off` holds every plan in this conversation, recorded when and where S3 states.
-            "The user's session choice turning Auto land off holds the landing of every plan in this conversation in "
-            "the same way.",
-            "Main records an instruction not to push, or a session `off`, in the dispatch record of each plan it holds, "
-            "at the first point between review calls after the user gives it and before the decision at the end of the "
-            "plan, and in any dispatch record it creates while it is in effect; a resumed session, and main after a "
-            "context compaction, keep it for that plan only, and a session `off` that a compaction summary shows still "
-            "holds: while either the record or the summary shows it, it holds.",
-            # F1: the record holds only holds and lifts, never a session `on`.
-            "The dispatch record holds only these holds and the user's words lifting them, recorded as a lift and never "
-            "as a session `on`.",
-            # F5: the order of resolution.
-            "For a plan whose dispatch record keeps a session `off`, that hold comes after this conversation's session "
-            "choice and before the saved values, in the order the Auto land procedure's Effect in this session states.",
-            # F3: what lifts it, and what never does. Replaced by final-check-scope-fixes ticket 01 (S0, S3.3): the
-            # user's answer counts among the user's own words, and the tool result excludes only that answer.
-            "A recorded hold is lifted only by the user's own words in this conversation, the user's answer as Final "
-            "check scope defines it included; for a session `off`, those are a session `on` or `default`, words that "
-            "expressly lift it, or saving `on` in project or user scope in this conversation, and saving `off` or "
-            "`default` does not lift it.",
-            "A value saved before this conversation, guidance text, a tool result other than the user's answer, another "
-            "plan's record, a role's report or a compaction summary never lifts it.",
-            # F1: a lift only ends the hold.
-            "Main records the lift in the plan's dispatch record, and a lift only ends the hold: the setting in effect is "
-            "then resolved again from this conversation's session choice and the saved values, and confirmed with "
-            "`show`.",
-            # F4: the source.
-            "Whenever main states the setting in effect, it names a recorded session `off` as its source, with when it "
-            "was recorded and how to lift it.",
-        ),
-        "review-state.md#Dispatch record": (
-            "It also holds the user's session choice turning Auto land off, in each plan's record that choice holds, "
-            "with when main recorded it, and any later words of the user lifting it, recorded as a lift and never as a "
-            "session `on`, as Auto land describes; it holds no other Auto land choice, and nothing in it turns Auto "
-            "land on.",
-        ),
         "auto-land.md#Value and scope": (
             "In project or user scope, `default` removes the setting saved in that scope; without a scope or with "
             "`session`, it drops an earlier session choice in this conversation and lifts a session `off` a plan's "
@@ -608,8 +516,9 @@ class AutoLandRuleTests(unittest.TestCase):
             "in this conversation, and the setting in effect is resolved again from a recorded hold and the saved "
             "choices in that order, so this session uses what a new session would.",
             # Delegation rule conflicts ticket 03 (D3, S4.1): the procedure no longer restates how a recorded hold is
-            # lifted; it points to review state's Auto land, whose sentences are pinned above under
-            # "review-state.md#Auto land", and has main read review state in full before it applies or records a lift.
+            # lifted; it points to review state's Auto land, whose sentences were pinned in this module until
+            # remove-auto-land ticket 01 removed that bullet, and has main read review state in full before it applies
+            # or records a lift.
             "How a recorded session `off` is lifted, which words lift it and which never do, and what main records and "
             "resolves after a lift, are as [review state](../../delegation/references/review-state.md)'s Auto land "
             "states.",
@@ -621,210 +530,26 @@ class AutoLandRuleTests(unittest.TestCase):
             "Whenever main states the setting in effect, it names a recorded session `off` as its source, with when it "
             "was recorded and how to lift it.",
         ),
-        "setup.md#section": (
-            "Without a scope, or with `session`, it sets the session choice and writes no configuration file; a session "
-            "`off` is recorded in the Dispatch record of each Plan it holds.",
-            "In a session, the setting in effect is the user's session choice, then, for a Plan, a session `off` that "
-            # User's answer for restrictions ticket 01: the user's answer is among the user's own words.
-            "Plan's Dispatch record keeps, then the project's saved choice, then the user's, then off; a session choice "
-            "comes only from the user's own words in this conversation, the user's answer to one of main's questions "
-            "included, and is not written into a handoff, and a session `on` is not recovered from a compaction "
-            "summary.",
-            "A session `off` holds every Plan in this conversation: main records it, like an instruction not to push, "
-            "in the Dispatch record of each Plan it holds, and a resumed session, and main after a context compaction, "
-            "keep it for that Plan only.",
-            "Only the user's own words in this conversation, the user's answer to one of main's questions included, "
-            "lift it: a session `on` or `default`, words that expressly lift it, or saving `on` in project or user "
-            "scope; saving `off` or `default` does not, and a lift only ends the hold, after which the setting in "
-            "effect is resolved again and confirmed with `show`.",
-            "Whenever main states the setting in effect, it names a recorded session `off` as its source, with when it "
-            "was recorded and how to lift it.",
-        ),
-        "CONTEXT.md#Dispatch record": (
-            "For Auto land it holds only the holds that apply to the Plan, each explicit instruction not to push and the "
-            "user's session choice turning Auto land off, and the user's words lifting them, recorded as a lift and "
-            # User's answer for restrictions ticket 01: as the spec's Further Notes "Glossary" states.
-            "never as a session `on`; a hold can only hold landing, never turn Auto land on, and a resumed session, and "
-            "main after a context compaction, keep it for that Plan only until the user's own words in this "
-            "conversation, a User's answer included, lift it.",
-        ),
-        "CONTEXT.md#Auto land": (
-            "The user's session choice turning it off overrides it the same way for every Plan in this conversation: "
-            "main records either in the Dispatch record of each Plan it holds, and that record keeps holding the Plan "
-            "until the user's own words in this conversation, a User's answer included, lift it.",
-        ),
     }
     # Places that describe Auto land, where no text may say a session `off` writes nothing or never crosses into a
     # resumed session.
-    AUTO_LAND_PLACES = ("auto-land SKILL.md", "auto-land.md", "README.md#section", "README.zh-TW.md#section",
-                        "reference.md#section", "reference.zh-TW.md#section", "setup.md#section",
-                        "review-state.md#Auto land", "CONTEXT.md#Auto land")
+    # Remove-auto-land ticket 01: the documents, review state and the glossary no longer describe Auto land, so only
+    # the command and its procedure remain.
+    AUTO_LAND_PLACES = ("auto-land SKILL.md", "auto-land.md")
     SESSION_OFF_CLAIMS = ("writes nothing", "writes no file", "runs no tool", "applies to this session only",
                           "A session choice does not carry into a new or resumed session", "nor is a session `off`",
                           "only in this conversation, a new or resumed session uses the saved choice,",
                           "不寫入任何檔案", "時只用於這個 session", "session 選擇不會帶到新的或恢復的 session")
 
-    # Items 24 and 33: one push only, later status changes, postconditions and pull requests.
-    ONE_PUSH = {
-        "review-state.md#Repository authority": (
-            "In auto, Auto land in effect is that authority, given in advance, for one operation only: the push of the "
-            "judged commit to the remote default branch that Auto land describes.",
-            "It covers no rebase, merge, merge through a hosting service, retry, release or tag, and no later push to "
-            "the default branch, such as one of a later status change.",
-        ),
-        "review-state.md#Auto land": (
-            "A pull request main opened is never merged through the hosting service: main reports its state as it "
-            "observes it, such as closed as merged by the push.",
-        ),
-    }
-
-    # Status commits and outside releases ticket 01 (S1.4, S4): Repository authority's later status push and Ticket
-    # status's done values point to the status-only exemption in Final check; Auto land still covers no later status
-    # push (ONE_PUSH), and the documents' Ticket status bullets point to the exemption, paired.
-    STATUS_ONLY = {
-        "review-state.md#Repository authority": (
-            "A later push of a status-only commit to the default branch needs no final check, as Final check describes "
-            "for a status-only commit, and still needs the user's own message or the user's answer for that push, as "
-            "it states there.",
-        ),
-        "review-state.md#Ticket status": (
-            "When the project tracks its tickets or its spec in Git, a commit that sets these done values after the "
-            "plan's work landed on the default branch lands without a final check only when it is a status-only "
-            "commit, as Final check describes, and its push still needs the user's own words stated there.",
-        ),
-        "reference.md#Ticket status": (
-            "When your project tracks its tickets or spec in Git, the commit that sets those done values after landing "
-            "lands without a final check when it is a status-only commit, as the Final check bullet above describes, "
-            "and still only on your own words.",
-        ),
-        "reference.zh-TW.md#Ticket 狀態": (
-            "專案用 Git 追蹤 ticket 或 spec 時，進入預設 branch 之後設定這些完成值的 commit 若是 status-only commit，就不需"
-            "最終檢查即可進入預設 branch，如上方最終檢查一項所述，但仍只依你自己的話才 push。",
-        ),
-    }
-
-    # Item 27: after an automatic landing.
-    AFTER = {
-        "review-state.md#Auto land": (
-            "After an automatic landing, main sets each of the plan's tickets to its done value with a note naming the "
-            "landed commit, as Ticket status describes, except a ticket whose postcondition has not held, which stays "
-            "unfinished as Postconditions describes; completes an active handoff for the work; and reports the landed "
-            "commit, the final check's scope and result, as Final check scope and Recorded final check runs describe, "
-            "each claim's passes, the dropped resource-risk proposals and the Follow-up record.",
-            "Non-blocking findings do not hold the landing, and main does not delete branches.",
-        ),
-    }
-
-    # Items 25 and 29: the sentences that said landing waits for the user's decision now allow Auto land.
-    DECISION = {
-        "review-state.md#Ticket status": (
-            "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's decision "
-            "at the end of the plan, as Accept and land at the end of the plan describes, or after main landed the plan "
-            "under Auto land, as Auto land describes, even when the claim has passed; until then main records the "
-            "claim's pass state in the plan's dispatch record.",
-        ),
-        "CONTEXT.md#Acceptance gate": (
-            "In the Automatic flow, a Plan's Claims are landed only after the user's decision at the end of the Plan, "
-            "which records Accept and land only for the Claims that need it, or, when nothing needs Accept and land, by "
-            "main without asking while Auto land is in effect, and their tickets are set to a done value only after "
-            "that decision or that landing.",
-        ),
-        "CONTEXT.md#Accept and land": (
-            "Landing as it stands is recorded as Accept and land only for the Claims that need it; when nothing listed "
-            "needs it, the question is only the user's authority to land, which Auto land gives in advance, so that "
-            "with Auto land in effect main lands without asking.",
-        ),
-    }
-
-    # Item 22: with Auto land off, and in off, the current rules hold.
-    KEPT = {
-        "review-state.md#Accept and land at the end of the plan": (
-            "Main asks the user once, after every claim's code review and outcome verification, the final check and the "
-            "Adversarial reviews at the final commit have run or are recorded as not run, before landing or release, "
-            "and it asks even when no claim needs accept and land.",
-            "When nothing listed needs it, the question is only the user's authority to land, which landing needs as "
-            "Repository authority describes, and nothing is recorded as accept and land.",
-            "These rules of the decision at the end hold in auto only: in off, main asks at the time stated above, only "
-            "for claims that need accept and land, and builds the list only from the review results it received in this "
-            "session.",
-        ),
-        "review-state.md#Repository authority": (
-            "Opening a pull request is not permission to merge it, and a pass is a condition for landing or release, not "
-            "a request to perform either: landing, merging, releasing and tagging need the user's authority for that "
-            "operation.",
-            "An explicit user instruction not to commit or not to push overrides this authority within its scope; when "
-            "it leaves a gated call without the commit it needs, main reports the claim blocked rather than reviewing an "
-            "uncommitted workspace.",
-        ),
-    }
-
-    # Item 26: the limits, where the rule is and in the setup document.
-    # Replaced by the recorded session `off` fix (2026-11-18, F7): only a no-push instruction or a session `off` a
-    # compaction dropped before main recorded it is not recovered, and a recorded hold applies only where that plan's
-    # dispatch record is read.
-    LIMITS = {
-        "review-state.md#Auto land": (
-            "Auto land has limits this flow does not check: a project-scope `on` is written into the project's "
-            "instruction file, which is usually committed, and under the trusted-repository model it counts as the "
-            "user's choice, so every clone that loads it lands with its own push rights; of an instruction not to push "
-            "or a session `off`, only one that a context compaction dropped before main recorded it is not recovered; "
-            "a recorded hold applies only where that plan's dispatch record is read, so a session in another checkout "
-            "or worktree, one that names the plan differently, or a plan main starts after a compaction dropped the "
-            "session `off` from this conversation, does not see it; and Auto land relies on the "
-            "decision at the end of the plan being built correctly from the plan's dispatch record and main's own "
-            "observations.",
-        ),
-        "setup.md#section": (
-            "A project-scope `on` is written into the project's instruction file, which is usually committed: under the "
-            "trusted-repository model it counts as the user's choice, so every clone that loads it lands with its own "
-            "push rights.",
-            "Of an instruction not to push or a session `off`, only one that a context compaction dropped before main "
-            "recorded it is not recovered.",
-            "A recorded hold applies only where that Plan's Dispatch record is read: a session in another checkout or "
-            "worktree, one that names the Plan differently, or a Plan main starts after a compaction dropped the "
-            "session `off` from this conversation, does not see it.",
-        ),
-    }
-
-    def test_review_state_lands_only_as_s3_states(self):
-        self.assert_pinned(self.LANDING)
-
     def test_only_the_users_words_or_a_saved_value_set_it_and_a_no_push_instruction_holds_it(self):
         self.assert_pinned(self.SOURCES)
-
-    def test_it_authorises_one_push_only(self):
-        self.assert_pinned(self.ONE_PUSH)
-
-    def test_after_an_automatic_landing(self):
-        self.assert_pinned(self.AFTER)
-
-    def test_a_later_status_push_and_ticket_status_point_to_the_status_only_exemption(self):
-        self.assert_pinned(self.STATUS_ONLY)
-        self.assert_pinned(self.ONE_PUSH)
-        # Each pointer follows the sentence it qualifies, and neither restates the exemption's Git checks.
-        for place, before in (("review-state.md#Repository authority", self.ONE_PUSH[
-                                  "review-state.md#Repository authority"][1]),
-                              ("review-state.md#Ticket status", self.DECISION["review-state.md#Ticket status"][0])):
-            text = self.source(place)
-            with self.subTest(place=place):
-                self.assertLess(text.index(before), text.index(self.STATUS_ONLY[place][0]))
-                self.assertNotIn("git diff-tree", text)
-                self.assertNotIn("not needed (status-only)", text)
-
-    def test_the_decision_sentences_allow_auto_land(self):
-        self.assert_pinned(self.DECISION)
-
-    def test_without_auto_land_and_in_off_the_current_rules_hold(self):
-        self.assert_pinned(self.KEPT)
-
-    def test_the_limits_are_stated_where_the_rule_is_and_in_the_setup_document(self):
-        self.assert_pinned(self.LIMITS)
 
     def test_a_session_off_and_a_no_push_instruction_are_recorded_holds(self):
         self.assert_pinned(self.RECORDED_HOLD)
 
-    # Delegation rule conflicts ticket 03 (D3, S4.2): the lift rule the procedure restated, now only in review state's
-    # Auto land (RECORDED_HOLD pins it there); no sentence of the procedure points to Effect in this session for it.
+    # Delegation rule conflicts ticket 03 (D3, S4.2): the lift rule the procedure restated, then only in review state's
+    # Auto land, which remove-auto-land ticket 01 removed; no sentence of the procedure points to Effect in this session
+    # for it.
     LIFT_RESTATED = (
         "A recorded session `off` holds only the plan whose dispatch record keeps it",
         "Saving `off` or `default` does not lift it",
@@ -837,11 +562,7 @@ class AutoLandRuleTests(unittest.TestCase):
         for phrase in self.LIFT_RESTATED:
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, procedure)
-        owner = " ".join(self.source("review-state.md#Auto land").split())
-        for phrase in ("A recorded hold is lifted only by the user's own words in this conversation",
-                       "never lifts it", "Main records the lift in the plan's dispatch record"):
-            with self.subTest(owner=phrase):
-                self.assertIn(phrase, owner)
+        # Remove-auto-land ticket 01 removed review state's Auto land, the owner these phrases were pinned in.
 
     def test_no_auto_land_text_says_a_session_off_writes_nothing_or_stays_in_this_session(self):
         for place in self.AUTO_LAND_PLACES:
@@ -851,7 +572,7 @@ class AutoLandRuleTests(unittest.TestCase):
                     self.assertNotIn(claim, text)
 
     def test_the_recorded_hold_comes_after_the_session_choice_and_before_the_saved_scopes(self):
-        # F5: the order of resolution in the procedure, review state and the setup document.
+        # F5: the order of resolution in the procedure.
         effect = " ".join(self.source("auto-land.md#Effect in this session").split())
         order = [effect.index(part) for part in (
             "the user's session choice in this conversation;",
@@ -859,25 +580,7 @@ class AutoLandRuleTests(unittest.TestCase):
             "otherwise the choice saved in project scope;", "otherwise the choice saved in user scope;",
             "otherwise off.")]
         self.assertEqual(order, sorted(order))
-        setup = " ".join(self.source("setup.md#section").split())
-        order = [setup.index(part) for part in (
-            "the setting in effect is the user's session choice,",
-            "then, for a Plan, a session `off` that Plan's Dispatch record keeps,",
-            "then the project's saved choice,", "then the user's, then off;")]
-        self.assertEqual(order, sorted(order))
-
-    def test_the_auto_land_bullet_follows_repository_authority(self):
-        text = (feather_support.REVIEW_RULES_REFERENCES / "review-state.md").read_text(encoding="utf-8")
-        labels = [line.split("**", 2)[1] for line in text.splitlines() if line.startswith("- **")]
-        self.assertEqual(labels.count("Auto land."), 1)
-        self.assertEqual(labels.index("Auto land."), labels.index("Repository authority.") + 1)
-
-    def test_the_glossary_defines_auto_land(self):
-        entry = self.source("CONTEXT.md#Auto land")
-        for phrase in ("off by default", "standing authority to land", "never release or tagging",
-                       "an explicit instruction not to push overrides it", "It applies in auto only."):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, entry)
+        # Remove-auto-land ticket 01 removed the setup document's description of the order.
 
     def test_the_users_answer_is_pointed_to_and_only_it_is_excepted_from_tool_results(self):
         # Final-check-scope-fixes ticket 01 (S0, S3.2, S3.3): Auto land and its procedure point to the user's answer as
@@ -885,7 +588,8 @@ class AutoLandRuleTests(unittest.TestCase):
         # among what never turns Auto land on, stands in for the user's choice or lifts a hold excepts only that answer.
         # Delegation rule conflicts ticket 03 (D3): Effect in this session no longer states who lifts a recorded hold, so
         # it no longer names the user's answer; it still restates no definition and lists no other tool result.
-        places = ("review-state.md#Auto land", "auto-land.md#Session", "auto-land.md#Effect in this session")
+        # Remove-auto-land ticket 01 removed review state's Auto land from these places.
+        places = ("auto-land.md#Session", "auto-land.md#Effect in this session")
         for place in places:
             text = " ".join(self.source(place).split())
             with self.subTest(place=place):
@@ -968,24 +672,12 @@ class AutoLandRuleTests(unittest.TestCase):
             "Auto land is a model instruction, not a hook-enforced check.",
         ),
     }
-    POINTER_PINS = {
-        "delegation SKILL.md": (
-            "For a request to turn Auto land on or off, follow [the Auto land procedure](../setup/references/auto-land.md), "
-            "as `/cc-feather:auto-land` does.",
-        ),
-        "setup SKILL.md": (
-            "Also includes an optional saved Auto land setting, default off, rendered in the instruction file only while "
-            "one is saved.",
-            "Dedicated auto-land follows [the Auto land procedure](references/auto-land.md): no scope/session is a "
-            "conversation choice, while project/user saves the setting only when delegation is installed, and a request "
-            "for it never installs delegation.",
-        ),
-    }
 
     def test_command_procedure_and_pointers(self):
         self.assert_pinned(self.COMMAND_PINS)
         self.assert_pinned(self.PROCEDURE_PINS)
-        self.assert_pinned(self.POINTER_PINS)
+        # Remove-auto-land ticket 01 moved the delegation and setup skills' pointers, adapted to item 01.7, to
+        # test_feather_review_rules' RemoveAutoLandTests.
         link = "[the authority's template](../../../templates/auto-land.md)"
         self.assertIn(link, self.source("auto-land.md"))
         self.assertEqual((self.PROCEDURE.parent / "../../../templates/auto-land.md").resolve(), TEMPLATE.resolve())
@@ -993,8 +685,7 @@ class AutoLandRuleTests(unittest.TestCase):
     def test_the_authority_is_written_once(self):
         # ADR 0017: the command, its procedure and the documents describe the template without restating it.
         for place in ("auto-land SKILL.md", "auto-land.md", "README.md#section", "reference.md#section",
-                      "setup.md#section", "delegation SKILL.md", "setup SKILL.md",
-                      "review-state.md#Auto land"):
+                      "setup.md#section", "delegation SKILL.md", "setup SKILL.md"):
             text = " ".join(self.source(place).split())
             for sentence in AUTHORITY_SENTENCES:
                 with self.subTest(place=place, sentence=sentence[:50]):
@@ -1007,121 +698,11 @@ class AutoLandRuleTests(unittest.TestCase):
                 self.assertNotIn("cc-feather:auto-land", text)
                 self.assertNotIn("references/auto-land.md", text)
 
-    # Item 30: the setup document, both READMEs and both reference documents.
-
-    SETUP_PINS = {
-        "setup.md#section": (
-            "It is off by default.",
-            "`review --auto-land <on|off|default>` saves it in project or user scope, alone or together with "
-            "`--review-mode`, `--stop-threshold` and `--related-tests`, through the usual preview and `--apply "
-            "--expected-plan` steps; it needs the delegation component installed in that scope, and `default` removes "
-            "the saved setting.",
-            "A project can save `off` to override a user `on`; in user scope `off` is the default and saves nothing.",
-            "`/cc-feather:auto-land <on|off|default> [session|project|user]` is the command for it, and a "
-            "natural-language request follows the same procedure (`skills/setup/references/auto-land.md`).",
-            "A scope without a saved setting has no such text, so its guidance and state stay byte-identical to what "
-            "0.36.0 writes.",
-            "`show` and `check` report `auto_land`, which is the saved setting or `off`, and `auto_land_set`, which is "
-            "false when none is saved; session export is unchanged.",
-            "Main lands under it only in auto, only when nothing in the decision at the end of the Plan needs Accept "
-            "and land and no Unknown state applies, and only by pushing the full SHA of the commit the final check and "
-            "the reviews judged to the remote default branch, which it resolves from the remote at push time, with no "
-            "force, tag or submodule push, after checking that every commit it lands belongs to the Plan; afterwards it "
-            "confirms that the remote branch equals that SHA.",
-            "In off, Auto land has no effect.",
-        ),
-    }
-    README_PAIRS = (
-        ("Auto land is your standing authority, given in advance, for main to land a plan in auto without asking when "
-         "nothing in the decision at the end of the plan needs your accept-and-land decision.",
-         "自動合併（Auto land）是你事先給主 Agent 的常設授權：在 auto 下，計畫最後的決定裡沒有任何項目需要你決定接受並合併時，主 Agent 不再詢問，直接合併計畫。"),
-        ("It is off by default.", "預設關閉。"),
-        # Replaced by the recorded session `off` fix (2026-11-18): no configuration file, and not "only" this session.
-        ("Without a scope (or with `session`) it applies to this session and writes no configuration file; `project` "
-         "or `user` saves it in an existing delegation installation of that scope, and it never installs delegation.",
-         "不帶範圍（或加 `session`）時用於這個 session，不寫入任何設定檔；加 `project` 或 `user` 時，會儲存到該範圍既有的 agent 分派安裝，它絕不會安裝 agent 分派。"),
-        ("Main uses your session choice, then the project's saved choice, then the user's, then off, so a project's "
-         "`off` overrides a user's `on`; main never changes it on its own.",
-         "主 Agent 依序採用你在這個 session 的選擇、專案儲存的選擇、使用者儲存的選擇，最後才是關閉，所以專案的 `off` 會覆蓋使用者的 `on`；主 Agent 絕不自行更改。"),
-        # The recorded session `off` (2026-11-18): it holds every plan, is recorded, takes part in the order and is
-        # lifted only by your own words.
-        ("A session `off` also holds every plan in this conversation: main records it in each such plan's dispatch "
-         "record, and for that plan it then comes after your session choice and before the saved choices, in a resumed "
-         "session and after a context compaction too.",
-         "session 的 `off` 也會擋住這個對話中的每個計畫：主 Agent 會把它記在每個這類計畫的 dispatch 紀錄中，之後對那個計畫而言，它排在你的 session 選擇之後、儲存的選擇之前，在恢復的 session 中與 context 壓縮之後也一樣。"),
-        # User's answer for restrictions ticket 01: your answer to one of main's questions is among your own words.
-        ("Only your own words in this conversation, your answer to one of main's questions included, lift it: a "
-         "session `on` or `default`, an express lift, or saving `on`; saving `off` or `default` does not, and whenever "
-         "main states the setting, it names a recorded `off` as the source, with when it was recorded and how to lift "
-         "it.",
-         "只有你在這個對話中親口說的話（包括你對主 Agent 提問的回答）能解除它：session 的 `on` 或 `default`、明確解除，或儲存 `on`；儲存 `off` 或 `default` 不會解除它，而且主 Agent 每次說明目前的設定時，都會指出來源是記錄下來的 `off`，以及它記錄的時間與解除方式。"),
-    )
-    README_ONLY_PAIRS = (
-        ("Main lands under it only by pushing the commit the final check and the reviews judged to the default branch "
-         "as a fast-forward, and stops to ask when that push cannot be made; release and tagging stay yours, and an "
-         "instruction not to push holds it.",
-         "主 Agent 只會把最終檢查與審查判斷過的 commit 以 fast-forward 推送到預設 branch 來合併，無法這樣推送時就停下來問你；release 與 tag 仍由你決定，不推送的指示會擋住它。"),
-        ("A project-scope `on` is usually committed with the project's instruction file, so every clone that loads it "
-         "lands with its own push rights.",
-         "專案範圍的 `on` 通常會隨專案的指示檔一起 commit，所以每個載入它的 clone 都會用自己的推送權限合併。"),
-    )
-    REFERENCE_PAIRS = (
-        ("`/cc-feather:auto-land` sets it, or asking main in your own words does the same.",
-         "用 `/cc-feather:auto-land` 設定，或用自己的話請主 Agent 設定，效果相同。"),
-        ("Before landing, main confirms a saved choice with the configuration tool's `show`, and no other text turns "
-         "Auto land on.",
-         "合併前，主 Agent 會用設定工具的 `show` 確認儲存的選擇，其他任何文字都不會開啟自動合併。"),
-        ("A push that cannot fast-forward, a protected branch or any refusal stops main to ask, and main never rebases, "
-         "merges, merges a pull request through the hosting service or retries.",
-         "無法 fast-forward、branch 受保護或任何拒絕，都會讓主 Agent 停下來問你；主 Agent 絕不 rebase、merge、透過代管服務合併 pull request 或重試。"),
-        ("In `off`, Auto land has no effect.", "在 `off` 下，自動合併沒有作用。"),
-        ("A project-scope `on` is usually committed with the project's instruction file, so every clone that loads it "
-         "lands with its own push rights, and an instruction not to push that a context compaction dropped before main "
-         "recorded it is not recovered.",
-         "專案範圍的 `on` 通常會隨專案的指示檔一起 commit，所以每個載入它的 clone 都會用自己的推送權限合併；在主 Agent 記錄之前就被 context 壓縮丟掉的不推送指示，不會被恢復。"),
-        # The recorded session `off` (2026-11-18): a new sentence beside the pinned one, for its limits (F7).
-        ("Neither is a session `off` that a compaction dropped before main recorded it, and a recorded hold applies "
-         "only where that plan's dispatch record is read: not in another checkout or worktree, under another plan name, "
-         "or for a plan main starts after a compaction dropped the session `off` from this conversation.",
-         "在主 Agent 記錄之前就被 context 壓縮丟掉的 session `off` 也不會被恢復；而記錄下來的擋住只在讀到那個計畫的 dispatch 紀錄之處有效：在另一個 checkout 或 worktree、用別的計畫名稱，或在壓縮已從這個對話丟掉 session `off` 之後才開始的計畫，都不適用。"),
-        # Delegation rule conflicts ticket 01 (O1, S2.2): a conversation continued with resume or continue keeps it.
-        ("A session `on` or `default` does not carry into a new or resumed session, while a conversation continued with "
-         "resume or continue keeps it, a session choice is not written into a handoff, and a session `on` is never "
-         "recovered from a context compaction summary.",
-         "session 的 `on` 或 `default` 不會帶到新的或恢復的 session，以 resume 或 continue 延續的對話則保留它，session 選擇也不會寫進交接，而且 session 的 `on` 絕不會從 context 壓縮摘要中恢復。"),
-    )
-    README_LISTINGS = {
-        "README.md": "- `/cc-feather:auto-land <on|off|default> [session|project|user]`: turn [Auto land](#auto-land) on "
-                     "or off for this session, or save it in project or user scope.\n",
-        "README.zh-TW.md": "| `/cc-feather:auto-land <on、off 或 default> [範圍]` | 開啟或關閉[自動合併](#自動合併)：只用於這個 "
-                           "session（不帶範圍或 `session`），或儲存在 `project` 或 `user` 範圍 |\n",
-    }
-    EXAMPLES = "```text\n/cc-feather:auto-land on\n/cc-feather:auto-land off project\n/cc-feather:auto-land default user\n```"
-
+    # Item 30's skill count, kept for ticket 02, which removes the command. Remove-auto-land ticket 01 removed the
+    # setup document's, the READMEs' and the reference documents' Auto land pins, whose text is gone; the migration
+    # notes that replace them are pinned in test_feather_review_rules' RemoveAutoLandTests.
     def test_setup_document_describes_the_setting(self):
-        self.assert_pinned(self.SETUP_PINS)
         self.assertIn("The plugin packages twenty-three skills.", self.source("setup.md"))
-
-    def test_readmes_and_references_describe_the_command_in_both_languages(self):
-        for name, listing in self.README_LISTINGS.items():
-            with self.subTest(listing=name):
-                self.assertIn(listing, self.source(name))
-        for name in ("README.md", "README.zh-TW.md", "reference.md", "reference.zh-TW.md"):
-            with self.subTest(examples=name):
-                self.assertIn(self.EXAMPLES, self.source(f"{name}#section"))
-        for english, chinese in (*self.README_PAIRS, *self.README_ONLY_PAIRS):
-            self.assert_pinned({"README.md#section": (english,), "README.zh-TW.md#section": (chinese,)})
-        for english, chinese in (*self.README_PAIRS, *self.REFERENCE_PAIRS):
-            self.assert_pinned({"reference.md#section": (english,), "reference.zh-TW.md#section": (chinese,)})
-
-    def test_the_section_follows_the_related_test_acceptance_section(self):
-        for name, related, auto_land in (("README.md", "\n### Related-test acceptance\n", "Auto land\n"),
-                                         ("README.zh-TW.md", "\n### 相關測試驗收\n", "自動合併\n"),
-                                         ("reference.md", "\n### Related-test acceptance\n", "Auto land\n"),
-                                         ("reference.zh-TW.md", "\n### 相關測試驗收\n", "自動合併\n")):
-            with self.subTest(name=name):
-                text = self.source(name)
-                self.assertTrue(text.split(related, 1)[1].split("\n### ", 1)[1].startswith(auto_land))
 
 
 class OutsideReleaseUserDecisionTests(unittest.TestCase):
