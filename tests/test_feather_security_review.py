@@ -751,7 +751,9 @@ class AdversarialReviewTests(unittest.TestCase):
         ),
         "review-state.md#Pending acceptance": (
             "A gated claim stays gated after either single pass, and a Security-critical claim after both until it also has a valid HELD.",
-            "When Adversarial review stops, or a BROKEN is unresolved, main records a pending-acceptance note naming the missing Adversarial review and its open findings whether or not an earlier note existed, as [adversarial review](adversarial-review.md) describes.",
+            # Remove-restatements ticket 01 (item 14): what the note names, and that it is written whether or not an
+            # earlier note existed, is the Adversarial review procedure's step 8, pinned above, which the read trigger names.
+            "When Adversarial review stops, or a BROKEN is unresolved, main records a pending-acceptance note: read the [Adversarial review procedure](adversarial-review.md)'s step 8 and follow it.",
         ),
     }
 
@@ -1162,7 +1164,9 @@ class AdversarialReviewTests(unittest.TestCase):
         ("Adversarial review stops, or a BROKEN is unresolved, with an active handoff and no earlier note",
          "main records a pending-acceptance note naming the missing Adversarial review and its open findings",
          (("adversarial-review.md", "whether or not an earlier note existed;"),
-          ("review-state.md#Pending acceptance", "whether or not an earlier note existed,")),
+          # Remove-restatements ticket 01 (item 14): review state points to step 8, which states it (the owner's phrase
+          # is asserted inside step 8 in tests/test_feather_delegation_dedupe.py's RemoveRestatementsTests).
+          ("review-state.md#Pending acceptance", "main records a pending-acceptance note: read the [Adversarial review procedure](adversarial-review.md)'s step 8 and follow it.")),
          ()),
         ("a target is named only in a repository README, not in the approved Plan",
          "it does not enter the brief without the user's confirmation",
@@ -1899,7 +1903,9 @@ class AdversarialReviewRetriesTests(unittest.TestCase):
           # counts as not run.
           ("adversarial-review.md#1", "In off, an explicit call the user requests for a claim that does not yet have a valid APPROVED and a valid CONFIRMED at the same commit still runs, against the commit the user names, or HEAD when the user names none, with the workspace equal to that commit, but it does not count as the step's pass."),
           # Final check reuse ticket 01 (S1): an explicit HELD after a recorded pass counts as not run too.
-          ("review-state.md#Clearing a stop", "In auto, an explicit HELD obtained before the final check passed at the commit to be landed, with the workspace equal to it, or obtained after a recorded pass, as Recorded final check runs describes, does not clear a stop either, since it counts as not run:")),
+          # Remove-restatements ticket 01 (item 2): Clearing a stop points to What a gated pass judged, which decides it.
+          ("review-state.md#Clearing a stop", "In auto, an explicit HELD that does not give the claim's result, as What a gated pass judged describes, does not clear a stop either, since it counts as not run:"),
+          ("review-state.md#What a gated pass judged", "a result from an earlier or another commit, or an explicit call made before then, counts as not run:")),
          ()),
         ("Adversarial review stops with a tracked handoff active",
          "the pending-acceptance note records the open findings only as a summary unless the user agrees",

@@ -148,8 +148,9 @@ class CatalogueReferenceTests(Pinned, unittest.TestCase):
         self.assert_bullet(
             OWNER, "Failure first",
             "A run whose assertions failed is a failure even when its output also lacks the pass condition.",
-            "A failure in one suite is not hidden by another suite that did not run, and a commit that has failed stays "
-            "failed, as review state's Final check states.")
+            # Remove-restatements ticket 01 (item 18): that a failed commit stays failed is review state's Final check's
+            # alone, pinned there.
+            "A failure in one suite is not hidden by another suite that did not run.")
         self.assert_bullet(
             OWNER, "A suite nothing requires",
             "A suite that no gate and no acceptance requires satisfies nothing when it is not run, and blocks nothing.")

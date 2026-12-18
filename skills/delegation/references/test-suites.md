@@ -19,7 +19,7 @@ This reference owns the Test suite catalogue: where it is, the format of its ent
 
 - **A pass.** A Declared test suite passes only when its command succeeds and its output shows the evidence its `Passes when:` line states.
 - **Results that are not a pass.** A run whose assertions failed is a failure. A run whose prerequisites are missing, or whose output does not show its pass condition, has not run. A run stopped from outside has not completed, and is judged as the [resource-risk runs reference](resource-risk-runs.md)'s Main's floor states. Main keeps these three results apart, in its reports and in any record, and retries none of them automatically.
-- **Failure first.** A run whose assertions failed is a failure even when its output also lacks the pass condition. A failure in one suite is not hidden by another suite that did not run, and a commit that has failed stays failed, as review state's Final check states.
+- **Failure first.** A run whose assertions failed is a failure even when its output also lacks the pass condition. A failure in one suite is not hidden by another suite that did not run.
 - **A suite nothing requires.** A suite that no gate and no acceptance requires satisfies nothing when it is not run, and blocks nothing.
 
 ## When main reads it

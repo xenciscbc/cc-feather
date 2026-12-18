@@ -107,7 +107,8 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
         "review-state.md#Ticket status": (
             "after an accept-and-land decision it does the same, and the note also names the decision and its remaining risk.",
             "Finished means not redone, not accepted: only a ticket set to a done value after valid passes or an accept-and-land decision counts as accepted for landing and release, and only while no relevant change has reopened its claim.",
-            "A value for work that will not be done never counts as acceptance.",
+            # Remove-restatements ticket 01 (item 13): Ticket status's restatement that a won't-do value is not
+            # acceptance is deleted; the sentence above and Commit and completion, pinned above, own it.
         ),
         "review-state.md#User decisions": (
             "main records the decision as one of re-review, deferral, cancellation, changed acceptance, waiver or accept and land, with its scope.",
@@ -812,14 +813,18 @@ class StopThresholdProceduresTests(unittest.TestCase):
         ),
         "review-state.md#Clearing a stop": (
             "An explicit call that passes clears the stop and leaves the count unchanged, and in auto the automatic flow continues to the next step.",
-            "A later automatic call in the same step for the same work, such as a reopened review or the review of a fix, follows Next automatic call: while the count is at or above the Stop threshold in effect it needs the user's own express request for another call; that requested call is still an automatic call of the flow, so a pass resets the count and a non-pass stops the step again.",
+            # Remove-restatements ticket 01 (item 6): Next automatic call, Consecutive non-pass count, Reopened calls and
+            # Stop, pinned in this class, own what the sentence no longer restates.
+            "A later automatic call in the same step for the same work, such as a reopened review or the review of a fix, follows Next automatic call, and a call the user requests for it is still an automatic call of the flow.",
         ),
         "review-state.md#Reopened calls": (
             "A reopened call continues the step's count from where it stands, which is zero after an automatic pass and unchanged after an explicit pass that cleared a stop.",
-            "It follows Next automatic call: a reopened automatic call needs the user's own express request for another call exactly while that count is at or above the Stop threshold in effect.",
+            # Remove-restatements ticket 01 (item 7): a pointer to Next automatic call, which owns the rule.
+            "It follows Next automatic call.",
         ),
         "review-state.md#Overlap": (
-            "Work that overlaps a stopped plan keeps that plan's count and stop, and its next automatic call follows Next automatic call, so it gains no new automatic calls while that count is at or above the Stop threshold in effect: an automatic READY of the widened plan does not clear the inherited stop for the overlapping work, while an explicit pass covering it does.",
+            # Remove-restatements ticket 01 (item 8): Next automatic call owns what the deleted clause restated.
+            "Work that overlaps a stopped plan keeps that plan's count and stop, and its next automatic call follows Next automatic call: an automatic READY of the widened plan does not clear the inherited stop for the overlapping work, while an explicit pass covering it does.",
         ),
         "plan-review.md#5": (
             "The same applies when implementation deviates from the plan: a material deviation stops dependent work for another review of the revised plan, counted from the reset of the last automatic READY, or from the unchanged count after an explicit READY that cleared a stop, and the user's approval.",

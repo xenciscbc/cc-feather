@@ -253,7 +253,8 @@ MOVED = {
         "Changing the reviewer, model or wording never resets code review's count.",
         "Within a session, a different verifier, model or wording does not change outcome verification's count.",
         "Changing the adversary's model or the brief's wording never resets Adversarial review's count.",
-        "Main keeps plan review's count and unresolved verdicts across mode changes within a session.",
+        # Remove-restatements ticket 01 (item 1): plan review's sentence is deleted; the first sentence above owns it,
+        # unresolved verdicts being blockers. Code review's sentence stays (SA1).
         "Main keeps code review's call count and open findings across mode changes within a session.",
     ),
     # R8.9 (STP:27), into Saved in this conversation, the single owner of the Stop threshold's resolution.
@@ -693,9 +694,13 @@ ONCE = {
     "R6.11 never a count of zero": ("review-state.md", "count of zero", 1),
     "R7.4 a precondition failure": ("review-state.md", "precondition failure, not a call", 1),
     "R7.5 what does not reset a count": ("review-state.md", "cosmetic splits", 1),
-    "R7.6 kept across mode changes": ("review-state.md", "across mode changes within a session", 2),
+    # Remove-restatements ticket 01 (item 1): plan review's sentence is deleted, its rule owned by What does not reset a
+    # count's first sentence (R7.5), so only code review's sentence states the phrase.
+    "R7.6 kept across mode changes": ("review-state.md", "across mode changes within a session", 1),
     # Delegation rule conflicts ticket 01 (A; inventory K7 reversed): "the user's own express request for another call".
-    "R7.8 Next automatic call": ("review-state.md", "needs the user's own express request for another call exactly while", 2),
+    # Remove-restatements ticket 01 (item 7): Reopened calls no longer restates the rule, so only Next automatic call
+    # states it.
+    "R7.8 Next automatic call": ("review-state.md", "needs the user's own express request for another call exactly while", 1),
     "R7.10 reopened calls": ("review-state.md", "zero after an automatic", 1),
     "R8.1 the definition": ("review-state.md", "consecutive automatic calls without a pass that stops", 1),
     "R8.3 main never changes it": ("review-state.md", "never raises or lowers the Stop threshold", 1),
@@ -1196,6 +1201,337 @@ class DelegationDedupeContractTests(unittest.TestCase):
         for place, text in pins:
             with self.subTest(place=place, text=text[:60]):
                 self.assertNotIn(text, self.tagged(place.partition("#")[0]))
+
+
+# Remove-restatements ticket 01 (docs/specs/remove-restatements.md, Acceptance section 01, items 1 to 19, and security
+# invariants S1 to S5): review state, the resource-risk runs reference and the test-suites reference lose restatements
+# whose owner main reads at the same moments. Item 12 is withdrawn and changes nothing. The pins below are kept apart
+# from this module's v0.29.0 sets, since an owner's statement may predate that tag.
+RR_PATHS = {
+    "review-state.md": "skills/delegation/references/review-state.md",
+    "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+    "resource-risk-runs.md": "skills/delegation/references/resource-risk-runs.md",
+    "test-suites.md": "skills/delegation/references/test-suites.md",
+    "plan-review.md": "skills/delegation/references/plan-review.md",
+    "code-review.md": "skills/delegation/references/code-review.md",
+    "outcome-verification.md": "skills/delegation/references/outcome-verification.md",
+    "delegation SKILL.md": "skills/delegation/SKILL.md",
+    "adversarial-review SKILL.md": "skills/adversarial-review/SKILL.md",
+    "merge-upstream SKILL.md": "skills/merge-upstream/SKILL.md",
+}
+AT_THE_FINAL_COMMIT = "adversarial-review.md#@**At the final commit.**"
+
+
+def rr_source(name: str) -> str:
+    return place_text(name, (config.ROOT / RR_PATHS[name.partition("#")[0]]).read_text(encoding="utf-8"))
+
+
+# Each text an item deletes, or the part of a sentence it replaces, by item: the file it is gone from and the text.
+RR_DELETED = {
+    "1": ("review-state.md", "Main keeps plan review's count and unresolved verdicts across mode changes within a session."),
+    "2": ("review-state.md", "In auto, an explicit HELD obtained before the final check passed at the commit to be landed, "
+                             "with the workspace equal to it, or obtained after a recorded pass"),
+    "3": ("review-state.md", "In auto, an explicit Adversarial review made before the final check passed at the commit to be "
+                             "landed, with the workspace equal to it, or made after a recorded pass"),
+    "4": ("review-state.md", "when the commit to be landed is another commit, the claim's Adversarial review result counts as "
+                             "not run, so the claim needs accept and land or a new call, and a BROKEN's findings stay listed, "
+                             "carried in every later call's brief and treated as open"),
+    "5": ("review-state.md", "Fixed passes have limits this flow does not check"),
+    "6": ("review-state.md", "that requested call is still an automatic call of the flow, so a pass resets the count and a "
+                             "non-pass stops the step again"),
+    "7": ("review-state.md", "a reopened automatic call needs the user's own express request for another call"),
+    "8": ("review-state.md", "so it gains no new automatic calls while that count is at or above the Stop threshold in effect"),
+    "9 Completed calls and coverage": (
+        "review-state.md", "as Serial within a working tree describes: it counts as a call without a pass"),
+    "9 Serial within a working tree": (
+        "review-state.md", "reviews its full scope from its base revision, as Completed calls and coverage describes"),
+    "10": ("review-state.md", "records nothing and waits; the answer is valid only in this session and before the next "
+                              "context compaction"),
+    "11": ("review-state.md", "While that question is pending or unanswered, main waits and releases or tags nothing, as "
+                              "Final check states"),
+    "13 won't-do": ("review-state.md", "A value for work that will not be done never counts as acceptance."),
+    "13 pass state": ("review-state.md", "until then main records the claim's pass state in the plan's dispatch record"),
+    "14": ("review-state.md", "main records a pending-acceptance note naming the missing Adversarial review and its open "
+                              "findings whether or not an earlier note existed"),
+    "15": ("review-state.md", "so main runs the final check again before landing unless a recorded pass meets the "
+                              "conditions stated there"),
+    "16 mark": ("resource-risk-runs.md", "Before asking it, main marks it pending in the Plan's dispatch record with the "
+                                         "recommendation it asks it on"),
+    "16 pointer": ("resource-risk-runs.md", "What sets the scope, and the scope without the user's answer, are as"),
+    "17": ("resource-risk-runs.md", "main asks a new scope question, marked pending in the same way, at the point"),
+    "18": ("test-suites.md", "and a commit that has failed stays failed, as review state's Final check states"),
+}
+
+# Each replacement, and each sentence a deleted clause shortened, by item: its section and the whole sentence.
+RR_REPLACED = {
+    "1": ("review-state.md#What does not reset a count",
+          "Main keeps code review's call count and open findings across mode changes within a session."),
+    "2": ("review-state.md#Clearing a stop",
+          "In auto, an explicit HELD that does not give the claim's result, as What a gated pass judged describes, does not "
+          "clear a stop either, since it counts as not run: read the [Adversarial review procedure](adversarial-review.md)'s "
+          "At the final commit and follow it."),
+    "3": ("review-state.md#What an explicit call runs",
+          "In auto, an explicit Adversarial review that does not give the claim's result, as What a gated pass judged "
+          "describes, counts as not run even after the claim's valid APPROVED and CONFIRMED: read the [Adversarial review "
+          "procedure](adversarial-review.md)'s At the final commit and follow it."),
+    "4": ("review-state.md#What a pass covers",
+          "In auto, a Security-critical claim's HELD judges only the commit it attacked, the commit to be landed: read the "
+          "[Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it."),
+    "5": ("review-state.md#What a pass covers",
+          "When automatic review is turned off for a plan before the user's decision at the end of the plan, as Accept and "
+          "land at the end of the plan describes, every fixed pass whose claim's files or dependencies another claim changed "
+          "after it is reopened under the file-level rules above, and the cross-session rules of off apply from then on, as "
+          "Resumed sessions describes. A plan's READY is reopened by a material deviation: read the [plan-review "
+          "procedure](plan-review.md)'s step 5 and follow it."),
+    "6": ("review-state.md#Clearing a stop",
+          "A later automatic call in the same step for the same work, such as a reopened review or the review of a fix, "
+          "follows Next automatic call, and a call the user requests for it is still an automatic call of the flow."),
+    "7": ("review-state.md#Reopened calls", "It follows Next automatic call."),
+    "8": ("review-state.md#Overlap",
+          "Work that overlaps a stopped plan keeps that plan's count and stop, and its next automatic call follows Next "
+          "automatic call: an automatic READY of the widened plan does not clear the inherited stop for the overlapping "
+          "work, while an explicit pass covering it does."),
+    "9 Completed calls and coverage": (
+        "review-state.md#Completed calls and coverage",
+        "The exception is a call whose pass main does not use after its comparison of the workspace, which counts as "
+        "Serial within a working tree describes."),
+    "9 Serial within a working tree": (
+        "review-state.md#Serial within a working tree",
+        "Such a call counts as a call without a pass, establishes no coverage and resets no count, and the next call for "
+        "the claim reviews its full scope from its base revision."),
+    "10": ("review-state.md#Final check",
+           "In off, main asks that choice in the conversation, as Asking in the conversation states, records nothing and "
+           "waits; how long the answer holds is as User decisions states, and where it no longer holds main asks again."),
+    "11": ("review-state.md#Final check scope",
+           "An answer that does not expressly choose the option leaves the release question's `full`/`related` part to "
+           "decide what the final check runs there first."),
+    "13 won't-do": ("review-state.md#Ticket status",
+                    "Finished means not redone, not accepted: only a ticket set to a done value after valid passes or an "
+                    "accept-and-land decision counts as accepted for landing and release, and only while no relevant "
+                    "change has reopened its claim."),
+    "13 pass state": ("review-state.md#Ticket status",
+                      "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's "
+                      "decision at the end of the plan, as Accept and land at the end of the plan describes, even when the "
+                      "claim has passed."),
+    "14": ("review-state.md#Pending acceptance",
+           "When Adversarial review stops, or a BROKEN is unresolved, main records a pending-acceptance note: read the "
+           "[Adversarial review procedure](adversarial-review.md)'s step 8 and follow it."),
+    "15": ("review-state.md#Resumed sessions",
+           "The final check's state is as Final check and Recorded final check runs describe."),
+    "16": ("resource-risk-runs.md#The scope question",
+           "What sets the scope, how main marks the question pending before asking it, and the scope without the user's "
+           "answer are as review state's Final check scope states: read [review state](review-state.md) and follow it."),
+    "17": ("resource-risk-runs.md#A later plan review",
+           "When the user's own words ask to change the Plan's scope, main asks a new scope question as review state's Final "
+           "check scope states."),
+    "18": ("test-suites.md#Failure first", "A failure in one suite is not hidden by another suite that did not run."),
+}
+
+# S1 and S5: each deleted or shortened clause's owner, by item, and a phrase of the owner's statement, asserted inside
+# the owner's section or step. Item 4's At the final commit phrases are ones ticket 02 keeps when it rewrites that
+# paragraph's sentence on listed BROKEN findings.
+RR_OWNERS = {
+    "1": (("review-state.md#What does not reset a count",
+           "mode changes, renamed plans, different reviewers or models and cosmetic splits do not reset plan review's count "
+           "or clear its blockers"),
+          ("review-state.md#@| Blockers |", "Unresolved findings and verdicts")),
+    "2": (("review-state.md#What a gated pass judged",
+           "In auto, an Adversarial review gives the claim's result only when it is made after the final check passed at the "
+           "commit to be landed, with the workspace equal to it, and judges that commit, and after a recorded pass, as "
+           "Recorded final check runs describes, only when it is an automatic call that the plan's dispatch record shows "
+           "dispatched after that pass"),
+          ("review-state.md#What a gated pass judged",
+           "a result from an earlier or another commit, or an explicit call made before then, counts as not run")),
+    "3": (("review-state.md#What a gated pass judged",
+           "In auto, an Adversarial review gives the claim's result only when it is made after the final check passed at the "
+           "commit to be landed, with the workspace equal to it, and judges that commit, and after a recorded pass, as "
+           "Recorded final check runs describes, only when it is an automatic call that the plan's dispatch record shows "
+           "dispatched after that pass"),
+          ("review-state.md#What a gated pass judged",
+           "a result from an earlier or another commit, or an explicit call made before then, counts as not run")),
+    "4": (("review-state.md#What a gated pass judged",
+           "a result from an earlier or another commit, or an explicit call made before then, counts as not run"),
+          (AT_THE_FINAL_COMMIT, "so the claim needs accept and land or a new call"),
+          (AT_THE_FINAL_COMMIT, "A BROKEN's findings stay listed until a HELD at the commit to be landed replaces them."),
+          (AT_THE_FINAL_COMMIT, "only when the call covered it")),
+    "5": (("review-state.md#Accept and land at the end of the plan",
+           "What this flow does not check is: a later claim's reviewer reads only its own reading set and may not know an "
+           "earlier claim's design intent; a property of an earlier claim that no rerun acceptance check covers can be "
+           "broken without the final check noticing"),),
+    "6": (("review-state.md#Next automatic call",
+           "needs the user's own express request for another call exactly while that step's count for the work is at or "
+           "above the Stop threshold in effect"),
+          ("review-state.md#Next automatic call", "for a reopened call"),
+          ("review-state.md#Next automatic call", "for the review of a fix"),
+          ("review-state.md#@| Consecutive non-pass count |", "Automatic calls in a row that did not pass"),
+          ("review-state.md#@| Consecutive non-pass count |",
+           "A count that reaches the Stop threshold in effect stops the step."),
+          ("review-state.md#Reopened calls", "which is zero after an automatic pass"),
+          ("review-state.md#Stop", "stop the step for that work; it waits for the user's own express request for another "
+                                   "call")),
+    "7": (("review-state.md#Next automatic call",
+           "needs the user's own express request for another call exactly while that step's count for the work is at or "
+           "above the Stop threshold in effect"),
+          ("review-state.md#Next automatic call", "for a reopened call")),
+    "8": (("review-state.md#Next automatic call",
+           "needs the user's own express request for another call exactly while that step's count for the work is at or "
+           "above the Stop threshold in effect"),
+          ("review-state.md#Next automatic call", "for work that inherits an overlapping plan's count and stop")),
+    "9": (("review-state.md#Serial within a working tree",
+           "Such a call counts as a call without a pass, establishes no coverage and resets no count, and the next call for "
+           "the claim reviews its full scope from its base revision."),),
+    "10": (("review-state.md#User decisions",
+            "it is valid only in this session and before the next context compaction, and an active handoff may note it for "
+            "the report, but a resumed session and main after a context compaction do not take it as the user's answer"),),
+    "11": (("review-state.md#Final check",
+            "While the question is pending or unanswered, main waits and releases or tags nothing at that commit"),),
+    "13 won't-do": (("review-state.md#Ticket status",
+                     "only a ticket set to a done value after valid passes or an accept-and-land decision counts as "
+                     "accepted for landing and release"),
+                    ("review-state.md#Commit and completion",
+                     "a value for work that will not be done is set only on the user's recorded cancellation and never "
+                     "counts as acceptance")),
+    "13 pass state": (("review-state.md#Dispatch record",
+                       "Until the user's decision at the end of the plan, as Accept and land at the end of the plan "
+                       "describes, main records each claim's pass state in it."),),
+    "14": (("adversarial-review.md#8",
+            "record as plain text that the claim is pending acceptance with the Adversarial review missing, its open "
+            "findings and that it must not be landed on the default branch, released or reported complete, whether or not "
+            "an earlier note existed"),),
+    "15": (("review-state.md#Final check",
+            "In off, its state comes only from main's own run in this session at that commit, never passed from a record or "
+            "an earlier session"),
+           ("review-state.md#Final check",
+            "Landing and release that the acceptance gate covers wait until the final check passes at the commit to be "
+            "landed"),
+           ("review-state.md#Recorded final check runs", "A recorded pass makes its commit passed only while all of these "
+                                                         "hold")),
+    "16": (("review-state.md#Final check scope",
+            "Before main asks a scope question of the plan, it writes the question into the plan's dispatch record as "
+            "pending, with the recommendation it asks it on"),),
+    "17": (("review-state.md#Final check scope",
+            "when the user's own words ask to change the plan's scope, main writes a new pending question at the next point "
+            "between review calls and asks it, before any final check, decision at the end of the plan or landing"),),
+    "18": (("review-state.md#Final check", "Once it has failed at a commit, that commit's state is failed"),),
+}
+
+# S3 and S5: every section or step a replacement names, keyed as RR_REPLACED: the file it is in and the part.
+RR_NAMED = {
+    "2": (("review-state.md", "What a gated pass judged"), ("adversarial-review.md", "At the final commit")),
+    "3": (("review-state.md", "What a gated pass judged"), ("adversarial-review.md", "At the final commit")),
+    "4": (("adversarial-review.md", "At the final commit"),),
+    "6": (("review-state.md", "Next automatic call"),),
+    "7": (("review-state.md", "Next automatic call"),),
+    "8": (("review-state.md", "Next automatic call"),),
+    "9 Completed calls and coverage": (("review-state.md", "Serial within a working tree"),),
+    "10": (("review-state.md", "Asking in the conversation"), ("review-state.md", "User decisions")),
+    "14": (("adversarial-review.md", "step 8"),),
+    "15": (("review-state.md", "Final check"), ("review-state.md", "Recorded final check runs")),
+    "16": (("review-state.md", "Final check scope"),),
+    "17": (("review-state.md", "Final check scope"),),
+}
+
+# S5: the pointers into the changed sections, and what each still finds there.
+RR_POINTERS_IN = {
+    "What does not reset a count": (
+        (("delegation SKILL.md", "Keep the review count and unresolved verdicts as [review state](references/review-state.md)'s "
+                                 "What does not reset a count and Resumed sessions describe."),
+         ("delegation SKILL.md", "Keep its call count and open findings as [review state](references/review-state.md)'s What "
+                                 "does not reset a count describes."),
+         ("plan-review.md#1", "as [review state](review-state.md)'s Resumed sessions, Unknown state and What does not reset "
+                              "a count describe."),
+         ("review-state.md#Leaving light", "counts, verdicts and open findings carry over as What does not reset a count "
+                                           "describes.")),
+        ("do not reset plan review's count or clear its blockers",
+         "Main keeps code review's call count and open findings across mode changes within a session.")),
+    "Clearing a stop": (
+        (("review-state.md#Changing it", "a call the user then requests is classified as Clearing a stop describes."),
+         ("code-review.md", "In auto, the automatic flow resumes after an explicit APPROVED as [review "
+                            "state](review-state.md)'s Clearing a stop describes."),
+         ("outcome-verification.md", "An explicit CONFIRMED clears a stopped verification step as [review "
+                                     "state](review-state.md)'s Clearing a stop describes."),
+         ("delegation SKILL.md", "In auto, resume the automatic flow after an explicit pass as [review "
+                                 "state](references/review-state.md)'s Clearing a stop describes.")),
+        ("An explicit call that passes clears the stop and leaves the count unchanged, and in auto the automatic flow "
+         "continues to the next step.",
+         "and a call the user requests for it is still an automatic call of the flow.")),
+    "A later plan review": (
+        (("plan-review.md#5", "are as the resource-risk runs reference's A later plan review states"),
+         ("merge-upstream SKILL.md", "read the [resource-risk runs reference](../delegation/references/resource-risk-runs.md)'s "
+                                     "A later plan review and follow it.")),
+        ("A later plan review asks the scope question again when its scope recommendation differs from the one recorded "
+         "with the Plan's last scope question",
+         "When the user's own words ask to change the Plan's scope, main asks a new scope question")),
+    "At the final commit": (
+        (("adversarial-review.md#2", "as At the final commit describes"),
+         ("adversarial-review.md#6", "as At the final commit describes"),
+         ("adversarial-review SKILL.md", "At the final commit")),
+        ("so the claim needs accept and land or a new call",
+         "A BROKEN's findings stay listed until a HELD at the commit to be landed replaces them.",
+         "only when the call covered it")),
+}
+RR_CHANGED_SECTION = {
+    "What does not reset a count": "review-state.md#What does not reset a count",
+    "Clearing a stop": "review-state.md#Clearing a stop",
+    "A later plan review": "resource-risk-runs.md#A later plan review",
+    "At the final commit": AT_THE_FINAL_COMMIT,
+}
+
+
+class RemoveRestatementsTests(unittest.TestCase):
+    """Remove-restatements ticket 01, item 19: each deleted text is absent from its file, each replacement and shortened
+    sentence stands whole in its section, each owner keeps its statement inside its section or step (S1, S5), every part
+    a replacement names exists (S3, S5), and every pointer into a changed section still finds there what it points for
+    (S5)."""
+
+    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
+
+    def test_each_deleted_text_is_gone_from_its_file(self):
+        for item, (path, text) in RR_DELETED.items():
+            with self.subTest(item=item, path=path):
+                self.assertNotIn(text, rr_source(path))
+
+    def test_each_replacement_is_a_whole_sentence_in_its_section(self):
+        for item, (place, sentence) in RR_REPLACED.items():
+            with self.subTest(item=item, place=place):
+                self.assert_whole_sentence(sentence, rr_source(place))
+
+    def test_item_12_keeps_both_read_triggers_at_the_gates(self):
+        # SA4: the read trigger stays at both places.
+        clause = ("; a change the user did not authorise is a material deviation: read the [plan-review "
+                  "procedure](plan-review.md)'s step 5 and follow it")
+        for place in ("review-state.md#Final check", "review-state.md#Accept and land at the end of the plan"):
+            with self.subTest(place=place):
+                self.assertIn(clause, rr_source(place))
+
+    def test_each_owner_states_what_its_copy_no_longer_restates(self):
+        for item, owners in RR_OWNERS.items():
+            for place, phrase in owners:
+                with self.subTest(item=item, place=place, phrase=phrase[:50]):
+                    self.assertIn(phrase, rr_source(place))
+
+    def test_every_part_a_replacement_names_exists(self):
+        names = review_state_names(rr_source("review-state.md"))
+        procedure = rr_source("adversarial-review.md")
+        for item, parts in RR_NAMED.items():
+            for path, part in parts:
+                with self.subTest(item=item, path=path, part=part):
+                    if path == "review-state.md":
+                        self.assertIn(part, names)
+                    else:
+                        self.assertTrue(named_part_exists(procedure, part), part)
+                    # The replacement names it.
+                    self.assertIn(part, RR_REPLACED[item][1])
+
+    def test_every_pointer_into_a_changed_section_finds_what_it_points_for(self):
+        for section, (pointers, found) in RR_POINTERS_IN.items():
+            for place, pointer in pointers:
+                with self.subTest(section=section, place=place):
+                    self.assertIn(pointer, rr_source(place))
+            target = rr_source(RR_CHANGED_SECTION[section])
+            for phrase in found:
+                with self.subTest(section=section, phrase=phrase[:50]):
+                    self.assertIn(phrase, target)
 
 
 if __name__ == "__main__":

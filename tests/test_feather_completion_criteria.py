@@ -503,13 +503,15 @@ class CompletionCriteriaTests(unittest.TestCase):
             "that call's pass is not used.",
             "Each worktree still gets the reads and comparisons What a gated pass judged states.",
             # After the first Adversarial round: a call whose pass is not used.
+            # Remove-restatements ticket 01 (item 9): this sentence owns the rule and no longer points back to Completed
+            # calls and coverage, which points here.
             "Such a call counts as a call without a pass, establishes no coverage and resets no count, and the next call "
-            "for the claim reviews its full scope from its base revision, as Completed calls and coverage describes.",
+            "for the claim reviews its full scope from its base revision.",
         ),
         "review-state.md#Completed calls and coverage": (
-            "The exception is a call whose pass main does not use after its comparison of the workspace, as Serial within "
-            "a working tree describes: it counts as a call without a pass, establishes no coverage and resets no count, "
-            "and the next call for the claim reviews its full scope from its base revision.",
+            # Remove-restatements ticket 01 (item 9): a pointer to Serial within a working tree, pinned above.
+            "The exception is a call whose pass main does not use after its comparison of the workspace, which counts as "
+            "Serial within a working tree describes.",
         ),
         # Delegation dedupe ticket 02: the delegation skill points to Serial within a working tree, pinned above.
         "SKILL.md#Dispatch": (

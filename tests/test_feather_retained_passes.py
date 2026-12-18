@@ -408,10 +408,15 @@ class FixedPassesTests(unittest.TestCase):
           "and land at the end of the plan describes, every fixed pass whose claim's files or dependencies another claim "
           "changed after it is reopened under the file-level rules above, and the cross-session rules of off apply from "
           "then on, as Resumed sessions describes.")
-    # Acceptance item 14, the limits of fixed passes.
+    # Acceptance item 14, the limits of fixed passes. Remove-restatements ticket 01 (item 5): What a pass covers no
+    # longer restates them; Accept and land at the end of the plan states them in its list of what this flow does not
+    # check (DecisionAtTheEndTests.NOT_CHECKED), so LIMITS is now the deleted sentence and OWNED_LIMITS the owner's.
     LIMITS = ("Fixed passes have limits this flow does not check: a later claim's reviewer reads only its own reading set "
               "and may not know an earlier claim's design intent, and a property of an earlier claim that no acceptance "
               "check the final check runs covers can be broken without the final check noticing.")
+    OWNED_LIMITS = ("a later claim's reviewer reads only its own reading set and may not know an earlier claim's design "
+                    "intent; a property of an earlier claim that no rerun acceptance check covers can be broken without "
+                    "the final check noticing")
 
     # Acceptance item 5: the reading-set condition, how main decides the files, the brief's stated exception and the
     # weakening check; review state's Reading set points to it.
@@ -531,7 +536,7 @@ class FixedPassesTests(unittest.TestCase):
         for group in (self.FIXED, self.ACCEPTANCE_CHECKS, self.CONTEXT, self.ADR):
             for place, sentences in group.items():
                 pins.setdefault(place, []).extend(sentences)
-        pins["review-state.md#What a pass covers"].extend((self.S5, self.OFF, self.S7, self.LIMITS))
+        pins["review-state.md#What a pass covers"].extend((self.S5, self.OFF, self.S7))
         pins.setdefault("ADR 0006", []).append(self.ADR_0006_NOTE)
         for en_label, zh_label, english, chinese in self.README_PAIRS:
             pins.setdefault(f"reference.md#{en_label}", []).append(english)
@@ -553,7 +558,10 @@ class FixedPassesTests(unittest.TestCase):
         self.assert_pinned({"review-state.md#What a pass covers": (self.S7,)})
 
     def test_the_limits_of_fixed_passes_are_stated(self):
-        self.assert_pinned({"review-state.md#What a pass covers": (self.LIMITS,)})
+        # Remove-restatements ticket 01 (item 5): stated once, in Accept and land at the end of the plan's list.
+        self.assertNotIn(self.LIMITS, self.source("review-state.md#What a pass covers"))
+        owner = self.source("review-state.md#Accept and land at the end of the plan")
+        self.assertIn("What this flow does not check is: " + self.OWNED_LIMITS, owner)
 
     def test_another_claims_acceptance_checks_get_a_weakening_check(self):
         self.assert_pinned(self.ACCEPTANCE_CHECKS)
@@ -1191,25 +1199,26 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
             "CONFIRMED are a record of the commits they judged, and a result from an earlier or another commit, or an "
             "explicit call made before then, counts as not run: read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
+        # Remove-restatements ticket 01 (item 4): the consequences are What a gated pass judged's, pinned above, and At
+        # the final commit's, pinned under FINAL, which the kept read trigger names.
         "review-state.md#What a pass covers": (
-            "In auto, a Security-critical claim's HELD judges only the commit it attacked, the commit to be landed: when "
-            "the commit to be landed is another commit, the claim's Adversarial review result counts as not run, so the "
-            "claim needs accept and land or a new call, and a BROKEN's findings stay listed, carried in every later "
-            "call's brief and treated as open, until a HELD at the commit to be landed that covered them replaces them: "
-            "read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it.",
+            "In auto, a Security-critical claim's HELD judges only the commit it attacked, the commit to be landed: read "
+            "the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
         "review-state.md#Clearing a stop": (
             # Final check reuse ticket 01 (S1): an explicit HELD after a recorded pass counts as not run too.
-            "In auto, an explicit HELD obtained before the final check passed at the commit to be landed, with the "
-            "workspace equal to it, or obtained after a recorded pass, as Recorded final check runs describes, does not "
-            "clear a stop either, since it counts as not run: read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it.",
+            # Remove-restatements ticket 01 (item 2): when a HELD gives the claim's result is What a gated pass
+            # judged's, pinned above.
+            "In auto, an explicit HELD that does not give the claim's result, as What a gated pass judged describes, "
+            "does not clear a stop either, since it counts as not run: read the [Adversarial review "
+            "procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
         "review-state.md#What an explicit call runs": (
             # Final check reuse ticket 01 (S1): an explicit call after a recorded pass counts as not run too.
-            "In auto, an explicit Adversarial review made before the final check passed at the commit to be landed, with "
-            "the workspace equal to it, or made after a recorded pass, as Recorded final check runs describes, counts as "
-            "not run even after the claim's valid APPROVED and CONFIRMED: "
-            "read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and follow it.",
+            # Remove-restatements ticket 01 (item 3): as for Clearing a stop.
+            "In auto, an explicit Adversarial review that does not give the claim's result, as What a gated pass judged "
+            "describes, counts as not run even after the claim's valid APPROVED and CONFIRMED: read the [Adversarial "
+            "review procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
         "command#classifying": (
             "In auto, such a call needs, in place of a valid APPROVED and a valid CONFIRMED at the same commit, the final "
@@ -2235,8 +2244,9 @@ class DecisionAtTheEndTests(unittest.TestCase):
             # Replaced by Auto land (final-check-reuse-and-auto-land 03), then by remove-auto-land ticket 01 (01.6, S1):
             # only the user's decision at the end of the plan sets tickets done.
             "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's decision "
+            # Remove-restatements ticket 01 (item 13): Dispatch record owns recording the pass state until then.
             "at the end of the plan, as Accept and land at the end of the plan describes, even when the claim has "
-            "passed; until then main records the claim's pass state in the plan's dispatch record.",
+            "passed.",
         ),
     }
 

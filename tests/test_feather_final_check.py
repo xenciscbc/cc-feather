@@ -395,17 +395,17 @@ class RecordedFinalCheckTests(unittest.TestCase):
             "as not run: read the [Adversarial review procedure](adversarial-review.md)'s At the final commit and "
             "follow it.",
         ),
+        # Remove-restatements ticket 01 (items 2 and 3): the two sentences point to What a gated pass judged, pinned
+        # above, for when an Adversarial review gives the claim's result.
         "review-state.md#Clearing a stop": (
-            "In auto, an explicit HELD obtained before the final check passed at the commit to be landed, with the "
-            "workspace equal to it, or obtained after a recorded pass, as Recorded final check runs describes, does not "
-            "clear a stop either, since it counts as not run: read the [Adversarial review "
+            "In auto, an explicit HELD that does not give the claim's result, as What a gated pass judged describes, "
+            "does not clear a stop either, since it counts as not run: read the [Adversarial review "
             "procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
         "review-state.md#What an explicit call runs": (
-            "In auto, an explicit Adversarial review made before the final check passed at the commit to be landed, "
-            "with the workspace equal to it, or made after a recorded pass, as Recorded final check runs describes, "
-            "counts as not run even after the claim's valid APPROVED and CONFIRMED: read the [Adversarial review "
-            "procedure](adversarial-review.md)'s At the final commit and follow it.",
+            "In auto, an explicit Adversarial review that does not give the claim's result, as What a gated pass judged "
+            "describes, counts as not run even after the claim's valid APPROVED and CONFIRMED: read the [Adversarial "
+            "review procedure](adversarial-review.md)'s At the final commit and follow it.",
         ),
         # Code review finding B1 (S1): the command's auto prerequisite admits, after a recorded pass, only an automatic
         # call dispatched after it, so an explicit HELD then clears no stop; the off wording is unchanged.
@@ -458,9 +458,9 @@ class RecordedFinalCheckTests(unittest.TestCase):
     RESUMED = {
         "review-state.md#Resumed sessions": (
             "Counts still restart in each session, and the Stop threshold in effect comes only from this session.",
-            "The final check's state comes from this session, or from a run the dispatch record holds only as Recorded "
-            "final check runs describes, so main runs the final check again before landing unless a recorded pass meets "
-            "the conditions stated there.",
+            # Remove-restatements ticket 01 (item 15): a pointer to Final check and Recorded final check runs, which
+            # this module pins.
+            "The final check's state is as Final check and Recorded final check runs describe.",
         ),
     }
 
@@ -784,8 +784,11 @@ class FinalCheckScopeTests(unittest.TestCase):
             "with its reason.",
             "Main asks it even when no proposal is undecided, unless no scope is asked because the Plan has no overall "
             "acceptance apart from its Claims' acceptance, as [review state](review-state.md)'s Final check describes.",
-            "What sets the scope, and the scope without the user's answer, are as review state's Final check scope "
-            "states: read [review state](review-state.md) and follow it.",
+            # Remove-restatements ticket 01 (item 16): the pointer also names the pending mark, whose rule review
+            # state's Final check scope owns (PendingScopeQuestionTests.PENDING).
+            "What sets the scope, how main marks the question pending before asking it, and the scope without the "
+            "user's answer are as review state's Final check scope states: read [review state](review-state.md) and "
+            "follow it.",
             "An unanswered scope question holds back no Claim.",
         ),
         "resource-risk-runs.md#A later plan review": (
@@ -1180,14 +1183,16 @@ class PendingScopeQuestionTests(unittest.TestCase):
             "When a later plan review asks the scope question again, and what the user's approval after a Deviation "
             "states of the scope, are as the resource-risk runs reference's A later plan review states.",
         ),
+        # Remove-restatements ticket 01 (item 16): the restated pending mark is deleted; SCOPE above owns it, and The
+        # scope question's pointer names it (FinalCheckScopeTests.THE_ASK).
         FinalCheckScopeTests.SCOPE_QUESTION: (
-            "Before asking it, main marks it pending in the Plan's dispatch record with the recommendation it asks it "
-            "on, as review state's Final check scope describes.",
             "An unanswered scope question holds back no Claim.",
         ),
         LATER: (
-            "When the user's own words ask to change the Plan's scope, main asks a new scope question, marked pending "
-            "in the same way, at the point review state's Final check scope states.",
+            # Remove-restatements ticket 01 (item 17): when and how the new question is marked pending is SCOPE's,
+            # pinned above.
+            "When the user's own words ask to change the Plan's scope, main asks a new scope question as review state's "
+            "Final check scope states.",
             # The Deviation disclosure.
             "When a later plan review after a Deviation keeps its scope recommendation, no new scope question is asked "
             "unless the user asks to change the scope, and the user's approval that review needs states the scope the "
@@ -1970,7 +1975,8 @@ class StatusOnlyCommitTests(unittest.TestCase):
         "review-state.md#Ticket status":
             "In auto, main sets the ticket of a claim of plan-driven work to a done value only after the user's decision "
             "at the end of the plan, as Accept and land at the end of the plan describes, even when the claim has "
-            "passed; until then main records the claim's pass state in the plan's dispatch record.",
+            # Remove-restatements ticket 01 (item 13): Dispatch record owns recording the pass state until then.
+            "passed.",
     }
 
     def new_pins(self):
@@ -2216,10 +2222,10 @@ class OutsideReleaseTests(unittest.TestCase):
     # and the answer holds only in this session before a context compaction.
     OFF = {
         FINAL_CHECK: (
+            # Remove-restatements ticket 01 (item 10): how long the answer holds is User decisions' exception, pinned in
+            # OutsideReleaseUserDecisionTests.
             "In off, main asks that choice in the conversation, as Asking in the conversation states, records nothing and "
-            "waits; the answer is valid only in this session and before the next context compaction, and an active "
-            "handoff may note it for the report, but a resumed session and main after a context compaction do not take "
-            "it as the answer, as User decisions states, so main asks again.",
+            "waits; how long the answer holds is as User decisions states, and where it no longer holds main asks again.",
         ),
         SCOPE: (
             "At a release outside the plan, main in off also asks, in the same message, the choice Final check states "
@@ -2247,9 +2253,10 @@ class OutsideReleaseTests(unittest.TestCase):
             "only the user's answer that expressly chooses the option, an answer main received itself as this bullet "
             "states for replacing a pending mark, replaces the mark with that choice, written as this bullet states for "
             "the plan's scope question and in any case before the release or tag.",
-            "While that question is pending or unanswered, main waits and releases or tags nothing, as Final check "
-            "states, and an answer that does not expressly choose the option leaves the release question's "
-            "`full`/`related` part to decide what the final check runs there first.",
+            # Remove-restatements ticket 01 (item 11): that main waits and releases or tags nothing is Final check's,
+            # pinned in EXPRESS.
+            "An answer that does not expressly choose the option leaves the release question's `full`/`related` part to "
+            "decide what the final check runs there first.",
         ),
     }
 
@@ -2554,10 +2561,15 @@ class OutsideReleaseUserDecisionTests(unittest.TestCase):
         self.assertIn(self.RULE + " " + self.EXCEPTION, self.source(self.PLACE))
 
     def test_final_check_states_the_same_limit_and_points_to_it(self):
+        # Remove-restatements ticket 01 (item 10): Final check no longer restates the limit; it points to User
+        # decisions, which states it in the exception pinned above.
         final_check = self.source("review-state.md#Final check")
-        self.assertIn("the answer is valid only in this session and before the next context compaction, and an active "
-                      "handoff may note it for the report, but a resumed session and main after a context compaction do "
-                      "not take it as the answer, as User decisions states, so main asks again.", final_check)
+        self.assert_whole_sentence(
+            "In off, main asks that choice in the conversation, as Asking in the conversation states, records nothing "
+            "and waits; how long the answer holds is as User decisions states, and where it no longer holds main asks "
+            "again.", final_check)
+        self.assertNotIn("valid only in this session", final_check)
+        self.assert_whole_sentence(self.EXCEPTION, self.source(self.PLACE))
 
     def test_no_sentence_lets_a_handoff_carry_the_off_choice(self):
         # S6.3, attacked statically: no shipped sentence lets a handoff, a record or a compaction summary carry the

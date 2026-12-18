@@ -3254,7 +3254,10 @@ class FeatherConfigTests(unittest.TestCase):
                     self.assertIn(phrase, text)
         state = (references / "review-state.md").read_text(encoding="utf-8")
         self.assertIn("which is zero after an automatic pass", state)
-        self.assertIn("so a pass resets the count and a non-pass stops the step again", state)
+        # Remove-restatements ticket 01 (item 6): Clearing a stop no longer restates that a pass resets the count and a
+        # non-pass stops the step again; the table's Consecutive non-pass count and Reopened calls own it.
+        self.assertIn("Automatic calls in a row that did not pass", state)
+        self.assertIn("A count that reaches the Stop threshold in effect stops the step.", state)
 
     def test_a_fix_after_refuted_is_code_reviewed_before_the_recheck(self):
         references = config.ROOT / "skills" / "delegation" / "references"
@@ -3365,7 +3368,9 @@ class FeatherConfigTests(unittest.TestCase):
                 "clears the stop and leaves the count unchanged",
                 # Delegation rule conflicts ticket 01 (A): the request is the user's own express request for another call.
                 "needs the user's own express request for another call",
-                "a pass resets the count and a non-pass stops the step again",
+                # Remove-restatements ticket 01 (items 6 and 8): Clearing a stop and Overlap no longer restate what
+                # Consecutive non-pass count and Next automatic call own.
+                "A count that reaches the Stop threshold in effect stops the step.",
                 "does not count as that step's pass",
                 "automatic if the flow is due to run that step",
                 "State the classification before dispatching",
@@ -3374,7 +3379,7 @@ class FeatherConfigTests(unittest.TestCase):
                 "treat the step as stopped and ask the user",
                 "does not start a new session",
                 "State the current count with each review result",
-                "gains no new automatic calls",
+                "and for work that inherits an overlapping plan's count and stop",
                 "does not clear the inherited stop",
                 "receives the inherited findings with their dispositions",
                 "Independent new work is counted on its own",
@@ -3426,7 +3431,9 @@ class FeatherConfigTests(unittest.TestCase):
                 "states why it does not affect the pass",
                 "Updating a ticket's status is not a relevant change",
                 "continues the step's count from where it stands",
-                "a reopened automatic call needs the user's own express request for another call",
+                # Remove-restatements ticket 01 (item 7): Reopened calls points to Next automatic call, which owns it.
+                "It follows Next automatic call.",
+                "This one rule decides it after an explicit pass that cleared a stop, for a reopened call,",
                 "an active handoff records as unreviewed, unverified or pending acceptance",
                 "only with a valid APPROVED and a valid CONFIRMED",
                 "push it to a branch main created for the current work",
@@ -3622,7 +3629,9 @@ class FeatherConfigTests(unittest.TestCase):
             # Delegation dedupe ticket 02: H13 and the explicit-read form for step 10.
             # Final check reuse ticket 01 (S1): in auto a recorded final check pass is reused as review state's
             # Recorded final check runs describes.
-            "- **Resumed sessions.** Counts do not cross sessions. In off, passing verdicts do not cross sessions either. In auto, a resumed session reviews an unfinished plan again before implementing it unless the plan's dispatch record holds its READY; in either mode it does not redo tickets that are finished. In either mode, an unresolved verdict that an active handoff records for a spec's plan restricts that spec's tickets when they are named, and one recorded for a ticket's plan still restricts that ticket when the whole spec is named, and in auto one that a plan's dispatch record holds restricts in the same way; in off, without an active handoff record, no restriction carries into a resumed session. An unresolved verdict that restricts a resumed session in this way then applies, in either mode, until a later call passes it or the user cancels the work, changes its acceptance or waives it; a re-review is another call and lifts it only by passing, and a deferral keeps it. In off, before a gated operation, a claim needs valid passes from this session, so a claim that passed in an earlier session is reviewed and verified again, and a Security-critical claim gets Adversarial review again, counted as usual. Only a claim whose ticket was set to a done value after valid passes or an accept-and-land decision, with no relevant change since, is exempt and counts as accepted for landing and release, as is a claim whose pending-acceptance note records an accept-and-land decision that still holds; any other finished ticket is only not redone. For a plan in auto, a resumed session, and main after a context compaction, take the plan's READY, each claim's reading set, its passes, its Adversarial review results and the user's decisions from the plan's dispatch record, as Dispatch record describes, and they count as if received in this session: a claim is not reviewed again for having passed in an earlier session, and implemented work whose READY the record holds does not ask again under Implemented before plan review. Unresolved verdicts and open findings the record holds restrict their claims as if received in this session, and a BROKEN's findings that the record lists by their one-line summary stay listed, their details staying where the Adversarial review procedure's step 10 puts them: read the [Adversarial review procedure](adversarial-review.md)'s step 10 and follow it. Main may also take the plan's base revision and the branches it created for the work from it, as Evidence for a regression and Commits before the passes describe. Counts still restart in each session, and the Stop threshold in effect comes only from this session. The final check's state comes from this session, or from a run the dispatch record holds only as Recorded final check runs describes, so main runs the final check again before landing unless a recorded pass meets the conditions stated there. Where the dispatch record lacks what main needs, Unknown state applies. For a plan in auto, this replaces the rules above that passing verdicts do not cross sessions and that an unresolved verdict reaches a resumed session only through an active handoff, and the rule that the list Accept and land at the end of the plan describes is never built from a record in the working tree: what main takes from the dispatch record counts as received in this session. For a plan with an implemented claim, Implemented before plan review comes first.",
+            # Remove-restatements ticket 01 (item 15): the final check's state is as Final check and Recorded final
+            # check runs describe.
+            "- **Resumed sessions.** Counts do not cross sessions. In off, passing verdicts do not cross sessions either. In auto, a resumed session reviews an unfinished plan again before implementing it unless the plan's dispatch record holds its READY; in either mode it does not redo tickets that are finished. In either mode, an unresolved verdict that an active handoff records for a spec's plan restricts that spec's tickets when they are named, and one recorded for a ticket's plan still restricts that ticket when the whole spec is named, and in auto one that a plan's dispatch record holds restricts in the same way; in off, without an active handoff record, no restriction carries into a resumed session. An unresolved verdict that restricts a resumed session in this way then applies, in either mode, until a later call passes it or the user cancels the work, changes its acceptance or waives it; a re-review is another call and lifts it only by passing, and a deferral keeps it. In off, before a gated operation, a claim needs valid passes from this session, so a claim that passed in an earlier session is reviewed and verified again, and a Security-critical claim gets Adversarial review again, counted as usual. Only a claim whose ticket was set to a done value after valid passes or an accept-and-land decision, with no relevant change since, is exempt and counts as accepted for landing and release, as is a claim whose pending-acceptance note records an accept-and-land decision that still holds; any other finished ticket is only not redone. For a plan in auto, a resumed session, and main after a context compaction, take the plan's READY, each claim's reading set, its passes, its Adversarial review results and the user's decisions from the plan's dispatch record, as Dispatch record describes, and they count as if received in this session: a claim is not reviewed again for having passed in an earlier session, and implemented work whose READY the record holds does not ask again under Implemented before plan review. Unresolved verdicts and open findings the record holds restrict their claims as if received in this session, and a BROKEN's findings that the record lists by their one-line summary stay listed, their details staying where the Adversarial review procedure's step 10 puts them: read the [Adversarial review procedure](adversarial-review.md)'s step 10 and follow it. Main may also take the plan's base revision and the branches it created for the work from it, as Evidence for a regression and Commits before the passes describe. Counts still restart in each session, and the Stop threshold in effect comes only from this session. The final check's state is as Final check and Recorded final check runs describe. Where the dispatch record lacks what main needs, Unknown state applies. For a plan in auto, this replaces the rules above that passing verdicts do not cross sessions and that an unresolved verdict reaches a resumed session only through an active handoff, and the rule that the list Accept and land at the end of the plan describes is never built from a record in the working tree: what main takes from the dispatch record counts as received in this session. For a plan with an implemented claim, Implemented before plan review comes first.",
             "After a claim has passed (both passes, plus HELD for a Security-critical claim) and is committed, and any postcondition holds, main sets its ticket's status to the completion value the project's tracker convention defines for done work, with a note naming the version or commit; after an accept-and-land decision it does the same, and the note also names the decision and its remaining risk.",
             'A postcondition that does not hold leaves the claim incomplete and its ticket unfinished, with the observed state noted.',
         ),
@@ -3943,8 +3952,9 @@ class FeatherConfigTests(unittest.TestCase):
                                 "review-state.md", "A claim's reading set is what its implementation and every review of it read"),
         "Already covered": ("已涵蓋", "that plan continues with its count, verdicts and blockers", "就沿用該計畫，保留它的次數、結論與阻擋事項",
                             "plan-review.md", "otherwise that plan continues with no new plan review"),
+        # Remove-restatements ticket 01 (item 8): Overlap no longer restates it; Next automatic call owns it.
         "Partial overlap": ("部分重疊", "so overlapping work cannot escape a stop", "所以重疊的工作無法繞過停止",
-                            "review-state.md", "gains no new automatic calls"),
+                            "review-state.md", "and for work that inherits an overlapping plan's count and stop"),
         "Validity": ("有效範圍", "a pass holds only for what it judged", "通過只對它審過的內容有效",
                      "review-state.md", "A pass covers the work identity, its acceptance and the reviewed content"),
         "Commit": ("Commit 條件", "still wait for the passes or your accept-and-land decision", "仍要等審查通過或你決定接受並合併",
