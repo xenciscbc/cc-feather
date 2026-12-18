@@ -4733,8 +4733,10 @@ class DelegationRuleConflictsReleaseTests(unittest.TestCase):
     changes, that existing installations need the plugin update and a fresh session but no setup update, determined
     from the diff against v0.52.1 over `templates skills/setup scripts`, and how to go back to 0.52.1; the validation
     entry records the spec and its four tickets with their commits, the source, the setup determination with its
-    evidence, the way back, the test runs, the review so far, what is still to come and the tag, and is the file's
-    last release entry. The rules' own sentences are the modules tickets 01 to 03 changed."""
+    evidence, the way back, the test runs, the review so far, what is still to come and the tag, and was appended
+    after the earlier entries. The rules' own sentences are the modules tickets 01 to 03 changed. Since 0.54.0 the
+    manifest version is RemoveAutoLandReleaseTests', the note follows the 0.54.0 note, and the entry is followed only
+    by sections for work landed on main without a release and then the 0.54.0 entry."""
 
     # The Updates sections, paired in both languages: the section's opening sentence, then the 0.53.0 note in order.
     UPDATES = (
@@ -4795,16 +4797,16 @@ class DelegationRuleConflictsReleaseTests(unittest.TestCase):
     note = HandoffHistoryReleaseTests.note
     assert_in_order = HandoffHistoryReleaseTests.assert_in_order
 
-    def test_manifest_is_0_53_0(self):
-        self.assertEqual("0.53.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
     def test_updates_sections_start_with_the_rule_conflicts_note_in_both_languages(self):
         previous = HandoffReadProgressReleaseTests.UPDATES
-        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+        newer = RemoveAutoLandReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_), (_, _, *newer_sentences) \
+                in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous, newer):
             section = self.section(self.text(name), heading)
-            # The 0.53.0 note starts right after the section's opening sentence, its sentences in order, before 0.52.1's.
+            # The 0.53.0 note starts right after the 0.54.0 note, its sentences in order, before 0.52.1's.
             with self.subTest(readme=name, order=True):
-                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+                after_newer = section[section.index(newer_sentences[-1]) + len(newer_sentences[-1]):]
+                self.assertTrue(after_newer.lstrip(" ").startswith(sentences[0]))
             self.assert_in_order(section, sentences + [previous_first], name)
 
     def test_updates_sections_disclose_the_continued_conversation_in_both_languages(self):
@@ -4845,10 +4847,148 @@ class DelegationRuleConflictsReleaseTests(unittest.TestCase):
         # The test runs' results are recorded, not left as placeholders.
         self.assertNotIn("@@", entry)
         self.assertIsNone(re.search(r"ran 0+ tests", entry))
+        # The entry was appended rather than rewriting an earlier one; after it come only sections for work landed on
+        # main without a release, and then the 0.54.0 entry.
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(RemoveAutoLandReleaseTests.ENTRY_HEADING, after)
+        between = after.split(RemoveAutoLandReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.53.0)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class RemoveAutoLandReleaseTests(unittest.TestCase):
+    """0.54.0 (docs/specs/remove-auto-land.md, Acceptance 03): the manifest version is 0.54.0; the Updates note, in
+    both languages, opens the section and states that Auto land is removed, that every plan now waits for the user's
+    decision at its end, that a scope that saved Auto land needs setup update to remove its text, determined from the
+    diff against v0.53.0 over `templates skills/setup scripts`, that user scope is migrated before or with any project
+    scope that saved `off`, and that going back to 0.53.0 after migrating only such a project scope lets a user-scope
+    `on` apply there again; the validation entry records the spec and its three claims with their commits, the setup
+    determination with its evidence, the migration order, the way back, the test runs, the review so far, what is
+    still to come and the tag, and is the file's last release entry. The rules' own sentences are the modules claims
+    01 and 02 changed, and the migration's behaviour is tests/test_feather_config.py's RetiredAutoLandTests."""
+
+    # The Updates sections, paired in both languages: the section's opening sentence, then the 0.54.0 note in order.
+    UPDATES = (
+        ("## Updates and validation\n",
+         CheckoutLeasesReleaseTests.UPDATES[0][1],
+         "0.54.0 removes Auto land: `/cc-feather:auto-land`, its setup procedure and template and the configuration tool's `--auto-land` are gone, and every plan in auto now waits for your decision at its end, so it lands only on your own command or your answer to the question at the end of the plan; no setting and nothing you say in advance authorises landing, as [Auto land](#auto-land) describes.",
+         "An instruction not to commit or not to push still holds until your own words lift it, for the push that lands a plan, a status-only commit's push and a release's push.",
+         "`git diff v0.53.0 HEAD -- templates skills/setup scripts` lists the configuration tool, `skills/setup/SKILL.md` and the deleted Auto land procedure and template, so a scope that saved Auto land, `on` or `off`, from 0.37.0 to 0.53.0 needs `/cc-feather:setup update` to remove the setting together with its text, then a fresh session; until then `check` and `show` warn that the scope carries a retired Auto land setting, and its leftover text grants nothing.",
+         "Every other installation needs only the plugin update and a fresh session, and no setup update.",
+         "Migrate user scope before, or together with, any project scope that saved `off`: a project's migration removes its `off`, and its `check` names a user scope that still saves `on`.",
+         "To go back to 0.53.0, reinstall the 0.53.0 plugin; no setup update or remove is needed, but a migrated scope no longer saves Auto land, so going back after migrating only a project scope that saved `off` lets a user-scope `on` apply in that project again."),
+        ("## 更新、移除與驗證\n",
+         CheckoutLeasesReleaseTests.UPDATES[1][1],
+         "0.54.0 移除自動合併（Auto land）：`/cc-feather:auto-land`、它的設定流程與範本，以及設定工具的 `--auto-land` 都已刪除，auto 下的每份計畫現在都會在最後等你決定，只依你親自下令或你對計畫最後提問的回答才合併；沒有任何設定，也沒有你事先說的任何話，能預先授權合併，詳見[自動合併](#自動合併)。",
+         "不 commit 或不推送的指示仍然有效，直到你親口解除，涵蓋合併計畫的推送、status-only commit 的推送與 release 的推送。",
+         "`git diff v0.53.0 HEAD -- templates skills/setup scripts` 列出設定工具、`skills/setup/SKILL.md` 以及已刪除的自動合併流程與範本，所以在 0.37.0 到 0.53.0 之間儲存過自動合併（`on` 或 `off`）的範圍，需要執行 `/cc-feather:setup update` 把設定連同它的文字一起移除，再開新 session；在那之前 `check` 與 `show` 會警告該範圍帶有已停用的自動合併設定，殘留的文字也不授予任何權限。",
+         "其他安裝只需要更新 plugin 再開新 session，不需要 setup update。",
+         "先遷移使用者範圍，或與任何儲存了 `off` 的專案範圍一起遷移：專案的遷移會移除它的 `off`，它的 `check` 會指出仍儲存 `on` 的使用者範圍。",
+         "要回到 0.53.0，重新安裝 0.53.0 的 plugin；不需要 setup update，也不需要先移除，但遷移過的範圍不再儲存自動合併，所以只遷移了儲存 `off` 的專案範圍就回到 0.53.0 時，使用者範圍的 `on` 會再次套用到那個專案。"),
+    )
+    # The statements item 1 of the spec's Acceptance 03 requires, paired in both languages: Auto land is removed, every
+    # plan waits for the user's decision at its end, a scope that saved it needs setup update to remove its text, user
+    # scope is migrated before or with a project that saved `off`, and going back after a project-only migration.
+    REQUIRED = (
+        ("0.54.0 removes Auto land",
+         "every plan in auto now waits for your decision at its end",
+         "a scope that saved Auto land, `on` or `off`, from 0.37.0 to 0.53.0 needs `/cc-feather:setup update` to remove the setting together with its text",
+         "Migrate user scope before, or together with, any project scope that saved `off`",
+         "going back after migrating only a project scope that saved `off` lets a user-scope `on` apply in that project again"),
+        ("0.54.0 移除自動合併（Auto land）",
+         "auto 下的每份計畫現在都會在最後等你決定",
+         "在 0.37.0 到 0.53.0 之間儲存過自動合併（`on` 或 `off`）的範圍，需要執行 `/cc-feather:setup update` 把設定連同它的文字一起移除",
+         "先遷移使用者範圍，或與任何儲存了 `off` 的專案範圍一起遷移",
+         "只遷移了儲存 `off` 的專案範圍就回到 0.53.0 時，使用者範圍的 `on` 會再次套用到那個專案"),
+    )
+    WAY_BACK = ("reinstall the 0.53.0 plugin", "重新安裝 0.53.0 的 plugin")
+    # The note's link to the README's Auto land section, and the heading it resolves to in the same README.
+    LINKS = (("[Auto land](#auto-land)", "README.md", "\n### Auto land\n"),
+             ("[自動合併](#自動合併)", "README.zh-TW.md", "\n### 自動合併\n"))
+
+    # The validation entry: the spec and its claims with their commits, the setup determination with its evidence, the
+    # migration order, the way back, the test runs, the review so far, what is still to come and the tag.
+    ENTRY_HEADING = "\n## 0.54.0 Remove Auto land\n"
+    ENTRY = (
+        "Implements [the remove-auto-land spec](specs/remove-auto-land.md), written on 2026-12-18 after the user decided to remove Auto land;",
+        "the spec was added in 20e58e4 and revised after the security analysis in a323d6a and after plan review call 1 in f4d4124.",
+        "claim 01, Remove Auto land from the rules, Security-critical, in 96f62d5;",
+        "claim 02, Remove the Auto land command and setting, Security-critical, in 493ea66;",
+        "and claim 03, Release 0.54.0, in the commit carrying this entry.",
+        "Every Plan now waits for the user's decision at its end.",
+        "The plugin now packages twenty-two skills, and the 0.53.0 release tests now follow the 0.54.0 note and entry.",
+        "**Setup update is required in a scope that saved Auto land, and not otherwise.**",
+        "`git diff --stat v0.53.0 HEAD -- templates skills/setup scripts` shows 4 files changed, 128 insertions and 108 deletions, and `git diff-tree -r --name-only v0.53.0 HEAD -- templates skills/setup scripts` lists only `scripts/feather_config.py`, `skills/setup/SKILL.md`, `skills/setup/references/auto-land.md` and `templates/auto-land.md`:",
+        "existing installations need only the plugin update and a fresh session.",
+        "User scope is migrated before, or together with, any project scope that saved `off`:",
+        "The two commands were run on this release's working tree with HEAD at 493ea66, and this entry's commit changes no file under those paths.",
+        "To go back to 0.53.0, reinstall the 0.53.0 plugin; no setup update or remove is needed,",
+        "so going back after migrating only a project scope that saved `off` lets a user-scope `on` apply in that project again.",
+        "`.claude-plugin/marketplace.json` carries no version,",
+        "the pins show the text, not that a model always follows it.",
+        "A security analysis by analyst at 20e58e4 found no blocker and thirteen findings, SA1 to SA13, all adopted into the spec;",
+        "Plan review: REVISE on call 1 at a323d6a, with three blockers fixed with the user's authorisation in f4d4124, READY on call 2 at f4d4124.",
+        "`v0.54.0` does not exist when this entry is written.",
+        "it is created only after claims 01, 02 and 03 are accepted and only after the user's go-ahead.",
+        "`v0.53.0`, at dbec77e, is not moved.",
+        "Claim 03's passes, the final check at the commit to be tagged, at scope `full`, the Adversarial reviews of claims 01 and 02 at that commit, the user's decision at the end of the plan and the tag follow the commit carrying this entry and are recorded after it, by a commit outside this plan.",
+    )
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+    note = HandoffHistoryReleaseTests.note
+    assert_in_order = HandoffHistoryReleaseTests.assert_in_order
+
+    def test_manifest_is_0_54_0(self):
+        self.assertEqual("0.54.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_updates_sections_start_with_the_remove_auto_land_note_in_both_languages(self):
+        previous = DelegationRuleConflictsReleaseTests.UPDATES
+        for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
+            section = self.section(self.text(name), heading)
+            # The 0.54.0 note starts right after the section's opening sentence, its sentences in order, before 0.53.0's.
+            with self.subTest(readme=name, order=True):
+                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+            self.assert_in_order(section, sentences + [previous_first], name)
+
+    def test_updates_sections_state_the_removal_the_migration_and_the_way_back_in_both_languages(self):
+        for name, (heading, _, *sentences), required, way_back in zip(
+                ("README.md", "README.zh-TW.md"), self.UPDATES, self.REQUIRED, self.WAY_BACK):
+            note = self.note(name, heading, sentences)
+            for part in required:
+                with self.subTest(readme=name, part=part[:30]):
+                    self.assertEqual(note.count(part), 1)
+            with self.subTest(readme=name):
+                self.assertEqual(note.count("`git diff v0.53.0 HEAD -- templates skills/setup scripts`"), 1)
+                self.assertIn(way_back, note)
+                # Absence is the contract: setup update is needed only where Auto land was saved, and no removal.
+                self.assertNotIn(RetainedPassesReleaseTests.NO_SETUP_UPDATE[0 if name == "README.md" else 1], note)
+                self.assertNotIn("`/cc-feather:setup remove`", note)
+
+    def test_the_note_links_resolve(self):
+        for name, (heading, _, *sentences), (link, target_file, target) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, self.LINKS):
+            note = self.note(name, heading, sentences)
+            with self.subTest(readme=name, link=link):
+                self.assertIn(link, note)
+                self.assertEqual(self.text(target_file).count(target), 1)
+
+    def test_validation_entry_records_the_release_check_and_tag(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        for sentence in self.ENTRY:
+            with self.subTest(sentence=sentence[:40]):
+                self.assertEqual(entry.count(sentence), 1)
+        self.assertNotIn("**No setup update is required.**", entry)
+        self.assertNotIn(".scratch", entry)
+        # The test runs' results are recorded, not left as placeholders.
+        self.assertNotIn("@@", entry)
+        self.assertIsNone(re.search(r"ran 0+ tests", entry))
         # The entry is the file's last release entry; only sections for work landed on main without a release follow.
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.53.0)")
+        self.assertTrue(all(heading.endswith("(on main after 0.54.0)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
