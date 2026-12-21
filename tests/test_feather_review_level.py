@@ -431,6 +431,8 @@ class ReviewLevelTests(unittest.TestCase):
                           ("docs/reference.zh-TW.md", "只有一個 claim")):
             with self.subTest(path=path):
                 self.assertNotIn(old, text(path))
+        # Split-test-guards ticket 02 (Acceptance 02.1): no delegation rule file or entry point brings it back either.
+        self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), "a Plan of one Claim"), [])
 
     def test_every_link_from_the_level_sections_resolves(self):
         targets = {

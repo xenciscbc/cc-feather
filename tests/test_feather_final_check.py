@@ -2184,6 +2184,11 @@ class StatusOnlyCommitTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(as_pass.search(text))
                 self.assertIsNone(from_record.search(text))
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point as well.
+        for path, text in scope_texts("CONTEXT.md", "reference.md", "README.md").items():
+            with self.subTest(scope=path):
+                self.assertIsNone(as_pass.search(text))
+                self.assertIsNone(from_record.search(text))
 
     def test_the_parts_the_spec_leaves_unaffected_do_not_change(self):
         # Not affected: Recorded final check runs ("not needed" is not written as one of them) and the exact-commit

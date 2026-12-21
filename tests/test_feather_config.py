@@ -3424,6 +3424,13 @@ class FeatherConfigTests(unittest.TestCase):
             with self.subTest(reference=name):
                 self.assertNotIn("before another automatic call",
                                  (references / name).read_text(encoding="utf-8"))
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, not only these three;
+        # review state's own sentence about recovering the state at the base is the named exception.
+        self.assertEqual(feather_support.scope_violations(
+            feather_support.rule_scope_texts(), "before another automatic call",
+            exceptions={feather_support.REVIEW_STATE: feather_support.ScopeException(
+                1, "review-state.md:16 at the base, 'says how to recover this state before another automatic call'; "
+                + feather_support.SCOPE_FOLLOW_UP)}), [])
 
     def test_passes_stay_valid_only_for_what_they_judged_and_gate_completion(self):
         references = config.ROOT / "skills" / "delegation" / "references"
