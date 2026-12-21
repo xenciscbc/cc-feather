@@ -120,9 +120,9 @@ The Claims change no rule text, so main classifies them as not Security-critical
 - Pointers in `docs/`, `CONTEXT.md` and the READMEs, which are not runtime rules.
 - Fixing any defect the new checks find at `0a157d7`.
 
-## Open decisions
+## Decisions
 
-- **Release.** The Plan changes only tests, so nothing an installed plugin does changes. Main proposes landing it on main without a release and releasing it with step 4; the user decides. If the user wants a release, a Claim 07 adds version 0.54.2 with a note in both READMEs and a `docs/setup-validation.md` entry, as 0.54.1 did.
+- **Release (the user, 2026-12-21).** The Plan changes only tests, so nothing an installed plugin does changes: it lands on main without a release, and step 4's release carries it. No Claim changes `.claude-plugin/plugin.json`, the READMEs or `docs/setup-validation.md`, and no tag is made.
 
 ## Overall acceptance
 
