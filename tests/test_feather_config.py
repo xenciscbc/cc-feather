@@ -3266,6 +3266,10 @@ class FeatherConfigTests(unittest.TestCase):
         for text in (review, verification):
             self.assertNotIn("without another code review", text)
             self.assertNotIn("not code-reviewed", text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+        for phrase in ("without another code review", "not code-reviewed"):
+            with self.subTest(phrase=phrase):
+                feather_support.assert_absent_in_scope(self, phrase)
         self.assertIn("A fix goes to [code review](code-review.md) first", verification)
         self.assertIn("resets only on an automatic CONFIRMED", verification)
 
@@ -4566,6 +4570,8 @@ class ClaimsAtImplementationTests(unittest.TestCase):
         for sentence in self.REPLACED:
             with self.subTest(removed=sentence[:60]):
                 self.assertNotIn(sentence, self.text(self.REFERENCES / "plan-review.md"))
+                # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+                feather_support.assert_absent_in_scope(self, sentence)
 
     def test_plan_review_keeps_the_existing_named_plan_rules(self):
         paragraph = self.named_plan_paragraph()
@@ -4890,6 +4896,8 @@ class SpecChecklistTests(unittest.TestCase):
         # R1 as amended: the no-checklist rule covers only a ticket neither linked nor named as a spec's ticket.
         text = self.text(self.REFERENCES / "plan-review.md")
         self.assertNotIn(self.NO_SPEC_REPLACED, text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+        feather_support.assert_absent_in_scope(self, self.NO_SPEC_REPLACED)
         self.assertIn(self.RECOGNITION, text)
         self.assertLess(text.index(self.RECOGNITION), text.index(self.NO_SPEC[1]))
         decision = self.text(config.ROOT / "docs" / "adr" / "0012-claims-are-decided-by-what-the-user-names.md")
@@ -5240,6 +5248,11 @@ class ReadingSetTests(unittest.TestCase):
             with self.subTest(place=name):
                 self.assertEqual(text.count(self.CORE), 1 if name == "review-state.md" else 0)
                 self.assertNotIn(self.UNCONDITIONAL, text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): once at review state and in no other delegation rule file or
+        # entry point; the unconditional ending in none.
+        texts = feather_support.rule_scope_texts()
+        self.assertEqual(feather_support.scope_violations(texts, self.CORE, owner=feather_support.REVIEW_STATE), [])
+        self.assertEqual(feather_support.scope_violations(texts, self.UNCONDITIONAL), [])
 
     def test_a_ticket_without_a_ready_reads_the_whole_spec(self):
         # S13: stated once, in review state's Reading set, after the no-READY recording rule it extends and before
@@ -5272,6 +5285,8 @@ class ReadingSetTests(unittest.TestCase):
         for name, sentence in self.REPLACED:
             with self.subTest(procedure=name, removed=sentence[:50]):
                 self.assertNotIn(sentence, self.text(self.REFERENCES / name))
+                # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+                feather_support.assert_absent_in_scope(self, sentence)
         for name in self.REVIEWS + ("plan-review.md", "review-state.md"):
             # S13 (added 2026-10-13) reads the whole spec as context only for a ticket without a READY for its plan in
             # this session; that one sentence is the only place the phrase may return.
@@ -5279,6 +5294,11 @@ class ReadingSetTests(unittest.TestCase):
             with self.subTest(procedure=name, removed="spec as context"):
                 self.assertNotIn("spec as context", text)
                 self.assertNotIn("spec supplied as context", text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): the same in every delegation rule file and entry point.
+        texts = {path: text.replace(self.S13, "") for path, text in feather_support.rule_scope_texts().items()}
+        for phrase in ("spec as context", "spec supplied as context"):
+            with self.subTest(scope=phrase):
+                self.assertEqual(feather_support.scope_violations(texts, phrase), [])
         # The kept single-ticket sentence still reads as one: the Plan, its one Claim, and the named-ticket checks.
         self.assertIn("A single named ticket is the plan and its one claim; plan review treats it as a named ticket of "
                       "its spec,", self.text(self.REFERENCES / "plan-review.md"))
@@ -5307,6 +5327,16 @@ class ReadingSetTests(unittest.TestCase):
             for removed in self.REPLACED_SOURCES:
                 with self.subTest(place=name, removed=removed):
                     self.assertNotIn(removed, text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): the replaced sources, and the one sentence that says where the
+        # invariants and targets are written, checked in every delegation rule file and entry point.
+        texts = feather_support.rule_scope_texts()
+        for removed in (*self.REPLACED_SOURCES, self.SOURCES_REPLACED):
+            with self.subTest(scope=removed[:60]):
+                self.assertEqual(feather_support.scope_violations(texts, removed), [])
+        written_in = {path: len([s for s in re.split(r"(?<=\.) ", text)
+                                 if "invariants and test targets" in s and " written in " in s])
+                      for path, text in texts.items()}
+        self.assertEqual({path: count for path, count in written_in.items() if count}, {feather_support.REVIEW_STATE: 1})
         # Every sentence that says where the invariants and test targets are written names the listed-claim
         # every-claim exception and excludes other claims' invariants and targets. Delegation dedupe ticket 02: review
         # state states it once; each brief writer carries "exactly the claim's own" and points to it.
@@ -5352,6 +5382,20 @@ class ReadingSetTests(unittest.TestCase):
             text = text.replace(qualified, "")
         return re.findall(r"holds? for every claim", text)
 
+    # Split-test-guards ticket 02 (Acceptance 02.1): the unqualified mentions the widened scan finds at the base.
+    UNQUALIFIED_EXCEPTIONS = {
+        "skills/delegation/references/plan-review.md": feather_support.ScopeException(
+            1, "found at the base: the spec checklist's \"a part the spec states holds for every claim\", in step 2's "
+               "check of a listed claim's own text (" + feather_support.SCOPE_FOLLOW_UP + ")"),
+    }
+
+    @classmethod
+    def unqualified_outside_exceptions(cls, texts):
+        """Each file whose unqualified mentions differ from what UNQUALIFIED_EXCEPTIONS expects (none elsewhere)."""
+        found = {path: len(cls.unqualified_every_claim_parts(text)) for path, text in texts.items()}
+        expected = {path: exception.count for path, exception in cls.UNQUALIFIED_EXCEPTIONS.items()}
+        return {path: count for path, count in found.items() if count != expected.get(path, 0)}
+
     def test_every_claim_parts_are_read_only_for_a_listed_claim(self):
         # S1: wherever this rule names the parts that hold for every Claim, it limits them to a Claim a spec lists, or,
         # for the invariants and targets, to a claim a spec or other plan lists (S4).
@@ -5360,6 +5404,12 @@ class ReadingSetTests(unittest.TestCase):
             with self.subTest(place=name):
                 self.assertEqual(text.count(self.READ_LIMIT), 1 if name == "review-state.md" else 0)
                 self.assertEqual(self.unqualified_every_claim_parts(text), [])
+        # Split-test-guards ticket 02 (Acceptance 02.1): once at review state, zero in every other delegation rule file
+        # and entry point, and no unqualified mention anywhere among them.
+        texts = feather_support.rule_scope_texts()
+        self.assertEqual(feather_support.scope_violations(texts, self.READ_LIMIT, owner=feather_support.REVIEW_STATE),
+                         [])
+        self.assertEqual(self.unqualified_outside_exceptions(texts), {})
         claim = feather_support.glossary_entries(self.text(config.ROOT / "CONTEXT.md"))["Claim"]
         # Delegation dedupe 04: the glossary points to review state's Reading set instead of restating the read limit.
         self.assertIn("review state's Reading set", claim)
@@ -5515,6 +5565,8 @@ class DraftingSpecTests(unittest.TestCase):
             with self.subTest(sentence=sentence[:60]):
                 self.assertIn(sentence, paragraph)
         self.assertNotIn(self.REPLACED, self.text(self.REFERENCES / "plan-review.md"))
+        # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+        feather_support.assert_absent_in_scope(self, self.REPLACED)
         # The drafted spec is classified as the other plans are, so its rule precedes theirs.
         self.assertLess(paragraph.index(self.NARROWED), paragraph.index(self.DRAFTING))
         self.assertLess(paragraph.index(self.DRAFTED_SPEC), paragraph.index(self.OTHER_PLANS))
@@ -5533,6 +5585,8 @@ class DraftingSpecTests(unittest.TestCase):
         for name, sentence in self.OFF_MODE_REPLACED:
             with self.subTest(place=name, removed=sentence[:50]):
                 self.assertNotIn(sentence, texts[name])
+                # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+                feather_support.assert_absent_in_scope(self, sentence)
         self.assertIn(self.OFF_MODE, self.classification_paragraph())
         skill = self.text(config.ROOT / "skills" / "delegation" / "SKILL.md")
         self.assertIn(self.SKILL_OFF_MODE, skill)
@@ -5800,6 +5854,8 @@ class DeviationScopeTests(unittest.TestCase):
         # updates bullet's included, is qualified by the read limit, S4's listed-claim exception or S11's reopening.
         text = self.text(self.REFERENCES / "review-state.md")
         self.assertEqual(ReadingSetTests.unqualified_every_claim_parts(text), [])
+        # Split-test-guards ticket 02 (Acceptance 02.1): and in every other delegation rule file and entry point.
+        self.assertEqual(ReadingSetTests.unqualified_outside_exceptions(feather_support.rule_scope_texts()), {})
         self.assertIn(ReadingSetTests.REOPENING, self.bullet("Spec updates"))
 
     # Acceptance item 11 for these rules, and S12: both READMEs, paired.

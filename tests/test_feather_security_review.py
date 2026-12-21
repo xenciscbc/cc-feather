@@ -1028,6 +1028,11 @@ class AdversarialReviewTests(unittest.TestCase):
             for phrase in self.PROBING_REMOVED:
                 with self.subTest(source=name, removed=phrase):
                     self.assertNotIn(phrase.casefold(), text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point either.
+        scope = {path: text.casefold() for path, text in feather_support.rule_scope_texts(normalise=True).items()}
+        for phrase in self.PROBING_REMOVED:
+            with self.subTest(scope=phrase):
+                feather_support.assert_absent_in_scope(self, phrase.casefold(), texts=scope)
 
     def test_the_procedure_governs_brief_provenance_isolation_and_report_handling(self):
         self.assert_pinned(self.PROCEDURE)
@@ -1083,11 +1088,16 @@ class AdversarialReviewTests(unittest.TestCase):
         self.assert_pinned(self.TWO_PASS)
 
     def test_the_replaced_two_pass_and_six_call_sentences_are_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, removed=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def test_rendered_auto_guidance_covers_held(self):
         sentence = self.TWO_PASS["review-auto.md"][1]
@@ -1851,10 +1861,15 @@ class AdversarialReviewRetriesTests(unittest.TestCase):
                 self.assertIn(option, lines)
 
     def test_replaced_wording_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REMOVED.items():
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, self.source(place))
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # Item 10: each scenario names the outcome and the sentences that decide it; replaced wording must be gone.
     SCENARIOS = (
@@ -1989,6 +2004,8 @@ class PreApprovalApprovalRuleTests(unittest.TestCase):
         for phrase in self.REPLACED:
             with self.subTest(removed=phrase):
                 self.assertNotIn(phrase, self.source("plan-review.md"))
+                # Split-test-guards ticket 02 (Acceptance 02.1): and from every delegation rule file and entry point.
+                feather_support.assert_absent_in_scope(self, phrase)
 
     def test_main_still_never_approves_its_own_plan_for_unplanned_risky_work(self):
         paragraph = next(p for p in self.source("plan-review.md").split("\n\n") if p.startswith("In auto, plan-driven work"))

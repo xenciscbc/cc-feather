@@ -319,11 +319,16 @@ class PerClaimTimingTests(unittest.TestCase):
         self.assertEqual(sum(line.startswith("(Amended by ADR 0015:") for line in lines), 1)
 
     def test_reviews_no_longer_start_once_the_plan_is_implemented(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # Repo trust split ticket 01 (0.29.0) changes the verifier template and the installed policy, so their digests are
     # no longer compared with the current files; the comparison with the tagged text below keeps the record of what
@@ -620,11 +625,16 @@ class FixedPassesTests(unittest.TestCase):
                 self.assertEqual(labels[labels.index(previous) + 1], label)
 
     def test_file_level_reopening_in_auto_is_replaced(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # Repo trust split ticket 01 (0.29.0) changes the reviewer template, so its digest is no longer compared with the
     # current file; the comparison with the tagged text below keeps the record of what this release left unchanged.
@@ -995,11 +1005,16 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
     # Delegation rule conflicts ticket 01 (C, O2; S1.3, S1.3a, S1.4): each removed restatement is absent where the owner
     # now holds the rule, and "a Security-critical fix claim" is what Final check says.
     def test_the_removed_fix_claim_restatements_are_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REMOVED_RESTATEMENTS.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
         final = self.source(self.FINAL)
         self.assertEqual(final.count("a Security-critical fix claim gets no plan review"), 1)
         self.assertEqual(final.count("the failure itself reopens no claim"), 1)
@@ -1063,11 +1078,16 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
                     self.assert_whole_sentence(sentence, self.source(place))
 
     def test_the_unqualified_reopening_sentences_are_gone_and_only_off_reopens(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # Repo trust split ticket 01 (0.29.0) changes the adversary template, so its digest is no longer compared with the
     # current file; the comparison with the tagged text below keeps the record of what this release left unchanged.
@@ -1622,11 +1642,16 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
                     self.assert_whole_sentence(sentence, self.source(place))
 
     def test_the_replaced_statements_are_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def tagged_place(self, place, allow_absent=False):
         """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read
@@ -2108,11 +2133,16 @@ class DispatchRecordTests(unittest.TestCase):
                     self.assert_whole_sentence(sentence, self.source(place))
 
     def test_the_replaced_statements_are_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def digest(self, text):
         return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
@@ -2663,11 +2693,16 @@ class DecisionAtTheEndTests(unittest.TestCase):
         self.assert_pinned(self.README_RISKS)
 
     def test_the_replaced_statements_are_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPLACED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.is_delegation_rule_file(self.PATHS.get(place, "")):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def tagged_place(self, place, allow_absent=False):
         """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read

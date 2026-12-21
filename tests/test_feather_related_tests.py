@@ -797,6 +797,23 @@ class RelatedTestsCommandTests(unittest.TestCase):
         "in the spec for tickets of a spec",
     )
 
+    # Split-test-guards ticket 02 (Acceptance 02.1): where the widened scan finds the rule's text at the base: the
+    # template that owns the rule, and two delegation references that state a clause of it for their own rules.
+    RULE_OWNER = "templates/related-tests.md"
+    RULE_EXCEPTIONS = {
+        "shared test support or build configuration": {
+            "skills/delegation/references/review-state.md": feather_support.ScopeException(
+                1, "found at the base: review state's Review level says a `light` Plan changes no shared test support "
+                   "or build configuration (" + feather_support.SCOPE_FOLLOW_UP + ")"),
+            "skills/delegation/references/test-suites.md": feather_support.ScopeException(
+                1, "found at the base: the test-suites reference's acceptance rule restates when a Claim names the "
+                   "full suite (" + feather_support.SCOPE_FOLLOW_UP + ")")},
+        "keep their wording": {
+            "skills/delegation/references/test-suites.md": feather_support.ScopeException(
+                1, "found at the base: the test-suites reference's acceptance rule restates which acceptance keeps "
+                   "its wording (" + feather_support.SCOPE_FOLLOW_UP + ")")},
+    }
+
     def test_the_command_and_its_descriptions_do_not_restate_the_rule(self):
         for place in ("related-tests SKILL.md", "related-tests.md", "README.md#section", "reference.md#section",
                       "setup.md#section", "delegation SKILL.md", "setup SKILL.md"):
@@ -804,6 +821,14 @@ class RelatedTestsCommandTests(unittest.TestCase):
             for phrase in (*RULE_SENTENCES, *self.RULE_CLAUSES):
                 with self.subTest(place=place, phrase=phrase[:50]):
                     self.assertNotIn(phrase, text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): the delegation skill stands for every delegation rule file and
+        # entry point; only the template that owns the rule states it.
+        scope = feather_support.rule_scope_texts(normalise=True)
+        owner = {self.RULE_OWNER: feather_support.ScopeException(None, "the owner of the rule")}
+        for phrase in (*RULE_SENTENCES, *self.RULE_CLAUSES):
+            with self.subTest(scope=phrase[:50]):
+                feather_support.assert_absent_in_scope(self, phrase, texts=scope,
+                                                       exceptions={**owner, **self.RULE_EXCEPTIONS.get(phrase, {})})
 
     def test_guidance_templates_are_unchanged_by_the_command(self):
         # Item 4: the command adds no guidance text, and no template names the command or its procedure.

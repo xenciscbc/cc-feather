@@ -108,7 +108,9 @@ class StopsInConversationTests(unittest.TestCase):
         labels = [line.split("**", 2)[1] for line in section.splitlines() if line.startswith("- **")]
         self.assertEqual(labels.count(f"{LABEL}."), 1)
         self.assertEqual(labels[labels.index(f"{LABEL}.") + 1], "User decisions.")
-        self.assertEqual(text.count(f"- **{LABEL}.**"), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): the label once in the delegation rule files, in review state.
+        self.assertEqual(feather_support.once_in_rule_files(f"- **{LABEL}.**",
+                                                            REVIEW_STATE.relative_to(config.ROOT).as_posix()), [])
 
     def test_the_light_stop_at_the_end_refers_to_the_rule(self):
         body = bullet(REVIEW_STATE, "The stop at the end")

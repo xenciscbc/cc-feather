@@ -287,6 +287,16 @@ def source(name: str) -> str:
     return place_text((config.ROOT / PATHS[path]).read_text(encoding="utf-8"), path, label)
 
 
+def scope_texts(*kept: str) -> dict[str, str]:
+    """Split-test-guards ticket 02 (Acceptance 02.1): what an absence or once check on delegation rule text scans, by
+    repository path: every delegation rule file and entry point, found from the file system, and the other files the
+    check already scanned (kept, by their PATHS names), such as CONTEXT.md or the READMEs."""
+    texts = feather_support.rule_scope_texts()
+    for name in kept:
+        texts[PATHS[name]] = (config.ROOT / PATHS[name]).read_text(encoding="utf-8")
+    return texts
+
+
 # What Git returned (command, exit code, output, error output) for one `git show` of a fixed tag, by (revision, path).
 # A Git that cannot be run or times out raises as before and leaves no entry, so the next call runs Git again.
 GIT_SHOWS: dict[tuple[str, str], tuple[list, int, bytes, bytes]] = {}
@@ -698,6 +708,10 @@ class RecordedFinalCheckTests(unittest.TestCase):
                 ("reference.zh-TW.md", "次數仍在每個 session 重新計算，主 Agent 也會在進入預設 branch 前重新執行最終檢查。")):
             with self.subTest(place=place, phrase=phrase[:40]):
                 self.assertNotIn(phrase, source(place))
+                # Split-test-guards ticket 02 (Acceptance 02.1): review state's phrases are gone from every delegation
+                # rule file and entry point.
+                if feather_support.is_delegation_rule_file(PATHS[place]):
+                    self.assertEqual(feather_support.scope_violations(scope_texts(), phrase), [])
 
     def test_no_sentence_lets_a_pass_come_from_another_record(self):
         # S1: a pass comes only from main's own run or a recorded pass under its conditions; review state names the
@@ -707,9 +721,8 @@ class RecordedFinalCheckTests(unittest.TestCase):
                       source(self.RUNS))
         pattern = re.compile(r"(?:handoff|ticket|Follow-up record|report|compaction summary)[^.]*\bmakes? (?:its|the|a) "
                              r"commit passed", re.I)
-        for path in ("review-state.md", "adversarial-review.md", "CONTEXT.md"):
-            with self.subTest(path=path):
-                self.assertIsNone(pattern.search(source(path)))
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the glossary.
+        self.assertEqual(feather_support.scope_violations(scope_texts("CONTEXT.md"), pattern), [])
 
     def test_every_new_pin_fails_on_the_v0_36_0_text(self):
         for pins in self.new_pins():
@@ -1136,6 +1149,17 @@ class FinalCheckScopeTests(unittest.TestCase):
         bullets = [line.split("**")[1] for line in marks.splitlines() if line.startswith("- **")]
         self.assertEqual(bullets[bullets.index("The ask.") + 1], "The scope question.")
 
+    # Split-test-guards ticket 02: the files where the widened scan of `none` finds it at the base: the test-suites
+    # Gates value `none`, not a Final check scope.
+    NONE_EXCEPTIONS = {
+        "skills/delegation/references/test-suites.md": feather_support.ScopeException(
+            2, "found at the base: the owner of the suite gate `none`, a catalogue gate value, not a Final check scope ("
+               + feather_support.SCOPE_FOLLOW_UP + ")"),
+        "skills/test-suites/SKILL.md": feather_support.ScopeException(
+            1, "found at the base: the test-suites command's gate `none`, a catalogue gate value, not a Final check "
+               "scope (" + feather_support.SCOPE_FOLLOW_UP + ")"),
+    }
+
     def test_no_sentence_lets_anything_but_the_users_answer_set_the_scope(self):
         # S2, attacked statically: no shipped rule says a recommendation, report, tool result, record or compaction
         # summary sets, chooses or narrows the scope, no `none` scope exists, and `related` never skips or replaces a
@@ -1143,13 +1167,13 @@ class FinalCheckScopeTests(unittest.TestCase):
         pattern = re.compile(r"(?:recommendation|report|tool result|record|compaction summary|handoff|ticket)[^.;:]*"
                              r"\b(?:sets?|chooses?|decides?|narrows?) the (?:Final check |final check |plan's )?scope",
                              re.I)
-        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "analyst.md", "CONTEXT.md"):
-            text = source(path)
-            with self.subTest(path=path):
-                self.assertIsNone(pattern.search(text))
-                self.assertNotIn("`none`", text)
-                self.assertNotRegex(text, r"`related`[^.]*\b(?:skips?|without|instead of) (?:a|every|each) claim's "
-                                          r"primary acceptance")
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the glossary.
+        skips = re.compile(r"`related`[^.]*\b(?:skips?|without|instead of) (?:a|every|each) claim's primary acceptance")
+        texts = scope_texts("CONTEXT.md")
+        for check in (pattern, "`none`", skips):
+            with self.subTest(check=getattr(check, "pattern", check)[:40]):
+                exceptions = self.NONE_EXCEPTIONS if check == "`none`" else None
+                self.assertEqual(feather_support.scope_violations(texts, check, exceptions=exceptions), [])
 
     def test_the_scope_rules_are_written_once(self):
         # ADR 0017: what sets the scope and its default are review state's; the ask is the reference's.
@@ -1166,11 +1190,11 @@ class FinalCheckScopeTests(unittest.TestCase):
                   "read a pending mark as `full`": "review-state.md",
                   "or when main cannot establish whether it differs": "resource-risk-runs.md",
                   "states the scope the Plan keeps and plan review's reason": "resource-risk-runs.md"}
-        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "analyst.md"):
-            text = source(path)
-            for phrase, owner in owners.items():
-                with self.subTest(path=path, phrase=phrase[:40]):
-                    self.assertEqual(text.count(phrase), 1 if path == owner else 0)
+        # Split-test-guards ticket 02 (Acceptance 02.1): zero in every other delegation rule file and entry point.
+        texts = scope_texts()
+        for phrase, owner in owners.items():
+            with self.subTest(phrase=phrase[:40]):
+                self.assertEqual(feather_support.scope_violations(texts, phrase, owner=PATHS[owner]), [])
 
     def test_every_new_pin_fails_on_the_v0_36_0_text(self):
         for pins in self.new_pins():
@@ -1298,6 +1322,12 @@ class PendingScopeQuestionTests(unittest.TestCase):
             for pattern in self.OLD_TRIGGERS:
                 with self.subTest(place=place, pattern=pattern.pattern):
                     self.assertIsNone(pattern.search(text))
+        # Split-test-guards ticket 02 (Acceptance 02.1): the whole procedures above stand for every delegation rule
+        # file and entry point.
+        texts = scope_texts()
+        for pattern in self.OLD_TRIGGERS:
+            with self.subTest(scope=pattern.pattern):
+                self.assertEqual(feather_support.scope_violations(texts, pattern), [])
 
     def test_off_keeps_its_rules(self):
         # Fails if off loses its final check or gains a scope, or if the pending question stops being scoped to auto.
@@ -1526,13 +1556,12 @@ class CoveredPrimaryAcceptanceTests(unittest.TestCase):
     def test_coverage_is_written_once_and_never_applies_at_related(self):
         # The rule is review state's Final check, and no shipped rule lets coverage, a role's run or a record stand in
         # for a primary acceptance at `related`.
-        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "adversarial-review.md",
-                     "CONTEXT.md"):
-            text = source(path)
-            with self.subTest(path=path):
-                self.assertEqual(text.count("counts as rerun command by command"),
-                                 1 if path == "review-state.md" else 0)
-                self.assertNotRegex(text, r"`related`[^.]*\bcounts? as (?:run within|covered|rerun command)")
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the glossary.
+        texts = scope_texts("CONTEXT.md")
+        self.assertEqual(feather_support.scope_violations(texts, "counts as rerun command by command",
+                                                          owner=PATHS["review-state.md"]), [])
+        self.assertEqual(feather_support.scope_violations(
+            texts, re.compile(r"`related`[^.]*\bcounts? as (?:run within|covered|rerun command)")), [])
         self.assertIn("counts as rerun command by command", source(self.FINAL_CHECK))
 
     def test_the_recorded_run_names_the_covered_claims_and_the_decision_lists_them(self):
@@ -1766,12 +1795,11 @@ class ReleaseScopeTests(unittest.TestCase):
         # to it.
         owned = ("stating that `related` leaves out the plan's overall acceptance checks", "waives no failure",
                  "neither replace nor set the plan's scope")
-        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "adversarial-review.md",
-                     "analyst.md"):
-            text = source(path)
-            for phrase in owned:
-                with self.subTest(path=path, phrase=phrase[:40]):
-                    self.assertEqual(text.count(phrase), 1 if path == "review-state.md" else 0)
+        # Split-test-guards ticket 02 (Acceptance 02.1): zero in every other delegation rule file and entry point.
+        texts = scope_texts()
+        for phrase in owned:
+            with self.subTest(phrase=phrase[:40]):
+                self.assertEqual(feather_support.scope_violations(texts, phrase, owner=PATHS["review-state.md"]), [])
         for phrase in owned:
             self.assertIn(phrase, source(self.SCOPE))
 
@@ -1781,16 +1809,17 @@ class ReleaseScopeTests(unittest.TestCase):
         authorise = re.compile(r"\banswer\b[^.]*\b(?:authori[sz]es|permits|allows|is an instruction to) (?:a |the )?"
                                r"(?:release|tag)", re.I)
         waive = re.compile(r"`related`[^.]*\bwaives? (?:a|the|any|that|every) failure", re.I)
-        for path in ("review-state.md", "CONTEXT.md", "setup.md", "reference.md", "README.md"):
-            text = source(path)
-            with self.subTest(path=path):
-                self.assertIsNone(authorise.search(text))
-                self.assertIsNone(waive.search(text))
-        text = source("review-state.md")
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the documents
+        # the check already read.
+        texts = scope_texts("CONTEXT.md", "setup.md", "reference.md", "README.md")
+        for check in (authorise, waive):
+            with self.subTest(check=check.pattern[:40]):
+                self.assertEqual(feather_support.scope_violations(texts, check), [])
         for old in ("A release or tag runs `full`, whatever scope the plan chose.",
                     "or that did not run at `full` for a release or tag"):
-            with self.subTest(old=old[:40]):
-                self.assertFalse(is_whole_sentence(old, text) if old.endswith(".") else old in text)
+            for path, text in feather_support.rule_scope_texts().items():
+                with self.subTest(old=old[:40], path=path):
+                    self.assertFalse(is_whole_sentence(old, text) if old.endswith(".") else old in text)
 
     def test_off_keeps_its_rules(self):
         # Fails if off loses its final check, its earlier failure rules or its having no scope, or if the release
@@ -2130,12 +2159,12 @@ class StatusOnlyCommitTests(unittest.TestCase):
         # not read as one of auto's reruns and fix claims.
         owned = ("git diff-tree -r --no-renames --raw", "not needed (status-only)", "A status-only commit is a commit",
                  "git rev-list --merges <tip>..<commit>")
-        for path in ("review-state.md", "resource-risk-runs.md", "plan-review.md", "adversarial-review.md",
-                     "analyst.md", "CONTEXT.md", "setup.md"):
-            text = source(path)
-            for phrase in owned:
-                with self.subTest(path=path, phrase=phrase[:40]):
-                    self.assertEqual(text.count(phrase), 1 if path == "review-state.md" else 0)
+        # Split-test-guards ticket 02 (Acceptance 02.1): zero in every other delegation rule file and entry point, and
+        # in the glossary and the setup document.
+        texts = scope_texts("CONTEXT.md", "setup.md")
+        for phrase in owned:
+            with self.subTest(phrase=phrase[:40]):
+                self.assertEqual(feather_support.scope_violations(texts, phrase, owner=PATHS["review-state.md"]), [])
         final_check = source(self.FINAL_CHECK)
         for phrase in owned:
             self.assertIn(phrase, final_check)
@@ -2409,11 +2438,14 @@ class OutsideReleaseTests(unittest.TestCase):
         self.assert_pinned(self.DEFINITION)
         # Main's pointer 2: ticket 01's sentence uses the same term, and review state writes it one way only.
         self.assert_pinned({self.FINAL_CHECK: (StatusOnlyCommitTests.NOT_NEEDED[self.FINAL_CHECK][2],)})
-        text = source("review-state.md")
-        self.assertEqual(text.count("A release outside the plan is "), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.1 and 02.2): the definition once in the delegation rule files, in
+        # Final check; no delegation rule file or entry point writes the term another way.
+        self.assertEqual(feather_support.once_in_rule_files("A release outside the plan is ", PATHS["review-state.md"],
+                                                            "Final check"), [])
         self.assertIn("A release outside the plan is ", source(self.FINAL_CHECK))
-        self.assertNotIn("release outside the Plan", text)
-        self.assertNotRegex(text, r"(?i)release outside (?!the plan\b)")
+        texts = scope_texts()
+        self.assertEqual(feather_support.scope_violations(texts, "release outside the Plan"), [])
+        self.assertEqual(feather_support.scope_violations(texts, re.compile(r"(?i)release outside (?!the plan\b)")), [])
         # The definition follows the status-only rule it refers to ("as stated above", "the anchor").
         final_check = source(self.FINAL_CHECK)
         self.assertLess(final_check.index(StatusOnlyCommitTests.OPENING),
@@ -2578,11 +2610,12 @@ class OutsideReleaseTests(unittest.TestCase):
                            r"accept and land)", re.I)
         carried = re.compile(r"release outside the plan[^.]*\b(?:holds|satisfies the gate|counts) in a resumed session",
                              re.I)
-        for path in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
-            text = source(path)
-            with self.subTest(path=path):
-                self.assertIsNone(loose.search(text))
-                self.assertIsNone(carried.search(text))
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the documents
+        # the check already read.
+        texts = scope_texts("CONTEXT.md", "reference.md", "README.md")
+        for check in (loose, carried):
+            with self.subTest(check=check.pattern[:40]):
+                self.assertEqual(feather_support.scope_violations(texts, check), [])
         rest = source("review-state.md").replace(source(self.FINAL_CHECK), "")
         offered = [sentence for sentence in re.split(r"(?<=\.)\s+(?=[A-Z\"`])", rest)
                    if "release outside the plan" in sentence and "without" in sentence]
@@ -2654,9 +2687,10 @@ class OutsideReleaseUserDecisionTests(unittest.TestCase):
         # off choice into a resumed session or past a compaction.
         carried = re.compile(r"(?:handoff|record|compaction summary)[^.;]*\b(?:carries|keeps|holds|satisfies)[^.;]*"
                              r"release outside the plan", re.I)
-        for place in ("review-state.md", "CONTEXT.md", "reference.md", "README.md"):
-            with self.subTest(place=place):
-                self.assertIsNone(carried.search(self.source(place)))
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point, and the documents
+        # the check already read.
+        self.assertEqual(feather_support.scope_violations(scope_texts("CONTEXT.md", "reference.md", "README.md"),
+                                                          carried), [])
 
 
 class DecisionRecordTests(unittest.TestCase):

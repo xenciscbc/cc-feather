@@ -658,8 +658,9 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
         self.assert_pinned(self.GATED)
         bullet = current("review-state.md#What a gated pass judged")
         self.assertEqual(bullet.count(f"`{self.STATUS}`"), 1)
-        whole = current("review-state.md")
-        self.assertEqual(whole.count(self.STATUS), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): once in the delegation rule files, in that bullet.
+        self.assertEqual(feather_support.once_in_rule_files(self.STATUS, PATHS["review-state.md"],
+                                                            "What a gated pass judged"), [])
         for place, phrases in self.OLD_FINAL_CHECK.items():
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:40]):
@@ -673,9 +674,12 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
                      "scope"):
             with self.subTest(kept=kept[:40]):
                 self.assertIn(kept, authority)
+        # Split-test-guards ticket 02 (Acceptance 02.1): gone from every delegation rule file and entry point.
+        texts = feather_support.rule_scope_texts()
         for gone in ("fixed form", "message file", "name rule", "configured remote", "<prefix>"):
             with self.subTest(gone=gone):
                 self.assertNotIn(gone, current("review-state.md"))
+                self.assertEqual(feather_support.scope_violations(texts, gone), [])
 
     def test_review_state_carries_the_execution_bullet(self):
         self.assert_pinned(self.EXECUTION)

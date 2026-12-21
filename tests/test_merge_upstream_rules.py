@@ -545,12 +545,15 @@ class MergeUpstreamRuleTests(unittest.TestCase):
     def test_the_command_no_longer_refers_to_auto_land(self):
         command = " ".join(COMMAND.read_text(encoding="utf-8").split())
         self.assertIsNone(re.search(r"auto[ _-]?land", command, re.I))
-        texts = {"merge-upstream SKILL.md": command,
-                 "review-state.md": " ".join(REVIEW_STATE.read_text(encoding="utf-8").split())}
+        # Split-test-guards ticket 02 (Acceptance 02.1): each phrase is absent from every delegation rule file and entry
+        # point, the command and review state among them, not only from the file it was in.
+        texts = {path: " ".join(text.split()) for path, text in feather_support.rule_scope_texts().items()}
+        self.assertIn(COMMAND.relative_to(config.ROOT).as_posix(), texts)
+        self.assertIn(feather_support.REVIEW_STATE, texts)
         for place, phrases in self.AUTO_LAND_REMOVED.items():
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase):
-                    self.assertNotIn(phrase, texts[place])
+                    self.assertEqual(feather_support.scope_violations(texts, phrase), [])
         self.assert_whole_sentence(self.OUTSIDE_MERGE, source("merge-upstream SKILL.md#A merge outside this command"))
         # At the end of a plan with an Upstream merge, main still asks, with the list covering every claim.
         self.assert_whole_sentence(

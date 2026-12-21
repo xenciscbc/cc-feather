@@ -286,13 +286,23 @@ class CommandScopeTests(unittest.TestCase):
     def test_the_result_says_what_was_reviewed_and_whether_it_counts(self):
         self.assert_pinned({"command#results": self.RESULT})
 
+    # Split-test-guards ticket 02: the files the widened scan of "not Security-critical" finds at the base.
+    NOT_SC_EXCEPTIONS = {
+        "skills/adversarial-review/SKILL.md": feather_support.ScopeException(
+            4, "the owner: the command's Gated, not Security-critical bullet, its early-call check and its BROKEN rule "
+               "classify the call (" + feather_support.SCOPE_FOLLOW_UP + ")"),
+    }
+
     def test_a_broken_outside_the_requirement_is_a_material_deviation_only_the_user_lifts(self):
         self.assert_pinned({"command#results": self.BROKEN})
         # The command points to plan review step 5; review state gains no landing condition of its own.
         step_5 = self.source("plan-review.md#5")
         self.assertIn("in addition, discovering a security control or invariant the plan lacks is a material deviation.", step_5)
         self.assertIn("a material deviation stops dependent work for another review of the revised plan,", step_5)
-        self.assertNotIn("not Security-critical", self.source("review-state.md"))
+        # Split-test-guards ticket 02 (Acceptance 02.1): no delegation rule file or entry point but the command, which
+        # owns the classification, says "not Security-critical".
+        self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), "not Security-critical",
+                                                          exceptions=self.NOT_SC_EXCEPTIONS), [])
 
     def test_review_state_ungated_sentence_defers_to_the_command(self):
         self.assert_pinned({"review-state.md#What a gated pass judged": (self.REVIEW_STATE,)})

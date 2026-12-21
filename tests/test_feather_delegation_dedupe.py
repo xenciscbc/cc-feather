@@ -537,7 +537,8 @@ class DelegationDedupeExpandTests(unittest.TestCase):
         bullets = [index for index, line in enumerate(lines) if line.startswith("- **")]
         self.assertEqual(lines[bullets[0]], READING_IT)
         self.assertLess(bullets[0], lines.index("| State | Meaning |"))
-        self.assertEqual(text.count("- **Reading it.**"), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): the label once in the delegation rule files, in review state.
+        self.assertEqual(feather_support.once_in_rule_files("- **Reading it.**", PATHS["review-state.md"]), [])
 
     def test_reading_it_states_every_part(self):
         rule = source("review-state.md#Reading it")
@@ -746,6 +747,23 @@ ONCE = {
 }
 
 # Acceptance items 1, 5 and 6: wording no runtime file under skills/ keeps, outside the places named in ABSENT_EXCEPT.
+# Split-test-guards ticket 02 (Acceptance 02.1): files outside PATHS where the widened scan finds a ONCE phrase at the
+# base, by rule.
+ONCE_SCOPE_EXCEPTIONS = {
+    "R16.1 the completion conditions": {
+        "templates/agents/reviewer.md": feather_support.ScopeException(
+            1, "found at the base: the reviewer role classifies findings against the completion conditions in the "
+               "same words (" + feather_support.SCOPE_FOLLOW_UP + ")")},
+    "R16.2 regression evidence": {
+        "templates/agents/reviewer.md": feather_support.ScopeException(
+            1, "found at the base: the reviewer role classifies findings against the completion conditions in the "
+               "same words (" + feather_support.SCOPE_FOLLOW_UP + ")")},
+    "R27 not from memory": {
+        "skills/handoff/references/claude-memory-links.md": feather_support.ScopeException(
+            1, "found at the base: \"reconstructing path fragments\", an unrelated use of the word the pin counts ("
+               + feather_support.SCOPE_FOLLOW_UP + ")")},
+}
+
 ABSENT = (
     # Item 5's historical phrases.
     "as before",
@@ -950,6 +968,14 @@ READ_POINTERS = (
 # describes". This wording is not in the v0.29.0 text, so it is checked here rather than in ABSENT.
 BARE_OTHER_OWNER = re.compile(r"as the (?:Adversarial review|plan-review|code-review) procedure's [^.;:]+? describes")
 
+# Split-test-guards ticket 02 (Acceptance 02.1): the bare references the widened scan finds at the base, outside review
+# state; ticket 02 of delegation dedupe did not write them, and the user decides whether they change.
+BARE_OTHER_OWNER_EXCEPTIONS = {
+    "skills/delegation/references/outcome-verification.md": feather_support.ScopeException(
+        1, "found at the base: \"as the Adversarial review procedure's step 7 describes\" in the fix claim's brief "
+           "sentence, not in the explicit-read form (" + feather_support.SCOPE_FOLLOW_UP + ")"),
+}
+
 # Ticket 02's code review: baseline conditions ticket 02 lost, restored at their owner with their original predicate
 # (place, whole sentences).
 RESTORED = {
@@ -1106,11 +1132,15 @@ class DelegationDedupeContractTests(unittest.TestCase):
 
     # Acceptance item 1.
     def test_each_listed_rule_is_stated_once_at_its_owner(self):
-        texts = self.current()
+        # Split-test-guards ticket 02 (Acceptance 02.1): zero elsewhere means in no delegation rule file or entry point
+        # found from the file system, not only in the PATHS files.
+        texts = feather_support.rule_scope_texts()
+        self.assertTrue(set(PATHS.values()) <= set(texts))
         for rule, (owner, phrase, count) in ONCE.items():
-            for name, text in texts.items():
-                with self.subTest(rule=rule, place=name):
-                    self.assertEqual(text.count(phrase), count if name == owner else 0, phrase)
+            with self.subTest(rule=rule):
+                self.assertEqual(feather_support.scope_violations(
+                    texts, phrase, owner=PATHS[owner], owner_count=count,
+                    exceptions=ONCE_SCOPE_EXCEPTIONS.get(rule)), [], phrase)
 
     # Acceptance items 1, 5 and 6.
     def test_restatements_and_historical_phrases_are_gone_from_skills(self):
@@ -1163,7 +1193,10 @@ class DelegationDedupeContractTests(unittest.TestCase):
     # Item 3: no reference ticket 02 wrote in review state names another owner with a bare "as ... describes" in place
     # of the explicit-read form.
     def test_review_state_names_other_owners_in_the_explicit_read_form(self):
-        self.assertEqual(BARE_OTHER_OWNER.findall((REFERENCES / "review-state.md").read_text(encoding="utf-8")), [])
+        # Split-test-guards ticket 02 (Acceptance 02.1): in no delegation rule file or entry point, review state among
+        # them, except the text found at the base.
+        self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), BARE_OTHER_OWNER,
+                                                          exceptions=BARE_OTHER_OWNER_EXCEPTIONS), [])
 
     # S1 and item 2: the conditions ticket 02 lost are stated again at their owner, with their original predicate.
     def test_the_conditions_ticket_02_lost_are_restored_at_their_owner(self):
@@ -1503,9 +1536,13 @@ class RemoveRestatementsTests(unittest.TestCase):
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
 
     def test_each_deleted_text_is_gone_from_its_file(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): gone from its file and from every other delegation rule file
+        # and entry point, so a copy that moves with its section is still found.
+        texts = feather_support.rule_scope_texts()
         for item, (path, text) in RR_DELETED.items():
             with self.subTest(item=item, path=path):
                 self.assertNotIn(text, rr_source(path))
+                self.assertEqual(feather_support.scope_violations(texts, text), [])
 
     def test_each_replacement_is_a_whole_sentence_in_its_section(self):
         for item, (place, sentence) in RR_REPLACED.items():
@@ -1739,9 +1776,13 @@ class RemoveRestatementsProceduresTests(unittest.TestCase):
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
 
     def test_each_deleted_text_is_gone_from_its_file(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): gone from its file and from every other delegation rule file
+        # and entry point, so a copy that moves with its section is still found.
+        texts = feather_support.rule_scope_texts()
         for item, (path, text) in PR_DELETED.items():
             with self.subTest(item=item, path=path):
                 self.assertNotIn(text, rr_source(path))
+                self.assertEqual(feather_support.scope_violations(texts, text), [])
 
     def test_each_replacement_is_a_whole_sentence_in_its_section(self):
         for item, (place, sentence) in PR_REPLACED.items():

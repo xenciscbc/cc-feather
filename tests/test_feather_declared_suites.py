@@ -253,8 +253,10 @@ class FinalCheckTests(Pinned, unittest.TestCase):
             "`full` or to tag on a `related` run at that commit, stating that `related` leaves out the plan's overall "
             "acceptance checks and reruns only this plan's claims' primary acceptance and, when Git tracks a Test suite "
             "catalogue at that commit, every Landing-required suite.")
-        text = REVIEW_STATE.read_text(encoding="utf-8")
-        self.assertEqual(text.count("stating that `related` leaves out the plan's overall acceptance checks"), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): once in the delegation rule files, in Final check scope.
+        self.assertEqual(feather_support.once_in_rule_files(
+            "stating that `related` leaves out the plan's overall acceptance checks",
+            REVIEW_STATE.relative_to(config.ROOT).as_posix(), "Final check scope"), [])
 
     def test_the_decision_at_the_end_lists_gate_changes(self):
         self.assert_bullet(

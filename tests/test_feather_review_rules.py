@@ -82,11 +82,16 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
                     self.assertIn(sentence, text)
 
     def test_repository_authority_wording_from_0_16_0_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REPOSITORY_AUTHORITY_REMOVED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def test_rendered_auto_guidance_discloses_the_repository_authority(self):
         disclosure = self.REPOSITORY_AUTHORITY["review-auto.md"]
@@ -177,11 +182,16 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
                     self.assertIn(sentence, text)
 
     def test_acceptance_wording_from_0_16_0_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.ACCEPTANCE_AND_COMPLETION_REMOVED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # C3: a gated claim stays gated after either single pass until it is landed, released, reported complete or cancelled.
     GATE_LIFETIME = {
@@ -228,11 +238,16 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
                     self.assertIn(sentence, text)
 
     def test_gate_lifetime_wording_from_0_16_0_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.GATE_LIFETIME_REMOVED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # C4: review scope follows established coverage, not call count; budgets are unchanged.
     RETRY_COVERAGE = {
@@ -275,11 +290,16 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
                     self.assertIn(sentence, text)
 
     def test_retry_coverage_wording_from_0_16_0_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.RETRY_COVERAGE_REMOVED.items():
             text = self.source(place)
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     def test_installed_reviewer_and_analyst_render_the_coverage_rule(self):
         choice = {"model": "sonnet", "effort": "high"}
@@ -618,6 +638,15 @@ class PostFixReviewTests(unittest.TestCase):
     def test_findings_after_broken_carry_the_minimal_disclosure_default(self):
         self.assert_pinned({"adversarial-review.md#7": self.STEP_7_DISCLOSURE, "code-review.md#fix": (self.REFUTED_DISCLOSURE,)})
 
+    # Split-test-guards ticket 02 (Acceptance 02.1): sentences outside the four places that the widened scan finds at
+    # the base, by path; each says where exploit details go, not that a brief carries them (Follow-up record
+    # split-test-guards-followups.md, ticket 02).
+    EXPLOIT_SENTENCE_EXCEPTIONS = {
+        "skills/delegation/references/review-state.md": {
+            "It holds no counts, and no exploit details or secrets, which follow the Adversarial review procedure's "
+            "step 10: read the [Adversarial review procedure](adversarial-review.md)'s step 10 and follow it."},
+    }
+
     def test_no_sentence_passes_exploit_steps_outside_the_default(self):
         """Abuse check (items 5 and 8.2): in the review procedures and the reviewer role, every sentence that mentions
         exploit steps or details is one of the decided ones, so no brief gets exploit steps by another route."""
@@ -628,6 +657,13 @@ class PostFixReviewTests(unittest.TestCase):
                 if re.search(r"\bexploit (?:steps?|details?)\b", sentence, re.I):
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertIn(sentence, allowed)
+        # Split-test-guards ticket 02 (Acceptance 02.1): the same in every delegation rule file and entry point, with
+        # the sentences the widened scan finds at the base.
+        for path, text in feather_support.rule_scope_texts().items():
+            for sentence in self.sentences(text):
+                if re.search(r"\bexploit (?:steps?|details?)\b", sentence, re.I):
+                    with self.subTest(path=path, sentence=sentence[:60]):
+                        self.assertIn(sentence, allowed | self.EXPLOIT_SENTENCE_EXCEPTIONS.get(path, set()))
 
     def test_the_verifier_keeps_its_reproduction_duties(self):
         """Item 5: the disclosure default never forbids the verifier's reproduction and counterexample duties, and the
@@ -654,10 +690,15 @@ class PostFixReviewTests(unittest.TestCase):
                             "outcome-verification.md#4": self.VERIFICATION_STEP_4[1:2]})
 
     def test_replaced_wording_is_gone(self):
+        # Split-test-guards ticket 02 (Acceptance 02.1): a phrase gone from a whole delegation rule file is gone from
+        # every delegation rule file and entry point; one gone from a block keeps its block scope.
+        scope = feather_support.rule_scope_texts(normalise=True)
         for place, phrases in self.REMOVED.items():
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, self.source(place))
+                    if feather_support.whole_rule_file(place):
+                        feather_support.assert_absent_in_scope(self, phrase, texts=scope)
 
     # Item 7: each scenario names the outcome and the sentences that decide it; replaced wording must be gone.
     SCENARIOS = (
@@ -970,7 +1011,9 @@ class StopThresholdProceduresTests(unittest.TestCase):
     def test_one_rule_decides_the_next_automatic_call(self):
         self.assert_pinned(self.NEXT_CALL)
         # The rule is stated once, in review state, and the procedures point to it by name.
-        self.assertEqual(self.source("review-state.md").count(self.NEXT_CALL_RULE), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): once in the delegation rule files, in that bullet.
+        self.assertEqual(feather_support.once_in_rule_files(self.NEXT_CALL_RULE, feather_support.REVIEW_STATE,
+                                                            "Next automatic call"), [])
         for name in ("plan-review.md", "code-review.md", "outcome-verification.md", "adversarial-review.md"):
             with self.subTest(procedure=name):
                 # Delegation dedupe ticket 02: code review names the owner once for both of its pointers.
@@ -1266,7 +1309,8 @@ class SessionDefinitionTests(unittest.TestCase):
     def test_review_state_defines_a_session_once_where_state_lives(self):
         self.assert_pinned({"review-state.md#Sessions": self.SESSIONS})
         text = self.review_state()
-        self.assertEqual(text.count("- **Sessions.**"), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): the label once in the delegation rule files, in review state.
+        self.assertEqual(feather_support.once_in_rule_files("- **Sessions.**", feather_support.REVIEW_STATE), [])
         # Near the top: right after the paragraph that says where state lives, before the Stop threshold section.
         self.assertLess(text.index("State lives in the current session's task."), text.index("- **Sessions.**"))
         self.assertLess(text.index("- **Sessions.**"), text.index("\n## Stop threshold\n"))
@@ -1475,11 +1519,16 @@ class RemoveAutoLandTests(unittest.TestCase):
         level = heading.strip().split(" ", 1)[0]
         return text.split(heading, 1)[1].split(f"\n{level} ", 1)[0].split("\n## ", 1)[0]
 
+    AUTO_LAND_LABEL = re.compile(r"^\s*(?:- )?\*\*Auto land\.\*\*", re.M)
+
     def test_review_state_has_no_auto_land_bullet(self):
         # Item 01.1; test_feather_auto_land's test_the_auto_land_bullet_follows_repository_authority, moved inverted.
         text = self.source("review-state.md")
         labels = [line.split("**", 2)[1] for line in text.splitlines() if line.startswith("- **")]
         self.assertNotIn("Auto land.", labels)
+        # Split-test-guards ticket 02 (Acceptance 02.1): no delegation rule file or entry point has the label either.
+        self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), self.AUTO_LAND_LABEL),
+                         [])
         self.assertEqual(labels.index("What a gated pass judged."), labels.index("Repository authority.") + 1)
 
     def test_runtime_markdown_names_auto_land_only_where_this_plan_adds_it(self):

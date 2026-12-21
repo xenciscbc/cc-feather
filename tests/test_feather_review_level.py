@@ -184,7 +184,9 @@ class ReviewLevelTests(unittest.TestCase):
 
     def test_review_level_is_a_section_of_review_state_after_the_transitions(self):
         body = REVIEW_STATE.read_text(encoding="utf-8")
-        self.assertEqual(body.count("\n## Review level\n"), 1)
+        # Split-test-guards ticket 02 (Acceptance 02.2): the heading once in the delegation rule files, in review state.
+        self.assertEqual(feather_support.once_in_rule_files("\n## Review level\n",
+                                                            REVIEW_STATE.relative_to(config.ROOT).as_posix()), [])
         self.assertLess(body.index("\n## Transitions\n"), body.index("\n## Review level\n"))
         self.assertLess(body.index("\n## Review level\n"), body.index("\n## Completion criteria\n"))
         section = body.split("\n## Review level\n", 1)[1].split("\n## ", 1)[0]

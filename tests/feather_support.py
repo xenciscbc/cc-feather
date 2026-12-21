@@ -224,6 +224,121 @@ def tagged_rule_block(test: unittest.TestCase, path: str, label: str, revision: 
         test.skipTest(str(error))
 
 
+# Split-test-guards ticket 02 (docs/specs/split-test-guards.md, Acceptance 02): the scope of an absence check or a
+# "once at the owner, zero elsewhere" check on delegation rule text is every delegation rule file and every entry point,
+# found from the file system, so a section that leaves review state for another file is still checked. A check passes
+# texts of its own (copies edited in memory) to show that it fails on a forbidden text outside review state.
+REVIEW_STATE = "skills/delegation/references/review-state.md"
+# Where a hit that the widened scans found at the base is recorded for the user's decision.
+SCOPE_FOLLOW_UP = "Follow-up record split-test-guards-followups.md, ticket 02"
+
+
+def delegation_rule_paths(root: Path | None = None) -> list[str]:
+    """Every delegation rule file under root (the repository by default), by repository path, from the file system."""
+    root = config.ROOT if root is None else root
+    found = [root / "skills" / "delegation" / "SKILL.md", *(root / "skills" / "delegation" / "references").rglob("*.md")]
+    return sorted(path.relative_to(root).as_posix() for path in found if path.is_file())
+
+
+def entry_point_paths(root: Path | None = None) -> list[str]:
+    """Every entry point under root: each '*.md' under skills/ outside skills/delegation/, and each file under
+    templates/, by repository path, from the file system."""
+    root = config.ROOT if root is None else root
+    skills = [path for path in (root / "skills").rglob("*.md")
+              if not path.relative_to(root).as_posix().startswith("skills/delegation/")]
+    templates = list((root / "templates").rglob("*"))
+    return sorted(path.relative_to(root).as_posix() for path in (*skills, *templates)
+                  if path.is_file() and "__pycache__" not in path.parts)
+
+
+def _read_all(root: Path, paths: list[str]) -> dict[str, str]:
+    return {path: (root / path).read_text(encoding="utf-8") for path in paths}
+
+
+def delegation_rule_texts(root: Path | None = None) -> dict[str, str]:
+    """The text of every delegation rule file, by repository path; a new dict on each call, so a test may edit it."""
+    root = config.ROOT if root is None else root
+    return _read_all(root, delegation_rule_paths(root))
+
+
+def rule_scope_texts(root: Path | None = None, *, normalise: bool = False) -> dict[str, str]:
+    """The text of every delegation rule file and every entry point, by repository path; a new dict on each call. With
+    normalise, each run of whitespace is one space, as the checks that compare whole sentences read the files."""
+    root = config.ROOT if root is None else root
+    texts = _read_all(root, delegation_rule_paths(root) + entry_point_paths(root))
+    return {path: " ".join(text.split()) for path, text in texts.items()} if normalise else texts
+
+
+def occurrences(text: str, phrase: str | re.Pattern) -> int:
+    """How often phrase occurs in text: a substring's count, or a pattern's number of matches."""
+    return len(phrase.findall(text)) if isinstance(phrase, re.Pattern) else text.count(phrase)
+
+
+@dataclasses.dataclass(frozen=True)
+class ScopeException:
+    """A file in which a widened scan expects the phrase a given number of times, and why: the rule's owner, or a text
+    found at the base that the Follow-up record holds for the user's decision. A count of None leaves the file
+    uncounted, for the owner of a rule that other checks pin there."""
+    count: int | None
+    reason: str
+
+
+def scope_violations(texts: Mapping[str, str], phrase: str | re.Pattern, *, owner: str | None = None,
+                     owner_count: int = 1, exceptions: Mapping[str, ScopeException] | None = None,
+                     ) -> list[tuple[str, int, int]]:
+    """Each (path, found, expected) where texts break an absence check (no owner: the phrase is in no file) or a once
+    check (the phrase is owner_count times in owner and in no other file); a file named in exceptions expects its
+    exception's count instead. An owner missing from texts counts as a violation."""
+    exceptions = exceptions or {}
+    expected = {path: exception.count for path, exception in exceptions.items()}
+    if owner is not None:
+        expected[owner] = owner_count
+    problems = []
+    for path in sorted(set(texts) | set(expected)):
+        found = occurrences(texts.get(path, ""), phrase) if path in texts else -1
+        want = expected.get(path, 0)
+        if want is None and found >= 0:
+            continue
+        if found != want:
+            problems.append((path, found, want))
+    return problems
+
+
+def whole_rule_file(name: str) -> str | None:
+    """The repository path of a place that names a whole delegation rule file: a reference by its file name
+    ('review-state.md') or the delegation skill as 'delegation SKILL.md'; None for a block ('<file>#<label>') or any
+    other place."""
+    if "#" in name:
+        return None
+    path = "skills/delegation/SKILL.md" if name == "delegation SKILL.md" else f"skills/delegation/references/{name}"
+    return path if path in delegation_rule_paths() else None
+
+
+def assert_absent_in_scope(test: unittest.TestCase, phrase: str | re.Pattern, *, texts: Mapping[str, str] | None = None,
+                           exceptions: Mapping[str, ScopeException] | None = None) -> None:
+    """Fail the test unless phrase is in no delegation rule file or entry point (texts, or the files found now, with
+    whitespace normalised), the files exceptions name keeping their expected count. A text phrase is compared with its
+    whitespace normalised too."""
+    texts = rule_scope_texts(normalise=True) if texts is None else texts
+    if isinstance(phrase, str):
+        phrase = " ".join(phrase.split())
+    test.assertEqual(scope_violations(texts, phrase, exceptions=exceptions), [], phrase)
+
+
+def once_in_rule_files(phrase: str, path: str, label: str | None = None, *, heading: str | None = None,
+                       texts: Mapping[str, str] | None = None) -> list[str]:
+    """What is wrong with a phrase that must occur once in the delegation rule files, in path and, when label is
+    given, inside path's labelled block of that label: an empty list when it holds."""
+    texts = delegation_rule_texts() if texts is None else texts
+    problems = [f"{name}: {occurrences(text, phrase)}" for name, text in sorted(texts.items())
+                if occurrences(text, phrase) != (1 if name == path else 0)]
+    if not problems and label is not None:
+        block = rule_block(path, label, heading=heading, texts=texts)
+        if occurrences(block, phrase) != 1:
+            problems.append(f"{path}#{label}: {occurrences(block, phrase)}")
+    return problems
+
+
 def make_directory_link(link: Path, target: Path) -> None:
     """Link a directory with a junction on Windows, else a symlink; skip when neither works."""
     if os.name == "nt":
