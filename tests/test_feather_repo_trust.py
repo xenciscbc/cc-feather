@@ -645,8 +645,7 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
                 self.assertEqual(other.count("assumes that the repository is trusted"),
                                  1 if path == PATHS["SKILL.md"] else 0)
         self.assertNotIn("\n## Repository safety\n", text)
-        # Split-test-guards ticket 02 (Acceptance 02.1): on the files' own text (the assertion above reads normalised
-        # text, which holds no line break), no delegation rule file or entry point has that section.
+        # Split-test-guards ticket 02 (Acceptance 02.1): nor does any other delegation rule file or entry point.
         self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), "\n## Repository safety\n"),
                          [])
 

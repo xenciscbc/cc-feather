@@ -4104,15 +4104,16 @@ class FeatherConfigTests(unittest.TestCase):
         text = (config.ROOT / "skills" / "delegation" / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("preview", text.lower())
         # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point is scanned; only the
-        # preview command and procedure, and the commands that list them, name a preview.
+        # delegation preview command and procedure, and the setup and model tools' own preview-and-apply steps, which
+        # are not the delegation preview, use the word.
         lowered = {path: other.lower() for path, other in feather_support.rule_scope_texts().items()}
         named = {"skills/delegation/references/preview.md": (13, "owner: the preview procedure"),
                  "skills/delegation-preview/SKILL.md": (10, "owner: the preview command"),
-                 "skills/model/SKILL.md": (2, "lists the preview command"),
-                 "skills/setup/SKILL.md": (8, "lists the preview command"),
-                 "skills/setup/references/auto-review.md": (1, "lists the preview command"),
-                 "skills/setup/references/related-tests.md": (1, "lists the preview command"),
-                 "skills/setup/references/stop-threshold.md": (1, "lists the preview command")}
+                 "skills/model/SKILL.md": (2, "its tool's preview-and-apply step"),
+                 "skills/setup/SKILL.md": (8, "its tool's preview-and-apply step"),
+                 "skills/setup/references/auto-review.md": (1, "its tool's preview-and-apply step"),
+                 "skills/setup/references/related-tests.md": (1, "its tool's preview-and-apply step"),
+                 "skills/setup/references/stop-threshold.md": (1, "its tool's preview-and-apply step")}
         self.assertEqual(feather_support.scope_violations(lowered, "preview", exceptions={
             path: feather_support.ScopeException(count, reason) for path, (count, reason) in named.items()}), [])
 
