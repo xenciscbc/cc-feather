@@ -258,10 +258,9 @@ class PreApprovalSecurityAnalysisTests(unittest.TestCase):
         if path == "plan-review.md" and part.isdigit():
             return feather_support.post_fix_source(name)
         if name == "review-state.md#Implemented before plan review":
-            lines = SecurityCriticalVocabularyTests.source(path).splitlines()
-            start = next(i for i, line in enumerate(lines) if line.startswith(f"- **{part}.**"))
-            end = next(i for i in range(start + 1, len(lines)) if not lines[i].startswith("  "))
-            return "\n".join(lines[start:end])
+            # Split-test-guards ticket 01 (Acceptance 01.2): the whole bullet, through the exact lookup.
+            file = (feather_support.REVIEW_RULES_REFERENCES / path).relative_to(config.ROOT).as_posix()
+            return feather_support.rule_block(file, part, texts={file: SecurityCriticalVocabularyTests.source(path)})
         if part == "pre-approval":
             return PreApprovalApprovalRuleTests.source(name)
         if path == "ADR 0009" or part == "disclosure":

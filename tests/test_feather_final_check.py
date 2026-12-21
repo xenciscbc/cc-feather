@@ -259,6 +259,12 @@ def place_text(text: str, path: str, label: str) -> str:
         return text
     if path == "CONTEXT.md":
         return feather_support.glossary_entries(text)[label]
+    # Split-test-guards ticket 01 (Acceptance 01.2): a labelled block of a delegation rule file comes from the exact
+    # lookup, on the text given, so neither a second block with the label nor a longer label (Final check scope for
+    # Final check) answers; a label given with its closing period means the same label.
+    file = PATHS.get(path, "")
+    if feather_support.is_delegation_rule_file(file) and label.rstrip(".") == "At the final commit":
+        return feather_support.rule_block(file, label, texts={file: text}).split("\n", 1)[0]
     if label == "At the final commit":
         return next(line for line in text.splitlines() if line.startswith("**At the final commit.**"))
     if label == "recorded runs":
@@ -270,6 +276,9 @@ def place_text(text: str, path: str, label: str) -> str:
     if label == "Plan review mode":
         return next(line for line in text.splitlines() if line.startswith("- Plan review:"))
     # The bullet's text after its bold label, so that a Chinese sentence right after the label starts the text.
+    if feather_support.is_delegation_rule_file(file):
+        line = feather_support.rule_block(file, label, texts={file: text}).split("\n", 1)[0]
+        return line.split("**", 2)[2].strip()
     return next(line for line in text.splitlines() if line.startswith(f"- **{label}")).split("**", 2)[2].strip()
 
 
@@ -295,10 +304,43 @@ def git_show(revision: str, path: str) -> subprocess.CompletedProcess:
 
 
 def tagged(path: str) -> str:
+    """A file that is not a delegation rule file, read whole at the tag; delegation rule files are read by tagged_place."""
     result = git_show(TAG, PATHS[path])
     if result.returncode != 0:
         raise unittest.SkipTest(f"{TAG} is not available: {result.stderr.decode('utf-8', 'replace').strip()}")
     return result.stdout.decode("utf-8")
+
+
+# Split-test-guards ticket 01 (Acceptance 01.3): the delegation rule file behind each place name at the tags this module
+# reads (v0.36.0, v0.37.0 and v0.51.0), as a literal path. It is kept apart from PATHS, which names the current files,
+# so that a later move changes PATHS without changing what is read at a tag.
+TAGGED_PATHS = {
+    "review-state.md": "skills/delegation/references/review-state.md",
+    "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+    "resource-risk-runs.md": "skills/delegation/references/resource-risk-runs.md",
+    "plan-review.md": "skills/delegation/references/plan-review.md",
+}
+# The parts place_text takes that are not labelled blocks: read from the whole file.
+NOT_LABELLED = ("step 5", "recorded runs", "scope", "Plan review mode")
+
+
+def tagged_place(revision: str, place: str, allow_absent: bool = False) -> str | feather_support.Absent:
+    """A place of a delegation rule file at a revision, read under its TAGGED_PATHS name: '<file>' through the
+    whole-file read, '<file>#<label>' through the exact lookup and then the part place_text takes of that block, and a
+    part that is not a labelled block from the whole-file read. Required unless allow_absent, which turns a missing
+    file or block into an Absent; skips only when the revision does not exist in this checkout."""
+    path, _, label = place.partition("#")
+    file = TAGGED_PATHS[path]
+    try:
+        if not label or label in NOT_LABELLED:
+            found = feather_support.rule_file(file, revision=revision, allow_absent=allow_absent)
+        else:
+            found = feather_support.rule_block(file, label, revision=revision, allow_absent=allow_absent)
+    except feather_support.RevisionNotFound as error:
+        raise unittest.SkipTest(str(error)) from None
+    if isinstance(found, feather_support.Absent):
+        return found
+    return place_text(found, path, label)
 
 
 class RecordedFinalCheckTests(unittest.TestCase):
@@ -673,11 +715,17 @@ class RecordedFinalCheckTests(unittest.TestCase):
         for pins in self.new_pins():
             for place, sentences in pins.items():
                 path, _, label = place.partition("#")
-                text = tagged(path)
-                try:
-                    text = place_text(text, path, label)
-                except (KeyError, StopIteration):
-                    continue
+                if path in TAGGED_PATHS:
+                    # Required where the place holds a kept sentence; otherwise only new text is checked absent.
+                    text = tagged_place(TAG, place, allow_absent=not any(s in self.KEPT for s in sentences))
+                    if isinstance(text, feather_support.Absent):
+                        continue
+                else:
+                    text = tagged(path)
+                    try:
+                        text = place_text(text, path, label)
+                    except (KeyError, StopIteration):
+                        continue
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         if sentence in self.KEPT:
@@ -688,8 +736,7 @@ class RecordedFinalCheckTests(unittest.TestCase):
     def test_every_off_pin_but_the_new_ones_matches_the_v0_36_0_text(self):
         # The off rules kept without change still read as they did at the tag.
         for place in ("review-state.md#Dispatch record", "review-state.md#Resumed sessions"):
-            path, _, label = place.partition("#")
-            text = place_text(tagged(path), path, label)
+            text = tagged_place(TAG, place)
             for sentence in self.OFF[place]:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertIn(sentence, text)
@@ -1048,7 +1095,7 @@ class FinalCheckScopeTests(unittest.TestCase):
                                                       r"scope")
 
     def test_the_off_rules_read_as_they_did_at_v0_36_0(self):
-        text = place_text(tagged("review-state.md"), "review-state.md", "Final check")
+        text = tagged_place(TAG, "review-state.md#Final check")
         for sentence in self.OFF_KEPT:
             with self.subTest(sentence=sentence[:60]):
                 self.assertIn(sentence, text)
@@ -1129,11 +1176,17 @@ class FinalCheckScopeTests(unittest.TestCase):
         for pins in self.new_pins():
             for place, sentences in pins.items():
                 path, _, label = place.partition("#")
-                text = tagged(path)
-                try:
-                    text = place_text(text, path, label)
-                except (KeyError, StopIteration):
-                    continue
+                if path in TAGGED_PATHS:
+                    # Only new text is checked absent, so the place may be absent at the tag.
+                    text = tagged_place(TAG, place, allow_absent=True)
+                    if isinstance(text, feather_support.Absent):
+                        continue
+                else:
+                    text = tagged(path)
+                    try:
+                        text = place_text(text, path, label)
+                    except (KeyError, StopIteration):
+                        continue
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
@@ -1287,13 +1340,20 @@ class PendingScopeQuestionTests(unittest.TestCase):
         for pins in self.new_pins():
             for place, sentences in pins.items():
                 path, _, label = place.partition("#")
-                result = git_show(self.V0_37_0, PATHS[path])
-                if result.returncode != 0:
-                    self.skipTest(f"{self.V0_37_0} is not available")
-                try:
-                    text = place_text(result.stdout.decode("utf-8"), path, label)
-                except (KeyError, StopIteration):
-                    continue
+                if path in TAGGED_PATHS:
+                    # Required where the place holds the kept sentence; otherwise only new text is checked absent.
+                    kept = "An unanswered scope question holds back no Claim." in sentences
+                    text = tagged_place(self.V0_37_0, place, allow_absent=not kept)
+                    if isinstance(text, feather_support.Absent):
+                        continue
+                else:
+                    result = git_show(self.V0_37_0, PATHS[path])
+                    if result.returncode != 0:
+                        self.skipTest(f"{self.V0_37_0} is not available")
+                    try:
+                        text = place_text(result.stdout.decode("utf-8"), path, label)
+                    except (KeyError, StopIteration):
+                        continue
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         if sentence == "An unanswered scope question holds back no Claim.":
@@ -1523,13 +1583,19 @@ class CoveredPrimaryAcceptanceTests(unittest.TestCase):
         for pins in self.new_pins():
             for place, sentences in pins.items():
                 path, _, label = place.partition("#")
-                result = git_show(self.V0_37_0, PATHS[path])
-                if result.returncode != 0:
-                    self.skipTest(f"{self.V0_37_0} is not available")
-                try:
-                    text = place_text(result.stdout.decode("utf-8"), path, label)
-                except (KeyError, StopIteration):
-                    continue
+                if path in TAGGED_PATHS:
+                    # Only new text is checked absent, so the place may be absent at the tag.
+                    text = tagged_place(self.V0_37_0, place, allow_absent=True)
+                    if isinstance(text, feather_support.Absent):
+                        continue
+                else:
+                    result = git_show(self.V0_37_0, PATHS[path])
+                    if result.returncode != 0:
+                        self.skipTest(f"{self.V0_37_0} is not available")
+                    try:
+                        text = place_text(result.stdout.decode("utf-8"), path, label)
+                    except (KeyError, StopIteration):
+                        continue
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
@@ -1748,13 +1814,19 @@ class ReleaseScopeTests(unittest.TestCase):
         for pins in self.new_pins():
             for place, sentences in pins.items():
                 path, _, label = place.partition("#")
-                result = git_show(self.V0_37_0, PATHS[path])
-                if result.returncode != 0:
-                    self.skipTest(f"{self.V0_37_0} is not available")
-                try:
-                    text = place_text(result.stdout.decode("utf-8"), path, label)
-                except (KeyError, StopIteration):
-                    continue
+                if path in TAGGED_PATHS:
+                    # Only new text is checked absent, so the place may be absent at the tag.
+                    text = tagged_place(self.V0_37_0, place, allow_absent=True)
+                    if isinstance(text, feather_support.Absent):
+                        continue
+                else:
+                    result = git_show(self.V0_37_0, PATHS[path])
+                    if result.returncode != 0:
+                        self.skipTest(f"{self.V0_37_0} is not available")
+                    try:
+                        text = place_text(result.stdout.decode("utf-8"), path, label)
+                    except (KeyError, StopIteration):
+                        continue
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
@@ -2091,8 +2163,7 @@ class StatusOnlyCommitTests(unittest.TestCase):
         for place in (self.RUNS, "review-state.md#What a gated pass judged"):
             with self.subTest(place=place):
                 self.assertNotIn("status-only", source(place))
-                self.assertEqual(source(place), place_text(tagged_review_state(self.V0_51_0), "review-state.md",
-                                                           place.partition("#")[2]))
+                self.assertEqual(source(place), tagged_place(self.V0_51_0, place))
 
     def test_off_keeps_its_rules(self):
         # The exemption adds nothing after off's kept rules, and off still takes no state from a record.
@@ -2108,10 +2179,14 @@ class StatusOnlyCommitTests(unittest.TestCase):
         for group in pins:
             for place, sentences in group.items():
                 path, _, label = place.partition("#")
-                result = git_show(self.V0_51_0, PATHS[path])
-                if result.returncode != 0:
-                    self.skipTest(f"{self.V0_51_0} is not available")
-                text = result.stdout.decode("utf-8")
+                if path in TAGGED_PATHS:
+                    # The whole file; only new text is checked absent, so the file may be absent at the tag.
+                    text = feather_support.rule_text_or_empty(tagged_place(self.V0_51_0, path, allow_absent=True))
+                else:
+                    result = git_show(self.V0_51_0, PATHS[path])
+                    if result.returncode != 0:
+                        self.skipTest(f"{self.V0_51_0} is not available")
+                    text = result.stdout.decode("utf-8")
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
@@ -2442,12 +2517,11 @@ class OutsideReleaseTests(unittest.TestCase):
         # Only sentences are added: every v0.51.0 sentence of Final check, Final check scope, User decisions and
         # Dispatch record stays, except the ones delegation rule conflicts ticket 01 replaced, whose replacement stands
         # in their place, and the parts the spec leaves unaffected gain no outside-release rule.
-        old = tagged_review_state(self.V0_51_0)
         new = source("review-state.md")
         replaced = set()
         removed = set()
         for label in ("Final check", "Final check scope", "User decisions", "Dispatch record"):
-            before = place_text(old, "review-state.md", label + ".")
+            before = tagged_place(self.V0_51_0, f"review-state.md#{label}.")
             after = place_text(new, "review-state.md", label + ".")
             for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z\"`])", before):
                 with self.subTest(label=label, sentence=sentence[:60]):
@@ -2526,10 +2600,14 @@ class OutsideReleaseTests(unittest.TestCase):
         for group in pins:
             for place, sentences in group.items():
                 path, _, label = place.partition("#")
-                result = git_show(self.V0_51_0, PATHS[path])
-                if result.returncode != 0:
-                    self.skipTest(f"{self.V0_51_0} is not available")
-                text = result.stdout.decode("utf-8")
+                if path in TAGGED_PATHS:
+                    # The whole file; only new text is checked absent, so the file may be absent at the tag.
+                    text = feather_support.rule_text_or_empty(tagged_place(self.V0_51_0, path, allow_absent=True))
+                else:
+                    result = git_show(self.V0_51_0, PATHS[path])
+                    if result.returncode != 0:
+                        self.skipTest(f"{self.V0_51_0} is not available")
+                    text = result.stdout.decode("utf-8")
                 for sentence in sentences:
                     with self.subTest(place=place, sentence=sentence[:60]):
                         self.assertNotIn(sentence, text)
@@ -2765,13 +2843,6 @@ class DecisionRecordTests(unittest.TestCase):
         self.assertEqual(current.count(self.AMENDMENT_0027 + "\n\n"), 1)
         self.assertEqual(current.replace(self.AMENDMENT + "\n\n", "", 1).replace(self.AMENDMENT_0027 + "\n\n", "", 1),
                          result.stdout.decode("utf-8"))
-
-
-def tagged_review_state(revision: str) -> str:
-    result = git_show(revision, PATHS["review-state.md"])
-    if result.returncode != 0:
-        raise unittest.SkipTest(f"{revision} is not available")
-    return result.stdout.decode("utf-8")
 
 
 if __name__ == "__main__":

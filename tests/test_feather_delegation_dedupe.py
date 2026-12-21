@@ -56,10 +56,20 @@ REVIEW_STATE_LINK = {
     "setup stop-threshold.md": "../../delegation/references/review-state.md",
 }
 TAG = "v0.29.0"
+# Split-test-guards ticket 01 (Acceptance 01.3): the delegation rule file behind each PATHS name at the tag, as a literal
+# path. It is kept apart from PATHS, which names the current files, so that a later move changes PATHS without changing
+# what is read at the tag.
+TAGGED_PATHS = {
+    "delegation SKILL.md": "skills/delegation/SKILL.md",
+    "review-state.md": "skills/delegation/references/review-state.md",
+    "plan-review.md": "skills/delegation/references/plan-review.md",
+    "code-review.md": "skills/delegation/references/code-review.md",
+    "outcome-verification.md": "skills/delegation/references/outcome-verification.md",
+    "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+    "preview.md": "skills/delegation/references/preview.md",
+}
 # The reference's read-only Git prefix (repository safety's Safe Git invocation), as the other modules use it.
-GIT_READ = ("git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=", "-c", "core.quotePath=true",
-            "-c", "log.showSignature=false", "-c", "mailmap.file=", "-c", "mailmap.blob=",
-            "-c", "blame.ignoreRevsFile=", "-c", "diff.orderFile=/dev/null", "-c", "submodule.recurse=false")
+GIT_READ = feather_support.GIT_READ
 # What Git returned (exit code, output) for one read of a fixed revision, by (revision, path); path None for the
 # revision's own check. A Git that cannot be run or times out raises and leaves no entry, so the next call tries again.
 GIT_READS: dict[tuple[str, str | None], tuple[int, bytes]] = {}
@@ -631,7 +641,11 @@ class DelegationDedupeExpandTests(unittest.TestCase):
 
     # T3.
     def tagged(self, name):
-        """A file's whole text at the tag; skips when Git cannot be run or the tag is not in this checkout."""
+        """A file's whole text at the tag, as required. A delegation rule file is read under its TAGGED_PATHS name through
+        the whole-file read, which skips only when the tag is not in this checkout; any other file skips when Git cannot
+        be run or the tag is not in this checkout."""
+        if name in TAGGED_PATHS:
+            return feather_support.tagged_rule_file(self, TAGGED_PATHS[name], TAG)
         try:
             shown_code, shown = git_read(TAG, PATHS[name])
             known_code, _ = git_read(TAG, None)

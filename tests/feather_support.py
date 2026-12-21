@@ -5,6 +5,7 @@ repository root and keeps one loaded configuration tool for the whole suite."""
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import os
 import re
@@ -12,6 +13,7 @@ import shutil
 import stat
 import subprocess
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "feather_config.py"
@@ -19,6 +21,207 @@ spec = importlib.util.spec_from_file_location("feather_config", SCRIPT)
 assert spec and spec.loader
 config = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(config)
+
+# The reference's read-only Git prefix (repository safety's Safe Git invocation), for every read of an old revision.
+GIT_READ = ("git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=", "-c", "core.quotePath=true",
+            "-c", "log.showSignature=false", "-c", "mailmap.file=", "-c", "mailmap.blob=",
+            "-c", "blame.ignoreRevsFile=", "-c", "diff.orderFile=/dev/null", "-c", "submodule.recurse=false")
+
+
+# Split-test-guards ticket 01 (docs/specs/split-test-guards.md, Acceptance 01): one exact lookup of a labelled block of a
+# delegation rule file, and one read of a whole delegation rule file, in the working tree, at a revision or in texts a
+# caller supplies. Each failure is one of the five named errors below, never a skip or an empty text; a caller that names
+# an absence as allowed gets an Absent value instead of RuleBlockNotFound or RuleFileMissing.
+class RuleLookupError(AssertionError):
+    """A lookup of delegation rule text that failed; an AssertionError, so the test fails rather than errs or skips."""
+
+
+class RuleBlockNotFound(RuleLookupError):
+    """No labelled block has the label (under the heading, when one is given)."""
+
+
+class RuleBlockAmbiguous(RuleLookupError):
+    """Several labelled blocks have the label (under the heading, when one is given)."""
+
+
+class RevisionNotFound(RuleLookupError):
+    """The revision does not exist in this checkout."""
+
+
+class RuleFileMissing(RuleLookupError):
+    """The file does not exist at the revision (or in the working tree, or in the supplied texts)."""
+
+
+class RuleGitFailed(RuleLookupError):
+    """Any other failure to read the revision: Git cannot be run, times out, or fails."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Absent:
+    """What an allowed-absent lookup returns when the file, or the block, is not there. It is false, and it is not text,
+    so it cannot stand in for one by accident."""
+    path: str
+    revision: str | None
+    label: str | None
+    reason: str
+
+    def __bool__(self) -> bool:
+        return False
+
+
+def is_delegation_rule_file(path: str) -> bool:
+    """Whether a repository path is a delegation rule file: the delegation skill or a Markdown file of its references."""
+    return path == "skills/delegation/SKILL.md" or (path.startswith("skills/delegation/references/")
+                                                    and path.endswith(".md"))
+
+
+# What Git returned (exit code, output, error output) for one read of a fixed revision, by (revision, read): read is
+# "commit" for the revision's check, "tree" for its delegation file listing and a path for a blob. A Git that cannot be
+# run or times out raises RuleGitFailed and leaves no entry.
+RULE_GIT_READS: dict[tuple[str, str], tuple[int, bytes, bytes]] = {}
+
+
+def _rule_git(revision: str, key: str, *args: str) -> tuple[int, bytes, bytes]:
+    if (revision, key) not in RULE_GIT_READS:
+        try:
+            done = subprocess.run([*GIT_READ, *args], cwd=config.ROOT, stdin=subprocess.DEVNULL, capture_output=True,
+                                  timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RuleGitFailed(f"Git cannot be run to read {revision}: {error}") from None
+        RULE_GIT_READS[(revision, key)] = (done.returncode, done.stdout, done.stderr)
+    return RULE_GIT_READS[(revision, key)]
+
+
+def _revision_text(path: str, revision: str) -> str:
+    code, _, error = _rule_git(revision, "commit", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}")
+    if code == 1 and not error.strip():
+        raise RevisionNotFound(f"no {revision} in this checkout")
+    if code != 0:
+        raise RuleGitFailed(f"git rev-parse {revision} failed ({code}): {error.decode('utf-8', 'replace').strip()}")
+    code, listing, error = _rule_git(revision, "tree", "ls-tree", "-r", "-z", "--name-only", revision, "--",
+                                     "skills/delegation")
+    if code != 0:
+        raise RuleGitFailed(f"git ls-tree {revision} failed ({code}): {error.decode('utf-8', 'replace').strip()}")
+    if path not in listing.decode("utf-8", "replace").split("\0"):
+        raise RuleFileMissing(f"{path} does not exist at {revision}")
+    code, blob, error = _rule_git(revision, path, "cat-file", "blob", f"{revision}:{path}")
+    if code != 0:
+        raise RuleGitFailed(f"git cat-file {revision}:{path} failed ({code}): "
+                            f"{error.decode('utf-8', 'replace').strip()}")
+    try:
+        return blob.decode("utf-8")
+    except UnicodeDecodeError as decode_error:
+        raise RuleGitFailed(f"{path} at {revision} is not UTF-8: {decode_error}") from None
+
+
+def _rule_text(path: str, revision: str | None, texts: Mapping[str, str] | None) -> str:
+    if not is_delegation_rule_file(path):
+        raise ValueError(f"{path} is not a delegation rule file")
+    if texts is not None:
+        if path not in texts:
+            raise RuleFileMissing(f"{path} is not among the supplied texts")
+        return texts[path]
+    if revision is None:
+        file = config.ROOT / path
+        if not file.is_file():
+            raise RuleFileMissing(f"{path} does not exist in the working tree")
+        return file.read_text(encoding="utf-8")
+    return _revision_text(path, revision)
+
+
+def rule_file(path: str, *, revision: str | None = None, texts: Mapping[str, str] | None = None,
+              allow_absent: bool = False) -> str | Absent:
+    """The whole text of a delegation rule file (a repository path) in the working tree, at a revision, or in the
+    supplied texts. A missing file is RuleFileMissing, or Absent when allow_absent; RevisionNotFound and RuleGitFailed
+    always raise."""
+    try:
+        return _rule_text(path, revision, texts)
+    except RuleFileMissing as error:
+        if allow_absent:
+            return Absent(path, revision, None, str(error))
+        raise
+
+
+def labelled_blocks(text: str, label: str, heading: str | None = None) -> list[str]:
+    """Every labelled block of text whose label is exactly label (a trailing period ignored): a '- **<label>.**' bullet
+    at any indentation, with the lines after it that are indented deeper, up to the first blank line or line at its
+    indentation or less; or a paragraph that opens with '**<label>.**', up to its blank line. With a heading, only the
+    blocks under that '## ' heading, up to the next '#' or '## ' heading, are looked at."""
+    label = label[:-1] if label.endswith(".") else label
+    lines = text.splitlines()
+    if heading is not None:
+        heading = heading.lstrip("#").strip()
+        inside, kept = False, []
+        for line in lines:
+            if line.startswith("## ") or line.startswith("# "):
+                inside = line[3:].strip() == heading if line.startswith("## ") else False
+                kept.append("")
+                continue
+            kept.append(line if inside else "")
+        lines = kept
+    bullet = re.compile(rf"( *)- \*\*{re.escape(label)}\.\*\*")
+    paragraph = re.compile(rf"\*\*{re.escape(label)}\.\*\*")
+    blocks = []
+    for index, line in enumerate(lines):
+        opened = bullet.match(line)
+        if opened:
+            indent = len(opened.group(1))
+            end = index + 1
+            while end < len(lines) and lines[end].strip() and len(lines[end]) - len(lines[end].lstrip(" ")) > indent:
+                end += 1
+        elif paragraph.match(line) and (index == 0 or not lines[index - 1].strip()):
+            end = index + 1
+            while end < len(lines) and lines[end].strip():
+                end += 1
+        else:
+            continue
+        blocks.append("\n".join(lines[index:end]))
+    return blocks
+
+
+def rule_block(path: str, label: str, *, heading: str | None = None, revision: str | None = None,
+               texts: Mapping[str, str] | None = None, allow_absent: bool = False) -> str | Absent:
+    """The one labelled block of a delegation rule file (a repository path) whose label is exactly label, under the
+    '## ' heading when one is given, in the working tree, at a revision or in the supplied texts. No match is
+    RuleBlockNotFound and a missing file RuleFileMissing, each Absent when allow_absent; several matches are
+    RuleBlockAmbiguous, and RevisionNotFound and RuleGitFailed always raise."""
+    place = f"{path}#{label}" + (f" under {heading!r}" if heading else "") + (f" at {revision}" if revision else "")
+    try:
+        text = _rule_text(path, revision, texts)
+    except RuleFileMissing as error:
+        if allow_absent:
+            return Absent(path, revision, label, str(error))
+        raise
+    found = labelled_blocks(text, label, heading)
+    if not found:
+        if allow_absent:
+            return Absent(path, revision, label, f"no labelled block {place}")
+        raise RuleBlockNotFound(f"no labelled block {place}")
+    if len(found) > 1:
+        raise RuleBlockAmbiguous(f"{len(found)} labelled blocks {place}")
+    return found[0]
+
+
+def rule_text_or_empty(found: str | Absent) -> str:
+    """The text of an allowed-absent read, '' for an Absent; for checks that only assert new text was absent."""
+    return "" if isinstance(found, Absent) else found
+
+
+def tagged_rule_file(test: unittest.TestCase, path: str, revision: str, allow_absent: bool = False) -> str | Absent:
+    """rule_file at a revision for a test: it skips only when the revision does not exist in this checkout."""
+    try:
+        return rule_file(path, revision=revision, allow_absent=allow_absent)
+    except RevisionNotFound as error:
+        test.skipTest(str(error))
+
+
+def tagged_rule_block(test: unittest.TestCase, path: str, label: str, revision: str, heading: str | None = None,
+                      allow_absent: bool = False) -> str | Absent:
+    """rule_block at a revision for a test: it skips only when the revision does not exist in this checkout."""
+    try:
+        return rule_block(path, label, heading=heading, revision=revision, allow_absent=allow_absent)
+    except RevisionNotFound as error:
+        test.skipTest(str(error))
 
 
 def make_directory_link(link: Path, target: Path) -> None:
@@ -145,6 +348,16 @@ def glossary_entries(text: str) -> dict[str, str]:
                                                                           re.M | re.S)}
 
 
+def labelled_line(file: Path, text: str, label: str) -> str:
+    """The first line of a '- **<label>.**' bullet: through the exact lookup for a delegation rule file, so that a second
+    block with the label, or a longer label it is a prefix of, never answers; the first matching top-level line for any
+    other file, as before."""
+    path = file.relative_to(config.ROOT).as_posix()
+    if is_delegation_rule_file(path):
+        return rule_block(path, label, texts={path: text}).split("\n", 1)[0]
+    return next(line for line in text.splitlines() if line.startswith(f"- **{label}.**"))
+
+
 def review_rules_source(name: str) -> str:
     """Text of one named place: '<file>' or '<file>#<label>' for a bold-labelled bullet or a README or reference rule
         bullet."""
@@ -181,7 +394,7 @@ def review_rules_source(name: str) -> str:
         return text.split("## " + label, 1)[1]
     if path == "handoff SKILL.md":
         return text.split("## " + label, 1)[1].split("\n## ", 1)[0]
-    return next(line for line in text.splitlines() if line.startswith(f"- **{label}.**"))
+    return labelled_line(files[path], text, label)
 
 
 def shipped_files(self):
@@ -292,7 +505,7 @@ def stop_threshold_source(name: str) -> str:
         return dict(readme_rule_bullets(text, *REFERENCE_RULE_BOUNDS[path]))[label]
     if label.isdigit():
         return next(line for line in text.splitlines() if line.startswith(f"{label}. "))
-    return next(line for line in text.splitlines() if line.startswith(f"- **{label}.**"))
+    return labelled_line(files[path], text, label)
 
 
 def stop_threshold_assert_whole_sentence(self, sentence, text):

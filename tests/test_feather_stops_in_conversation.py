@@ -25,7 +25,10 @@ LABEL = "Asking in the conversation"
 
 
 def bullet(path, label: str) -> str:
-    return next(line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith(f"- **{label}.**"))
+    """The first line of a '- **<label>.**' bullet of a delegation rule file, through the exact lookup (split-test-guards
+    ticket 01, Acceptance 01.2), so that a second block with the label never answers."""
+    file = path.relative_to(config.ROOT).as_posix()
+    return feather_support.rule_block(file, label).split("\n", 1)[0]
 
 
 def runtime_markdown() -> dict[str, str]:

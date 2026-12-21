@@ -73,9 +73,7 @@ class CompletionCriteriaTests(unittest.TestCase):
     ADR_0013_ACCEPT = "\n## A single Accept and land decision\n"
     TAG = "v0.23.0"
     # The reference's read-only Git prefix (repository safety's Safe Git invocation).
-    GIT_READ = ("git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=", "-c", "core.quotePath=true",
-                "-c", "log.showSignature=false", "-c", "mailmap.file=", "-c", "mailmap.blob=",
-                "-c", "blame.ignoreRevsFile=", "-c", "diff.orderFile=/dev/null", "-c", "submodule.recurse=false")
+    GIT_READ = feather_support.GIT_READ
 
     @classmethod
     def source(cls, name: str) -> str:
@@ -1160,11 +1158,27 @@ class CompletionCriteriaTests(unittest.TestCase):
             self.skipTest(f"{path} cannot be read at {revision} in this checkout")
         return shown.decode("utf-8")
 
-    def tagged(self, place, revision=None):
-        """The whole file behind a place at the revision (the tag by default), '' when it did not exist there; skips
-            without that revision."""
+    # Split-test-guards ticket 01 (Acceptance 01.3): the delegation rule file behind each place name at TAG and at
+    # INTERIM, as a literal path. It is kept apart from PATHS, which names the current files, so that a later move changes
+    # PATHS without changing what is read at a revision.
+    TAGGED_PATHS = {
+        "review-state.md": "skills/delegation/references/review-state.md",
+        "plan-review.md": "skills/delegation/references/plan-review.md",
+        "code-review.md": "skills/delegation/references/code-review.md",
+        "outcome-verification.md": "skills/delegation/references/outcome-verification.md",
+        "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+        "SKILL.md": "skills/delegation/SKILL.md",
+    }
+
+    def tagged(self, place, revision=None, allow_absent=False):
+        """The whole file behind a place at the revision (the tag by default). A delegation rule file is read under its
+            TAGGED_PATHS name through the whole-file read: required unless allow_absent, which gives '' for a missing
+            file; any other file is '' when it did not exist there. Skips without that revision."""
         revision = revision or self.TAG
         name = place.partition("#")[0]
+        if name in self.TAGGED_PATHS:
+            return feather_support.rule_text_or_empty(
+                feather_support.tagged_rule_file(self, self.TAGGED_PATHS[name], revision, allow_absent=allow_absent))
         path = self.PATHS[self.SPLIT_FROM.get(name, name)]
         try:
             shown_code, shown = git_read(self.GIT_READ, revision, path)
@@ -1184,7 +1198,8 @@ class CompletionCriteriaTests(unittest.TestCase):
 
     def test_every_new_pin_fails_on_the_v0_23_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
@@ -1224,6 +1239,9 @@ class WeighFindingsBeforeRulesTests(unittest.TestCase):
               "fix derived from a finding, and before implementing a Security-critical change.")
     TRIGGER = "before proposing or adopting a requirement or fix derived from a finding"
     PREVIOUS = "v0.27.1"
+    # The delegation skill at PREVIOUS, as a literal path kept apart from SKILL, the current file (split-test-guards
+    # ticket 01, Acceptance 01.3).
+    PREVIOUS_SKILL = "skills/delegation/SKILL.md"
     GIT_READ = CompletionCriteriaTests.GIT_READ
 
     assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
@@ -1264,6 +1282,11 @@ class WeighFindingsBeforeRulesTests(unittest.TestCase):
                         self.assertEqual(config._delegation_block(mode, prefix, scope, None).count(self.POLICY), 1)
 
     def previous(self, path):
+        """A file's text at PREVIOUS. A delegation rule file goes through the whole-file read; it is only checked for new
+            text, so it may be absent there ('')."""
+        if feather_support.is_delegation_rule_file(path):
+            return feather_support.rule_text_or_empty(
+                feather_support.tagged_rule_file(self, path, self.PREVIOUS, allow_absent=True))
         try:
             shown_code, shown = git_read(self.GIT_READ, self.PREVIOUS, path)
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -1273,7 +1296,7 @@ class WeighFindingsBeforeRulesTests(unittest.TestCase):
         return shown.decode("utf-8")
 
     def test_every_new_pin_fails_on_the_v0_27_1_text(self):
-        pins = [(self.SKILL, sentence) for sentence in self.PARAGRAPH]
+        pins = [(self.PREVIOUS_SKILL, sentence) for sentence in self.PARAGRAPH]
         pins += [("templates/CLAUDE.md", self.TRIGGER)]
         for path, sentence in pins:
             with self.subTest(path=path, sentence=sentence[:60]):

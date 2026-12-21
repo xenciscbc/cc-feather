@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 import unittest
 
 from tests import feather_support
@@ -574,15 +573,11 @@ class MergeUpstreamRuleTests(unittest.TestCase):
     def test_every_review_state_pin_is_new(self):
         # Each review-state sentence this ticket adds or changes is absent from the text it started from, so these pins
         # fail if the rule is taken out again. The unchanged sentence about pushed history is left out.
-        try:
-            shown = subprocess.run(["git", "-c", "core.fsmonitor=", "show",
-                                    f"{BASE}:skills/delegation/references/review-state.md"], cwd=config.ROOT,
-                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            self.skipTest(f"Git cannot be run: {error}")
-        if shown.returncode != 0:
-            self.skipTest(f"{BASE} cannot be read: {shown.stderr.decode('utf-8', 'replace').strip()}")
-        old = " ".join(shown.stdout.decode("utf-8").split())
+        # Split-test-guards ticket 01 (Acceptance 01.3): review state at BASE, by its literal path there, through the
+        # whole-file read; only new text is checked absent, so it may be absent there, and only a missing BASE skips.
+        shown = feather_support.tagged_rule_file(self, "skills/delegation/references/review-state.md", BASE,
+                                                 allow_absent=True)
+        old = " ".join(feather_support.rule_text_or_empty(shown).split())
         for place, sentences in self.REVIEW_STATE.items():
             for sentence in sentences:
                 if sentence == "It never rewrites pushed history, so a fix is a new commit.":

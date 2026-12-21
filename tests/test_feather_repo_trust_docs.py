@@ -15,7 +15,7 @@ import re
 import unittest
 
 from tests.feather_support import config
-from tests.test_feather_repo_trust import current_tree, normalised, tagged_blob
+from tests.test_feather_repo_trust import current_tree, normalised, tagged_blob, tagged_rule_file_at_tag
 
 ROOT = config.ROOT
 ADR = ROOT / "docs" / "adr"
@@ -579,7 +579,8 @@ class TaggedTextTests(unittest.TestCase):
         whole = "\n".join(tagged.values())
         # The deleted reference's section names are guards: two of them never reached these documents, so each is
         # matched against the reference's own headings at the tag.
-        reference = tagged_blob(self, "skills/delegation/references/repository-safety.md")
+        # Split-test-guards ticket 01 (Acceptance 01.3): the deleted reference is read whole at the tag, as required.
+        reference = tagged_rule_file_at_tag(self, "skills/delegation/references/repository-safety.md")
         headings = [line[3:].casefold() for line in reference.split("\n") if line.startswith("## ")]
         for phrase in ABSENT_ANY_CASE:
             with self.subTest(phrase=phrase):

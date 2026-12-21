@@ -81,6 +81,11 @@ def select(name: str, text: str) -> str:
         return text.split(f"\n## {part}\n", 1)[1].split("\n## ", 1)[0] if f"\n## {part}\n" in text else ""
     if part.isdigit():
         return next((line for line in lines if line.startswith(f"{part}. ")), "")
+    # Split-test-guards ticket 01 (Acceptance 01.2): a labelled block of a delegation rule file comes from the exact
+    # lookup on the text given, its first line as before; a missing or repeated label fails instead of giving ''.
+    file = PATHS.get(path, "")
+    if feather_support.is_delegation_rule_file(file):
+        return feather_support.rule_block(file, part, texts={file: text}).split("\n", 1)[0]
     return next((line for line in lines if line.startswith(f"- **{part}.**")), "")
 
 
@@ -182,6 +187,11 @@ def blob_at(test, revision: str, path: str) -> subprocess.CompletedProcess:
     return git_once(test, revision, path, "cat-file", "blob", f"{revision}:{path}")
 
 
+def tagged_rule_file_at_tag(test, path: str) -> str:
+    """A delegation rule file read whole at the tag, by its literal path, through the whole-file read, as required."""
+    return normalised(feather_support.tagged_rule_file(test, path, TAG))
+
+
 def tagged_blob(test, path: str) -> str | None:
     known = revision_known(test, TAG)
     if known.returncode != 0:
@@ -190,13 +200,44 @@ def tagged_blob(test, path: str) -> str | None:
     return normalised(shown.stdout.decode("utf-8")) if shown.returncode == 0 else None
 
 
+# Split-test-guards ticket 01 (Acceptance 01.3): the delegation rule file behind each place name at the tags this module
+# reads (v0.28.0 and v0.38.0), as a literal path. It is kept apart from PATHS, which names the current files, so that a
+# later move changes PATHS without changing what is read at a tag.
+TAGGED_PATHS = {
+    "SKILL.md": "skills/delegation/SKILL.md",
+    "review-state.md": "skills/delegation/references/review-state.md",
+    "plan-review.md": "skills/delegation/references/plan-review.md",
+    "code-review.md": "skills/delegation/references/code-review.md",
+    "outcome-verification.md": "skills/delegation/references/outcome-verification.md",
+    "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+}
+
+
+def tagged_rule(test, place: str, revision: str = TAG, allow_absent: bool = False) -> str | feather_support.Absent:
+    """A place of a delegation rule file at a revision, under its TAGGED_PATHS name, normalised: '<file>' through the
+    whole-file read, '<file>#<label>' the first line of its labelled block through the exact lookup, as select gives it,
+    and a numbered step or a section of the skill as select takes it from the whole-file read. Required unless
+    allow_absent; skips only when the revision does not exist in this checkout."""
+    path, _, part = place.partition("#")
+    file = TAGGED_PATHS[path]
+    if part and not part.isdigit() and path != "SKILL.md":
+        found = feather_support.tagged_rule_block(test, file, part, revision, allow_absent=allow_absent)
+        return found if isinstance(found, feather_support.Absent) else normalised(found).split("\n", 1)[0]
+    found = feather_support.tagged_rule_file(test, file, revision, allow_absent=allow_absent)
+    return found if isinstance(found, feather_support.Absent) else select(place, normalised(found))
+
+
 def tagged_tree(test, *pathspecs: str) -> dict[str, str]:
-    """Every text file under the pathspecs at the tag, by path."""
+    """Every text file under the pathspecs at the tag, by path; each delegation rule file the listing names is read
+    through the whole-file read, as required."""
     listed = git_once(test, TAG, pathspecs, "ls-tree", "-r", "-z", "--name-only", TAG, "--", *pathspecs)
     if listed.returncode != 0:
         test.skipTest(f"no {TAG} in this checkout: {listed.stderr.decode('utf-8', 'replace').strip()}")
     files = {}
     for name in filter(None, listed.stdout.decode("utf-8").split("\0")):
+        if feather_support.is_delegation_rule_file(name):
+            files[name] = normalised(feather_support.tagged_rule_file(test, name, TAG))
+            continue
         shown = blob_at(test, TAG, name)
         test.assertEqual(shown.returncode, 0, shown.stderr)
         try:
@@ -710,7 +751,9 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
 
     def test_every_new_pin_fails_on_the_v0_28_0_text(self):
         for place, sentences in self.presence_pins().items():
-            text = tagged_blob(self, PATHS[place]) or ""
+            # Only new text is checked absent here, so a delegation rule file may be absent at the tag.
+            text = (feather_support.rule_text_or_empty(tagged_rule(self, place, allow_absent=True))
+                    if place in TAGGED_PATHS else tagged_blob(self, PATHS[place]) or "")
             for sentence in sentences:
                 # The kept sentences are pinned present at the tag by their own test below.
                 if sentence in (self.GATED["review-state.md#What a gated pass judged"][0], self.GIT_STATE,
@@ -725,13 +768,13 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
                 "adversarial-review.md": (*self.TARGET_STEP["adversarial-review.md#3"],
                                           "The brief states the outcome of that determination.")}
         for place, sentences in kept.items():
-            text = tagged_blob(self, PATHS[place])
+            text = tagged_rule(self, place) if place in TAGGED_PATHS else tagged_blob(self, PATHS[place])
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertIn(sentence, text)
 
     def test_every_absence_pin_matches_the_v0_28_0_text(self):
-        self.assertIsNotNone(tagged_blob(self, "skills/delegation/references/repository-safety.md"))
+        self.assertIsNotNone(tagged_rule_file_at_tag(self, "skills/delegation/references/repository-safety.md"))
         everything = tagged_tree(self, "skills", "templates")
         whole = "\n".join(everything.values())
         for phrase in self.ABSENT_ANY_CASE:
@@ -748,7 +791,8 @@ class DelegationTrustsTheRepositoryTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), scoped)
         for place, phrases in self.OLD_FINAL_CHECK.items():
-            text = select(place, tagged_blob(self, PATHS[place.partition("#")[0]]))
+            text = (tagged_rule(self, place) if place.partition("#")[0] in TAGGED_PATHS
+                    else select(place, tagged_blob(self, PATHS[place.partition("#")[0]])))
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:40]):
                     self.assertIn(phrase, text)
@@ -923,15 +967,12 @@ class UsersAnswerRestrictionTests(unittest.TestCase):
         self.assertNotIn("isolated environment the user's own message names", current("adversarial-review.md#3"))
 
     def test_every_new_pin_fails_on_the_v0_38_0_text(self):
-        known = revision_known(self, self.TAG)
-        if known.returncode != 0:
-            self.skipTest(f"no {self.TAG} in this checkout")
+        # Both places are read through the exact lookup or the whole-file read, as required; only a missing v0.38.0
+        # skips.
         for place, sentences in ((self.EXECUTION, (*USERS_ANSWER.values(), *EXPRESS_LIFTS.values(),
                                                    *self.OTHER_PLACES)),
                                  ("adversarial-review.md#3", (self.PROBING,))):
-            shown = blob_at(self, self.TAG, PATHS[place.partition('#')[0]])
-            self.assertEqual(shown.returncode, 0, shown.stderr)
-            tagged = select(place, normalised(shown.stdout.decode("utf-8")))
+            tagged = tagged_rule(self, place, self.TAG)
             self.assertTrue(tagged)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):

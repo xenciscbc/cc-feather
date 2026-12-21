@@ -73,6 +73,20 @@ def git_read(git_read_prefix, revision: str, path: str | None) -> tuple[int, byt
     return GIT_READS[key]
 
 
+# Split-test-guards ticket 01 (Acceptance 01.3): the delegation rule file behind each place name at the tag (v0.25.0), as
+# a literal path. It is kept apart from the classes' PATHS, which name the current files, so that a later move changes
+# PATHS without changing what is read at the tag.
+TAGGED_PATHS = {
+    "review-state.md": "skills/delegation/references/review-state.md",
+    "plan-review.md": "skills/delegation/references/plan-review.md",
+    "code-review.md": "skills/delegation/references/code-review.md",
+    "outcome-verification.md": "skills/delegation/references/outcome-verification.md",
+    "adversarial-review.md": "skills/delegation/references/adversarial-review.md",
+    "preview.md": "skills/delegation/references/preview.md",
+    "SKILL.md": "skills/delegation/SKILL.md",
+}
+
+
 class PerClaimTimingTests(unittest.TestCase):
     """Whole-sentence pins of the new statements, absence pins of the replaced timing, pins of the unchanged verifier
     template and installed policy, and a check that every new pin fails on the text at tag v0.25.0."""
@@ -97,9 +111,7 @@ class PerClaimTimingTests(unittest.TestCase):
     }
     TAG = "v0.25.0"
     # The reference's read-only Git prefix (repository safety's Safe Git invocation).
-    GIT_READ = ("git", "--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=", "-c", "core.quotePath=true",
-                "-c", "log.showSignature=false", "-c", "mailmap.file=", "-c", "mailmap.blob=",
-                "-c", "blame.ignoreRevsFile=", "-c", "diff.orderFile=/dev/null", "-c", "submodule.recurse=false")
+    GIT_READ = feather_support.GIT_READ
 
     @classmethod
     def source(cls, name: str) -> str:
@@ -317,10 +329,15 @@ class PerClaimTimingTests(unittest.TestCase):
     # no longer compared with the current files; the comparison with the tagged text below keeps the record of what
     # this release left unchanged.
 
-    def tagged(self, place, path=None):
-        """The whole file behind a place (or a repository path) at the tag, '' when it did not exist there; skips
-            without the tag."""
-        path = path or self.PATHS[place.partition("#")[0]]
+    def tagged(self, place, path=None, allow_absent=False):
+        """The whole file behind a place (or a repository path) at the tag. A place of a delegation rule file is read
+            under its TAGGED_PATHS name through the whole-file read: required unless allow_absent, which gives '' for a
+            missing file. Any other file is '' when it did not exist there. Skips without the tag."""
+        name = place.partition("#")[0]
+        if path is None and name in TAGGED_PATHS:
+            return feather_support.rule_text_or_empty(
+                feather_support.tagged_rule_file(self, TAGGED_PATHS[name], self.TAG, allow_absent=allow_absent))
+        path = path or self.PATHS[name]
         try:
             shown_code, shown = git_read(self.GIT_READ, self.TAG, path)
             known_code, _ = git_read(self.GIT_READ, self.TAG, None)
@@ -332,14 +349,15 @@ class PerClaimTimingTests(unittest.TestCase):
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
 
     def test_every_absence_pin_matches_the_v0_25_0_text(self):
         for place, phrases in self.REPLACED.items():
-            text = self.tagged(place)
+            text = self.tagged(place)  # required: the replaced text is checked present at the tag
             for phrase in phrases:
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertIn(phrase, text)
@@ -611,14 +629,18 @@ class FixedPassesTests(unittest.TestCase):
     # Repo trust split ticket 01 (0.29.0) changes the reviewer template, so its digest is no longer compared with the
     # current file; the comparison with the tagged text below keeps the record of what this release left unchanged.
 
-    def tagged_place(self, place):
-        """The whole file behind a place at the tag; this ticket's ADR part and ADR 0006 included."""
+    def tagged_place(self, place, allow_absent=False):
+        """The whole file behind a place at the tag; this ticket's ADR part and ADR 0006 included. A delegation rule
+        file is read under its TAGGED_PATHS name, as tagged describes."""
         name = place.partition("#")[0]
+        if name in TAGGED_PATHS:
+            return self.tagged(place, allow_absent=allow_absent)
         return self.tagged(place, self.PATHS[name])
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged_place(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged_place(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
@@ -1050,13 +1072,17 @@ class FinalCheckAndFixClaimsTests(unittest.TestCase):
     # Repo trust split ticket 01 (0.29.0) changes the adversary template, so its digest is no longer compared with the
     # current file; the comparison with the tagged text below keeps the record of what this release left unchanged.
 
-    def tagged_place(self, place):
-        """The whole file behind a place at the tag; this ticket's ADR part included."""
+    def tagged_place(self, place, allow_absent=False):
+        """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read
+        under its TAGGED_PATHS name, as tagged describes."""
+        if place.partition("#")[0] in TAGGED_PATHS:
+            return self.tagged(place, allow_absent=allow_absent)
         return self.tagged(place, self.PATHS[place.partition("#")[0]])
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged_place(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged_place(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
@@ -1602,13 +1628,17 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
 
-    def tagged_place(self, place):
-        """The whole file behind a place at the tag; this ticket's ADR part included."""
+    def tagged_place(self, place, allow_absent=False):
+        """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read
+        under its TAGGED_PATHS name, as tagged describes."""
+        if place.partition("#")[0] in TAGGED_PATHS:
+            return self.tagged(place, allow_absent=allow_absent)
         return self.tagged(place, self.PATHS[place.partition("#")[0]])
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged_place(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged_place(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
@@ -2103,13 +2133,17 @@ class DispatchRecordTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.digest(self.tagged(path, path)), digest)
 
-    def tagged_place(self, place):
-        """The whole file behind a place at the tag; this ticket's ADR part included."""
+    def tagged_place(self, place, allow_absent=False):
+        """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read
+        under its TAGGED_PATHS name, as tagged describes."""
+        if place.partition("#")[0] in TAGGED_PATHS:
+            return self.tagged(place, allow_absent=allow_absent)
         return self.tagged(place, self.PATHS[place.partition("#")[0]])
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged_place(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged_place(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
@@ -2635,13 +2669,17 @@ class DecisionAtTheEndTests(unittest.TestCase):
                 with self.subTest(place=place, phrase=phrase[:60]):
                     self.assertNotIn(phrase, text)
 
-    def tagged_place(self, place):
-        """The whole file behind a place at the tag; this ticket's ADR part included."""
+    def tagged_place(self, place, allow_absent=False):
+        """The whole file behind a place at the tag; this ticket's ADR part included. A delegation rule file is read
+        under its TAGGED_PATHS name, as tagged describes."""
+        if place.partition("#")[0] in TAGGED_PATHS:
+            return self.tagged(place, allow_absent=allow_absent)
         return self.tagged(place, self.PATHS[place.partition("#")[0]])
 
     def test_every_new_pin_fails_on_the_v0_25_0_text(self):
         for place, sentences in self.new_pins().items():
-            text = self.tagged_place(place)
+            # Only new text is checked absent, so the file may be absent at the tag.
+            text = self.tagged_place(place, allow_absent=True)
             for sentence in sentences:
                 with self.subTest(place=place, sentence=sentence[:60]):
                     self.assertFalse(sentence in text, f"{place} already said this at {self.TAG}")
