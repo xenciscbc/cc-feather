@@ -1573,6 +1573,10 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
         # Remove-restatements ticket 02 (item 4): ticket 03's statement that a fix claim gets no Adversarial review is
         # gone from the procedure; At the final commit keeps the exception, and review state's Final check states it.
         self.assertNotIn("In auto, a fix claim gets no Adversarial review even when it is Security-critical", text)
+        # Split-test-guards ticket 02 (Acceptance 02.1): nor in any other delegation rule file or entry point.
+        self.assertEqual(feather_support.scope_violations(
+            feather_support.rule_scope_texts(),
+            "In auto, a fix claim gets no Adversarial review even when it is Security-critical"), [])
         self.assertIn("each Security-critical claim of the plan, other than a fix claim, gets one Adversarial review there",
                       self.source(self.FINAL))
         self.assertIn("Security-critical fix claim gets no plan review, security analysis or Adversarial review",

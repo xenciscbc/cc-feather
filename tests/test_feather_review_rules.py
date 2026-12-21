@@ -1595,6 +1595,11 @@ class RemoveAutoLandTests(unittest.TestCase):
         # Item 01.7 and S2; test_feather_auto_land's POINTER_PINS, moved here adapted.
         delegation = self.text("skills/delegation/SKILL.md")
         self.assertIsNone(self.MENTION.search(delegation))
+        # Split-test-guards ticket 02 (Acceptance 02.1): no delegation rule file or entry point routes Auto land either;
+        # only the sentences items 01.2 and 01.7 added name it.
+        self.assertEqual(feather_support.scope_violations(feather_support.rule_scope_texts(), self.MENTION, exceptions={
+            feather_support.REVIEW_STATE: feather_support.ScopeException(3, "owner: NO_ADVANCE_AUTHORITY's sentences"),
+            "skills/setup/SKILL.md": feather_support.ScopeException(2, "owner: SETUP_SKILL's sentence")}), [])
         setup = " ".join(self.text("skills/setup/SKILL.md").split())
         self.assert_whole_sentence(self.SETUP_SKILL, setup)
         for removed in ("references/auto-land.md", "Dedicated auto-land", "optional saved Auto land setting"):

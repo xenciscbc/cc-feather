@@ -4103,6 +4103,18 @@ class FeatherConfigTests(unittest.TestCase):
     def test_delegation_skill_never_offers_a_preview(self):
         text = (config.ROOT / "skills" / "delegation" / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("preview", text.lower())
+        # Split-test-guards ticket 02 (Acceptance 02.1): every delegation rule file and entry point is scanned; only the
+        # preview command and procedure, and the commands that list them, name a preview.
+        lowered = {path: other.lower() for path, other in feather_support.rule_scope_texts().items()}
+        named = {"skills/delegation/references/preview.md": (13, "owner: the preview procedure"),
+                 "skills/delegation-preview/SKILL.md": (10, "owner: the preview command"),
+                 "skills/model/SKILL.md": (2, "lists the preview command"),
+                 "skills/setup/SKILL.md": (8, "lists the preview command"),
+                 "skills/setup/references/auto-review.md": (1, "lists the preview command"),
+                 "skills/setup/references/related-tests.md": (1, "lists the preview command"),
+                 "skills/setup/references/stop-threshold.md": (1, "lists the preview command")}
+        self.assertEqual(feather_support.scope_violations(lowered, "preview", exceptions={
+            path: feather_support.ScopeException(count, reason) for path, (count, reason) in named.items()}), [])
 
     def test_delegation_preview_is_read_only_and_reuses_dispatch_rules(self):
         text = (config.ROOT / "skills" / "delegation" / "references" / "preview.md").read_text(encoding="utf-8")
