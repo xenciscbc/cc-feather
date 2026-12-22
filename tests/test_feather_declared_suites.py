@@ -18,8 +18,7 @@ affected part of a suite, what "the full suite" means there, when `full` members
 a suite carries and which acceptance keeps its wording; the setup document and the Related-test acceptance procedure
 point to it. The configuration tool's handling of 0.45.0's guidance is tested in test_feather_related_tests.
 
-The existing pins this ticket replaces, updated where they are: in test_feather_final_check, ReleaseScopeTests'
-release question in review state's Final check scope; in test_feather_resource_floor, the count of links to the
+The existing pin this ticket replaces, updated where it is: in test_feather_resource_floor, the count of links to the
 resource-risk runs reference.
 
 Since docs/specs/test-suites-skill.md, ticket 02, the reference's new-test rules apply whether or not Related-test
@@ -319,11 +318,7 @@ class ReleaseQuestionTests(unittest.TestCase):
          "the option removes only its `landing` gate and the suites part only its `release` gate, so it runs unless both "
          "remove them",
          "either choice removes both gates"),
-        ("K12", "Final check scope",
-         "The suites the answer keeps run",
-         "a suite the answer keeps need not run"),
-        # "one at a time" and "at that commit" stand before this text and may change places, so the pin starts after
-        # them; the K10 and K15 pins hold the commit.
+        # The words before this text may change places; test_a_kept_suite_runs_at_that_commit holds them.
         ("K12", "Final check scope",
          "before the release or tag: a failure among them keeps that commit failed, and a kept suite whose prerequisites "
          "are missing, whose output does not show its pass condition or whose run was stopped from outside blocks the "
@@ -372,6 +367,14 @@ class ReleaseQuestionTests(unittest.TestCase):
 
     def test_each_critical_clause_stands_in_its_block(self):
         assert_critical_clauses(self, self.CLAUSES)
+
+    def test_a_kept_suite_runs_at_that_commit(self):
+        # K12. Wrong rule: a suite the answer keeps need not run, or a run at an earlier commit serves. "one at a time"
+        # may stand before or after the commit.
+        scope = feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope")
+        kept = "The suites the answer keeps run "
+        self.assertEqual(scope.count(kept), 1)
+        self.assertIn("at that commit, ", scope.split(kept)[1].split("before the release or tag:")[0])
 
     def test_the_catalogue_at_the_released_commit_decides_the_suites(self):
         assert_critical_clauses(self, (

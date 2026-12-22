@@ -1675,6 +1675,9 @@ class ReleaseScopeTests(unittest.TestCase):
         ("full pass", "Recorded final check runs",
          "At the commit to be released or tagged, a recorded `full` pass that meets these conditions",
          "a recorded `full` pass serves the release at another commit or without its conditions"),
+        ("no acceptance by \"continue\"", "User decisions",
+         "Saying \"continue\" or turning auto off does not accept a known defect.",
+         "the user's \"continue\" accepts a known defect"),
     )
 
     def test_each_critical_clause_stands_in_its_block(self):
