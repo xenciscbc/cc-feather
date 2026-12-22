@@ -1644,7 +1644,7 @@ class ReleaseScopeTests(unittest.TestCase):
          "bullet states below.",
          "a valid `full` pass skips the whole release question, so main tags without asking about the suites"),
         ("K1", "Final check scope",
-         "lets main skip the `full`/`related` part, which is asked only as this bullet states above",
+         "lets main skip the `full`/`related` part, which is asked only as this bullet states above;",
          "a valid `full` pass lets main skip the release question, or more of it than the scope"),
         ("K1", "Recorded final check runs",
          "is used, and Final check scope states what main still asks there.",
@@ -1659,13 +1659,6 @@ class ReleaseScopeTests(unittest.TestCase):
          "tag, chooses",
          "a record, a role's report, a handoff or a compaction summary chooses `related`, an answer stands without its "
          "commit, or main writes it down after the tag"),
-        ("K3", "Dispatch record",
-         "It also holds each release question, ",
-         "main asks a release question it never marked as pending, and takes an answer to it"),
-        ("K3", "Dispatch record",
-         "separate entry naming the commit to be released or tagged by its full SHA, marked pending before main asks "
-         "it, and the user's answer that replaces that mark",
-         "something other than the user's answer replaces the pending mark, or the entry names no commit"),
         ("K4", "Final check scope",
          "While the release question is pending, unanswered or answered unclearly, the release or tag runs `full`.",
          "a missing or unclear answer means `related`"),
@@ -1677,13 +1670,14 @@ class ReleaseScopeTests(unittest.TestCase):
          "the answer becomes the plan's scope or holds for another commit"),
         ("K6", "Final check scope",
          "The answer chooses only what the final check runs at that commit: it is not an instruction to release or tag, "
-         "which still needs the user's instruction",
-         "the answer is itself the instruction to release or tag"),
+         "which still needs the user's instruction, as Repository authority describes.",
+         "the answer, or the plan, is itself the instruction to release or tag"),
         ("K7", "Final check scope",
          "Choosing `related` for a release leaves out only the run of the plan's overall acceptance checks at that commit "
          "and waives no failure: a failure observed at that commit, a failure of the overall acceptance included, keeps "
-         "that commit failed",
-         "choosing `related` waives a failure, or leaves out more than the overall acceptance's run"),
+         "that commit failed, as Final check describes, and",
+         "choosing `related` waives a failure, or a later pass clears it, or it leaves out more than the overall "
+         "acceptance's run"),
         ("K7", "Final check scope",
          "and everything Final check and Accept and land at the end of the plan state as needing accept and land still "
          "needs it.",
@@ -1697,10 +1691,11 @@ class ReleaseScopeTests(unittest.TestCase):
          "a pass from another commit, or a recorded pass that no longer holds, serves the release, or a tag needs none"),
         ("full pass", "Final check scope",
          "In auto, at the commit to be released or tagged, a `full` pass that is valid there, main's own in this "
-         "session at that commit or a recorded pass that meets the conditions Recorded final check runs states",
+         "session at that commit or a recorded pass that meets the conditions Recorded final check runs states, is "
+         "used",
          "a `full` pass from another commit, or in off a recorded one, serves the release"),
         ("full pass", "Recorded final check runs",
-         "At the commit to be released or tagged, a recorded `full` pass that meets these conditions",
+         "At the commit to be released or tagged, a recorded `full` pass that meets these conditions is used",
          "a recorded `full` pass serves the release at another commit or without its conditions"),
         ("no acceptance by \"continue\"", "User decisions",
          "Saying \"continue\" or turning auto off does not accept a known defect.",
@@ -1715,13 +1710,18 @@ class ReleaseScopeTests(unittest.TestCase):
         # told that `related` runs more or less than it does. The verb may be either one.
         self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope"),
                          r"at that commit, (?:stating|telling the user) that `related` leaves out the plan's overall "
-                         r"acceptance checks and reruns only this plan's claims' primary acceptance and, when Git tracks "
-                         r"a Test suite catalogue at that commit, every Landing-required suite\. ")
+                         r"acceptance checks and reruns (?:only|just) this plan's claims' primary acceptance and, when "
+                         r"Git tracks a Test suite catalogue at that commit, every Landing-required suite\. ")
 
     def test_each_release_question_has_its_own_entry(self):
-        # K3. Wrong rule: the question shares an entry, so an answer to another question passes for one to it.
+        # K3. Wrong rule: the question shares an entry, so an answer to another question passes for one to it; main asks
+        # one it never marked as pending; the entry names no commit; or something other than the user's answer replaces
+        # the mark. The pointer may be written either way.
         self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Dispatch record"),
-                         r"It also holds each release question, (?:as|in) a separate entry naming the commit")
+                         r"It also holds each release question, (?:as|in) a separate entry naming the commit to be "
+                         r"released or tagged by its full SHA, marked pending before main asks it, and the user's "
+                         r"answer that replaces that mark, as (?:Final check scope describes|described in Final check "
+                         r"scope)\. ")
 
     def test_the_scope_is_asked_when_there_is_no_valid_full_pass(self):
         # K1. Wrong rule: whether main asks for `full` or `related` depends on the suites part. The question follows the

@@ -278,16 +278,17 @@ class ReleaseQuestionTests(unittest.TestCase):
 
     CLAUSES = (
         ("K2", "Final check scope",
-         "The suites part is asked even when a valid `full` pass at that commit",
-         "the suites part is asked only without a valid `full` pass"),
+         "The suites part is asked even when a valid `full` pass at that commit lets main skip",
+         "the suites part is asked only without a valid `full` pass, or beside only some of them"),
         ("K2", "Final check scope",
          "In off, which has no `full`/`related` part, main asks only the suites part before a release or tag, in the "
-         "conversation, records nothing",
+         "conversation, records nothing, and takes",
          "in off, main releases or tags without asking about the suites, asks after the tag, or keeps an answer that a "
          "later session takes as the user's"),
         ("K10", "Final check scope",
          "Only the user's answer to the suites part, as this bullet defines the user's answer, leaves a suite out; a "
-         "tool result other than the user's answer, a record, a role's report and a compaction summary never do",
+         "tool result other than the user's answer, a record, a role's report and a compaction summary never do, and "
+         "while the suites part is pending",
          "a record or a role's report leaves a suite out"),
         ("K10", "Final check scope",
          "and while the suites part is pending, unanswered or answered unclearly, every suite it lists runs at that "
@@ -303,7 +304,7 @@ class ReleaseQuestionTests(unittest.TestCase):
          "answer beyond the commit a release question is for"),
         ("K10", "Final check",
          "Each Release-required suite still runs unless the user's answer to the release question's suites part leaves "
-         "it out, a suite that is also a Landing-required suite included",
+         "it out, a suite that is also a Landing-required suite included: the option",
          "a release outside the plan leaves a suite out without the user's answer on the suites"),
         # The sentence states no timing; the full stop in the pin makes "after the tag" fail.
         ("K10", "Final check",
@@ -311,23 +312,25 @@ class ReleaseQuestionTests(unittest.TestCase):
          "without an answer the suites are left out, or run after the tag"),
         ("K10", "Dispatch record",
          "That entry also holds the release question's suites part, marked pending before main asks it, and the user's "
-         "answer that replaces that mark, apart from its `full`/`related` part",
+         "answer that replaces that mark, apart from its `full`/`related` part, and the record holds",
          "something other than the user's answer replaces the pending mark, one answer settles both parts, or the answer "
          "is kept without its commit"),
         ("K11", "Final check scope",
          "Leaving a suite out removes only its `release` gate at that commit: a suite that is also a Landing-required "
          "suite, or that an acceptance names, still has to pass, and leaving a suite out excuses no failure, so a "
-         "failure observed at that commit keeps that commit failed",
-         "leaving a suite out also removes its `landing` gate, holds at another commit or excuses a failure"),
+         "failure observed at that commit keeps that commit failed, as Final check describes.",
+         "leaving a suite out also removes its `landing` gate, holds at another commit or excuses a failure, or a "
+         "later pass clears one"),
         ("K11 and K14", "Final check",
          "the option removes only its `landing` gate and the suites part only its `release` gate, so it runs unless both "
-         "remove them",
+         "remove them;",
          "either choice removes both gates"),
         # The words before this text may change places; test_a_kept_suite_runs_at_that_commit holds them.
         ("K12", "Final check scope",
          "before the release or tag: a failure among them keeps that commit failed, and a kept suite whose prerequisites "
          "are missing, whose output does not show its pass condition or whose run was stopped from outside blocks the "
-         "release or tag until the user decides, as Final check describes",
+         "release or tag until the user decides, as Final check describes for a required check that has not passed "
+         "without a failure.",
          "a kept suite runs after the tag, or one that failed or could not run does not block it, or only until main "
          "decides"),
         ("K13", "Final check scope",
@@ -336,11 +339,12 @@ class ReleaseQuestionTests(unittest.TestCase):
          "in off, a recorded pass or one from another session or commit serves"),
         ("K14", "Final check",
          "The option skips only the final check: the plan's overall acceptance, the rerun of each claim's primary "
-         "acceptance and the Landing-required suites",
+         "acceptance and the Landing-required suites, the last named one by one in the question.",
          "releasing without the final check also skips the Release-required suites"),
         ("K14", "Final check scope",
          "At a release outside the plan, once the user's answer expressly chose for that SHA to release without the "
-         "final check, that choice also removes a suite's `landing` gate and the need of an acceptance that names it",
+         "final check, that choice also removes a suite's `landing` gate and the need of an acceptance that names it, "
+         "as Final check describes;",
          "a `landing` gate falls without the user's express choice for that SHA, or more than it and an acceptance falls"),
         ("K14", "Final check scope",
          "it removes no `release` gate and excuses no failure.",
@@ -349,7 +353,7 @@ class ReleaseQuestionTests(unittest.TestCase):
          "When Git tracks a Test suite catalogue at the commit to be released or tagged, in off and in auto, the release "
          "question for that commit has a suites part when at least one Release-required suite at that commit has no pass "
          "there, from main's own run in this session at that commit or, in auto, from a recorded pass that meets the "
-         "conditions Recorded final check runs states",
+         "conditions Recorded final check runs states;",
          "another commit's catalogue or main's judgement decides whether main asks, or a pass at another commit or a "
          "recorded pass that no longer holds spares a suite the question"),
         ("K15", "Recorded final check runs",
@@ -361,23 +365,25 @@ class ReleaseQuestionTests(unittest.TestCase):
          "a release-only run's pass holds whatever changed since, or at another commit"),
         ("separate parts", "Final check scope",
          "the suites part and its answer are recorded apart from the `full`/`related` part and its answer in the release "
-         "question's entry for that commit",
+         "question's entry for that commit, the suites part written there",
          "an answer on `full` or `related` also settles the suites, or the answer on the suites is kept without its "
          "commit"),
         ("separate parts", "Final check",
-         "in auto the suites part is still written as pending, asked and recorded apart from the option",
+         "in auto the suites part is still written as pending, asked and recorded apart from the option, as Final "
+         "check scope describes, and",
          "choosing to release without the final check also settles the suites"),
         ("release-only run", "Recorded final check runs",
          "a run of Release-required suites at the commit to be released or tagged that the release question's suites "
-         "part keeps, outside a final check run, is its own entry at that commit",
+         "part keeps, outside a final check run, is its own entry at that commit, with each claim's",
          "a run of a few suites is recorded as a final check run and makes its commit passed, or a run at an earlier "
          "commit serves the release"),
         ("release-only run", "Dispatch record",
-         "the record holds each release-only run of suites as its own entry at its commit",
+         "the record holds each release-only run of suites as its own entry at its commit, as Recorded final check "
+         "runs describes.",
          "a run of a few suites is recorded as a final check run, or without its commit"),
         ("landing suites", "Final check scope",
          "When Git tracks a Test suite catalogue at the commit to be landed or tagged, a run at `related` also runs every "
-         "Landing-required suite, as a run at `full` does",
+         "Landing-required suite, as a run at `full` does, as Final check describes.",
          "choosing `related` leaves out Landing-required suites, or another commit's catalogue decides whether they "
          "run"),
     )
@@ -392,7 +398,7 @@ class ReleaseQuestionTests(unittest.TestCase):
         kept = "The suites the answer keeps run "
         self.assertEqual(scope.count(kept), 1)
         where = scope.split(kept)[1].split("before the release or tag:")[0]
-        where = re.sub(r"one (?:at a time|after another)|\band\b|,", "", where)
+        where = re.sub(r"one (?:at a time|after another|by one)|\band\b|,", "", where)
         self.assertEqual(where.split(), ["at", "that", "commit"])
 
     def test_the_suites_part_leaves_no_suite_out_of_the_question(self):
@@ -400,7 +406,7 @@ class ReleaseQuestionTests(unittest.TestCase):
         # decides on it itself. The verb may be either word.
         self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope"),
                          r"\. The suites part (?:lists|names) each suite it asks about (?:together )?with "
-                         r"(?:that suite's|its) prerequisites and asks whether to run it;")
+                         r"(?:that suite's|its) prerequisites,? and asks whether to run it;")
 
     def test_the_pass_and_the_suites_are_those_of_that_commit(self):
         # K15. Wrong rule: main judges what a suite's pass is and which suites a release needs, or takes them from
@@ -408,12 +414,15 @@ class ReleaseQuestionTests(unittest.TestCase):
         both = r"what a suite's pass is,? and which suites are Release-required suites at that commit"
         owner = "the test-suites reference states"
         self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope"),
-                         rf"; (?:{both}, are (?:as|what) {owner}|{owner} {both}): read the \[test-suites reference\]")
+                         rf"; (?:{both}, are (?:as|what) {owner}|{owner} {both}): read the \[test-suites reference\]"
+                         r"\(test-suites\.md\) and follow it\. ")
 
     def test_a_release_only_run_is_recorded_as_a_final_check_run_is(self):
         # K15. Wrong rule: main writes the entry whenever it likes, so what it reads then hides a change since the run.
+        # The semicolon ends the clause.
         self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Recorded final check runs"),
-                         r"in the form above, written (?:as|like) a final check run's entry\b")
+                         r"in the form above, written (?:as a final check run's entry is|like a final check run's "
+                         r"entry);")
 
     def test_the_catalogue_at_the_released_commit_decides_the_suites(self):
         assert_critical_clauses(self, (
@@ -422,7 +431,8 @@ class ReleaseQuestionTests(unittest.TestCase):
              "be released or tagged.",
              "the catalogue of another commit, or for a tag main itself, decides which suites a release needs"),
             ("K10 and K12", "Release",
-             "Release-required suites run through review state's release question, as its Final check scope states",
+             "Release-required suites run through review state's release question, as its Final check scope states, "
+             "and are never added",
              "main decides which of them run, or runs them after the tag without a question"),
         ), path=OWNER.relative_to(config.ROOT).as_posix())
 
