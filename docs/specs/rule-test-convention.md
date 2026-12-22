@@ -38,7 +38,7 @@ Whether other tests follow is a separate decision, made by the user on the resul
 
 1. **Default.** Rule text is not pinned word for word. A diff and its code review show what changed; a test that repeats a sentence shows only that it did not.
 2. **What a rule test checks.** That a labelled block or section exists; that a pointer names a file and part that exist; that a rule stands once, at its owner; that a forbidden or removed statement is absent; and the exact strings a program reads and the exact commands main runs.
-3. **Critical clauses.** A critical clause is pinned verbatim, once, at its owner, as the shortest text that would survive neither its reversal nor the loss of a condition that limits it, such as the commit, the session or whose answer counts. The test names the wrong rule it would catch. A pin that cannot name one is not written.
+3. **Critical clauses.** A critical clause is pinned verbatim, once in each rule sentence that states it, as the shortest text that would survive neither its reversal nor the loss of a condition that limits it, such as the commit, the session or whose answer counts. The test names the wrong rule it would catch. A pin that cannot name one is not written.
 4. **Documents for users.** The READMEs, the setup document, the references and the glossary are not pinned by sentence. A test may check that a topic is present in both languages, and that a known wrong statement is absent.
 5. **One-time evidence.** That a new test fails on the old text, or that the rest of a rule did not change, is shown once, in the Claim's report. It is not kept as a test that compares with an old tag.
 6. **Specs and reviews.** A spec or ticket that changes rule text cites this document instead of asking for whole-sentence pins. An unpinned sentence is a blocking finding only when the finding names the critical clause and the wrong rule that would pass. A harmless rewording that no test catches is not a gap.
@@ -63,9 +63,9 @@ Whether other tests follow is a separate decision, made by the user on the resul
 ### 3. The release question's tests
 
 1. These are moved to the convention: `ReleaseScopeTests` and the shared constants only it uses in `tests/test_feather_final_check.py`; `ReleaseQuestionTests` and `test_final_check_scope_runs_them_at_related` in `tests/test_feather_declared_suites.py`; and `OutsideReleaseTests.test_s7_the_suites_part_is_unchanged`. A constant that another test also uses stays for that test.
-2. Two tests freeze rule blocks against `v0.51.0` and are removed: `OutsideReleaseTests.test_the_rest_of_the_release_rules_is_unchanged` and the comparison with the tag in `StatusOnlyCommitTests.test_the_parts_the_spec_leaves_unaffected_do_not_change`. Their checks that a block does not mention a release outside the plan or a status-only commit stay. The Claim's report lists every sentence of rule text that a test this requirement moves or removes covered at the base revision and that no test covers afterwards. One that holds a critical clause gets a pin under the convention instead, and the others are named as dropped, with the reason.
+2. Two tests freeze rule blocks against `v0.51.0` and are removed: `OutsideReleaseTests.test_the_rest_of_the_release_rules_is_unchanged` and the comparison with the tag in `StatusOnlyCommitTests.test_the_parts_the_spec_leaves_unaffected_do_not_change`. Their checks that a block does not mention a release outside the plan or a status-only commit stay. The Claim's report lists every sentence of rule text that a test this requirement moves or removes covered at the base revision and that no test covers afterwards. A sentence counts as covered only when a test would fail if its condition were reversed or dropped, not when a test merely quotes part of it. One that holds a critical clause gets a pin under the convention instead, and the others are named as dropped, with the reason.
 3. `ReleaseScopeTests.test_every_new_pin_fails_on_the_v0_37_0_text` is removed under the convention's item 5.
-4. The critical clauses of the release question's rule are at least these. Each is pinned once, at its owner, and each mutation in its row makes at least one test fail:
+4. The critical clauses of the release question's rule are at least these. Each mutation in a clause's row makes at least one test fail. Where the rule states a clause in more than one sentence, as K10 and K14 stand in both **Final check** and **Final check scope**, each of those sentences is pinned once in its own block, and the mutation is applied to each of them in turn. A pin that an existing test outside items 1 to 3 already holds counts, and is not repeated, when that mutation makes it fail. The report gives the sentence before and after each mutation:
 
    | | Critical clause | Mutation that must fail |
    | --- | --- | --- |
@@ -90,7 +90,7 @@ Whether other tests follow is a separate decision, made by the user on the resul
 
 ## Measuring the trial
 
-Each harmless edit and each mutation is applied to a copy outside the repository, one at a time, and the modules that read the edited file are run on it.
+Each harmless edit and each mutation is applied to a copy outside the repository, one at a time, and the modules that read the edited file are run on it. For a mutation, the run may stop at the first module that fails.
 
 Harmless edits, all in review state:
 
