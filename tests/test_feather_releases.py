@@ -4998,14 +4998,15 @@ class RemoveAutoLandReleaseTests(unittest.TestCase):
 
 
 class RemoveRestatementsReleaseTests(unittest.TestCase):
-    """0.54.1 (docs/specs/remove-restatements.md, Acceptance 03): the manifest version is 0.54.1; the Updates note, in
-    both languages, opens the section and states that restatements were removed from the delegation rules with no
+    """0.54.1 (docs/specs/remove-restatements.md, Acceptance 03): the Updates note, in both languages, states that restatements were removed from the delegation rules with no
     change to what they require, that existing installations need the plugin update and a fresh session but no setup
     update, determined from the diff against v0.54.0 over `templates skills/setup scripts`, and how to go back to
     0.54.0; the validation entry records the spec and its three claims with their commits, what claims 01 and 02
     removed and that no rule changed, the withdrawn items, the setup determination with its evidence, the way back,
-    the test runs and how to reproduce them, the review so far, what is still to come and the tag, and is the file's
-    last release entry. The removals themselves are pinned in the modules claims 01 and 02 changed."""
+    the test runs and how to reproduce them, the review so far, what is still to come and the tag. The removals
+    themselves are pinned in the modules claims 01 and 02 changed. Since 0.55.0 the manifest version is
+    SingleClaimReleaseTests', the note follows the 0.55.0 note, and the entry is followed only by sections for work
+    landed on main without a release and then the 0.55.0 entry."""
 
     # The Updates sections, paired in both languages: the section's opening sentence, then the 0.54.1 note in order.
     UPDATES = (
@@ -5068,16 +5069,13 @@ class RemoveRestatementsReleaseTests(unittest.TestCase):
     note = HandoffHistoryReleaseTests.note
     assert_in_order = HandoffHistoryReleaseTests.assert_in_order
 
-    def test_manifest_is_0_54_1(self):
-        self.assertEqual("0.54.1", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
     def test_updates_sections_start_with_the_remove_restatements_note_in_both_languages(self):
         previous = RemoveAutoLandReleaseTests.UPDATES
         for name, (heading, opening, *sentences), (_, _, previous_first, *_) in zip(("README.md", "README.zh-TW.md"), self.UPDATES, previous):
             section = self.section(self.text(name), heading)
-            # The 0.54.1 note starts right after the section's opening sentence, its sentences in order, before 0.54.0's.
+            # The 0.54.1 note follows the 0.55.0 note, its sentences in order, before 0.54.0's.
             with self.subTest(readme=name, order=True):
-                self.assertTrue(section.lstrip("\n").startswith(opening + sentences[0]))
+                self.assertLess(section.index(SingleClaimReleaseTests.NOTE_START), section.index(sentences[0]))
             self.assert_in_order(section, sentences + [previous_first], name)
 
     def test_updates_sections_state_the_removal_and_need_no_setup_update_in_both_languages(self):
@@ -5108,10 +5106,51 @@ class RemoveRestatementsReleaseTests(unittest.TestCase):
         # The test runs' results are recorded, not left as placeholders.
         self.assertNotIn("@@", entry)
         self.assertIsNone(re.search(r"ran 0+ tests", entry))
-        # The entry is the file's last release entry; only sections for work landed on main without a release follow.
+        # After the entry come only sections for work landed on main without a release, and then the 0.55.0 entry.
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(SingleClaimReleaseTests.ENTRY_HEADING, after)
+        between = after.split(SingleClaimReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.54.1)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class SingleClaimReleaseTests(unittest.TestCase):
+    """0.55.0 (docs/specs/single-claim-overall-acceptance.md, Requirement 5), by the convention in
+    docs/agents/rule-tests.md: the version, that the note opens the Updates section in both languages and names setup
+    update and the way back, and that the validation entry is the file's last release entry, without placeholders. The
+    note's and the entry's sentences are not pinned."""
+
+    NOTE_START = "0.55.0 "
+    WAY_BACK = ("reinstall the 0.54.1 plugin", "重新安裝 0.54.1 的 plugin")
+    ENTRY_HEADING = "\n## 0.55.0 A plan with a single claim leaves the full suite to the final check\n"
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+
+    def test_manifest_is_0_55_0(self):
+        self.assertEqual("0.55.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_the_note_is_first_and_names_setup_update_and_the_way_back_in_both_languages(self):
+        for name, (heading, opening, previous_first, *_), way_back in zip(
+                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES, self.WAY_BACK):
+            with self.subTest(readme=name):
+                section = self.section(self.text(name), heading).lstrip("\n")
+                self.assertTrue(section.startswith(opening + self.NOTE_START))
+                note = section[len(opening):section.index(previous_first)]
+                self.assertIn("`/cc-feather:setup update`", note)
+                self.assertIn(way_back, note)
+
+    def test_the_validation_entry_is_the_last_release_entry_without_placeholders(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        self.assertTrue(entry.strip())
+        self.assertNotIn("@@", entry)
+        self.assertNotIn(".scratch", entry)
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.54.1)")
+        self.assertTrue(all(heading.endswith("(on main after 0.55.0)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
