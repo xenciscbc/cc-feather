@@ -42,6 +42,14 @@ _Avoid_: scope creep, drift
 A bounded piece of work main hands to one native role, with its own brief. Only main creates Assignments; a role completes its Assignment itself and never splits it into further Assignments. One Claim may need several Assignments, and some work stays with main.
 _Avoid_: subtask, job
 
+**Peer session**:
+Another agent's session that the user opened outside the main Agent's control, such as a Codex session, and that main reaches only by messages. It is not a role; what it reports is evidence, never the user's answer.
+_Avoid_: external role, Codex agent, remote subagent
+
+**Peer assignment**:
+One ticket main hands to a Peer session at the user's request, in place of an Assignment to executor. The Peer session implements it and reviews its own work; main compares and commits the result, and the Claim's reviews follow as for any other.
+_Avoid_: external Assignment, handover, outsourced ticket
+
 **Delegation preview**:
 Main's forecast of how it would carry out one or more Plans, or Unplanned work: each Claim's Assignments and the work main keeps, with the role, model and effort of each, followed once by the roles that perform the Automatic flow. Main produces it alone; it dispatches nothing, starts no review and writes nothing. It is the dispatch basis only in the session that made it: dispatch there may differ from it, and main reports the differences.
 _Avoid_: dry run, delegation plan
