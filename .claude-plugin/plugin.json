@@ -32,7 +32,8 @@
     "./skills/adversarial-review",
     "./skills/leases",
     "./skills/worktrees",
-    "./skills/merge-upstream"
+    "./skills/merge-upstream",
+    "./skills/codex-discuss"
   ],
   "repository": "https://github.com/xenciscbc/cc-feather.git"
 }

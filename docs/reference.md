@@ -205,6 +205,21 @@ Four commands only you can run help with a project's design and tests: two repor
 
 `/cc-feather:test-suites` drafts the project's Test suite catalogue, `.feather/test-suites.md`, when it has none, and checks it when it has one; a catalogue file that exists but is untracked, ignored or changed counts as one, and is redrafted only when you ask. A draft proposes each Declared test suite's command, prerequisites, pass condition and, where narrowing is mechanical, its affected part, and recommends gates with a reason; you confirm each suite and choose every gate, and only then does it write the confirmed suites and, when Git would not track the file, the narrowest change to the ignore rules. It reads both files again before writing, takes a Checkout lease and commits nothing, and the catalogue takes effect once you commit it. When the catalogue would contain a `full` suite, it warns that an overall acceptance then names only the `full` suites and lists the tests no `full` suite selects. A check reports Uncatalogued tests, tests a suite selects but never activates, commands naming paths, packages or tags that no longer exist, prerequisites missing or unused, pass conditions that rely only on the exit code and invalid entries; an exact test count is a maintenance note, and what it could not establish is reported as such, never as clean. It reads files only: a command that lists what a suite selects runs only after you agree, and its listing shows selection, not that a test ran. Changing the catalogue does not change acceptance already written. With delegation installed and a repository that is not small, analyst does the reading. See [the command](../skills/test-suites/SKILL.md).
 
+## Discussing with a Codex session
+
+```text
+/cc-feather:codex-discuss should the cache live in the session store
+/cc-feather:codex-discuss
+```
+
+`/cc-feather:codex-discuss` lets main discuss a topic with a Codex session you already have open, so you do not have to carry the arguments between the two. It needs the `ai-mcp` MCP server and a Codex Desktop session on this computer, opened in any worktree of the same repository; Codex CLI sessions cannot receive messages. Main contacts a session only when you ask, by the command or in your own words, and only the one you pick. You also choose the number of rounds: 3, 5, 7 or another number of at least 2.
+
+In round 1 each side writes its own view with evidence, and main does not show its view to the other side. In round 2 each side challenges the other's main conclusions, also when both agree. Later rounds carry only what is still contested. The report lists what was agreed, contested and unresolved, and what is yours to choose, with main's recommendation; when the rounds run out with points still contested, you decide whether to add more. Neither side changes the project, and the result authorises no change. Main ends its turn while it waits, and the reply starts a new one.
+
+What the Codex session says is evidence that main checks, never your answer or a permission. Messages pass through the ai-mcp server, so they carry no secrets, real data or exploit steps, and when the topic itself is confidential or an unpublished security problem, main asks you before it sends anything. The limits main gives the Codex session are instructions; cc-feather cannot enforce them there.
+
+`/ask-codex:discuss`, from the separate ask-codex plugin, starts a new Codex run each round. Use it for an opinion without earlier context, and `/cc-feather:codex-discuss` when the open session already knows the work. See [the command](../skills/codex-discuss/SKILL.md) and [the rules for contacting a session](../skills/codex-discuss/references/peer-sessions.md).
+
 ## Version history
 
 Update notes for releases before the current one; the current release's notes are in the README's [Updates and validation](../README.md#updates-and-validation).

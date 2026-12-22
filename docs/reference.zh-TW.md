@@ -205,6 +205,21 @@ Runner 是分派 skill 中 cc-feather 的啟動器。它執行一個指令，對
 
 `/cc-feather:test-suites` 在專案沒有 Test suite catalogue（`.feather/test-suites.md`）時起草一份，有的時候就檢查它；檔案存在但沒被 Git 追蹤、被忽略或有改動，也算已經有，只有你要求時才重新起草。草稿為每個 Declared test suite 提出指令、前提、通過條件，以及在能機械式縮小時的受影響部分，並附理由建議 gate；你逐組確認並選定每個 gate 後，它才寫入確認過的組，並在 Git 不會追蹤這個檔案時，對忽略規則做最小的修改。寫入前它會重新讀取這兩個檔案，並取得 Checkout lease，不會 commit；catalogue 要在你 commit 之後才生效。catalogue 會含有 `full` 組時，它會提醒之後的總驗收只會列出 `full` 組，並列出不被任何 `full` 組選到的測試。檢查會回報 Uncatalogued test、被某組選到卻從未啟用的測試、指向已不存在的路徑、套件或 tag 的指令、缺少或沒人用的前提、只看結束碼的通過條件，以及無效的 entry；寫死測試數量只是維護提醒，判斷不了的就回報為無法確定，絕不說成沒問題。它只讀檔案：列出某組會選到哪些測試的指令，要經你同意才執行，而且列出的結果只代表會被選到，不代表測試跑過。修改 catalogue 不會改動已經寫好的驗收。裝有分派元件且 repo 不小時，由 analyst 負責閱讀分析。見[指令](../skills/test-suites/SKILL.md)。
 
+## 與 Codex session 討論
+
+```text
+/cc-feather:codex-discuss 快取要不要放在 session store
+/cc-feather:codex-discuss
+```
+
+`/cc-feather:codex-discuss` 讓主 Agent 直接和你已經開著的 Codex session 討論一個主題，你不必在兩邊之間轉貼論點。它需要 `ai-mcp` MCP server，以及這台電腦上的一個 Codex Desktop session，開在同一個儲存庫的任何一個 worktree 都可以；Codex CLI 的 session 收不到訊息。只有在你要求時（用指令或自己的話），主 Agent 才會聯絡 session，而且只聯絡你挑選的那一個。回合數也由你決定：3、5、7，或其他不小於 2 的數字。
+
+第 1 回合，兩邊各自寫下看法與證據，主 Agent 不會先讓對方看到自己的看法。第 2 回合，兩邊互相質疑對方的主要結論，就算看法一致也一樣。之後的回合只談仍有爭議的部分。報告會列出有共識、有爭議、無法確定的項目，以及要由你選擇的項目與主 Agent 的建議；回合用完仍有爭議時，由你決定要不要加回合。兩邊都不會改動專案，討論結果也不代表授權任何修改。等待回覆時主 Agent 會結束這一輪，收到回覆後再繼續。
+
+Codex session 說的話是需要主 Agent 查證的證據，不是你的回答，也不是許可。訊息會經過 ai-mcp server，所以不會帶有機密、真實資料或攻擊步驟；主題本身屬於機密，或是尚未公開的安全問題時，主 Agent 會先問過你才送出。主 Agent 給 Codex session 的限制只是指示，cc-feather 無法在那一邊強制執行。
+
+`/ask-codex:discuss` 來自另一個 plugin（ask-codex），每回合都啟動新的 Codex。想要不受先前脈絡影響的意見時用它；開著的 session 已經了解這項工作時，用 `/cc-feather:codex-discuss`。詳見[指令說明](../skills/codex-discuss/SKILL.md)與[聯絡 session 的規則](../skills/codex-discuss/references/peer-sessions.md)。
+
 ## 版本紀錄
 
 目前版本之前各版的更新說明；目前版本的說明見 README 的[更新、移除與驗證](../README.zh-TW.md#更新移除與驗證)。

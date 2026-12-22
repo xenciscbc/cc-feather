@@ -135,12 +135,13 @@ class StopsInConversationTests(unittest.TestCase):
             for path, body in files.items():
                 with self.subTest(phrase=phrase, path=path):
                     self.assertEqual(body.count(phrase), 1 if path == owner else 0)
-        # Every other mention names the rule by its label.
+        # Every other mention names the rule by its label; codex peer sessions ticket 01 adds codex-discuss's pointer.
+        pointers = ("resource-risk-runs.md", "skills/codex-discuss/SKILL.md")
         for path, body in files.items():
             if path == owner:
                 continue
             with self.subTest(path=path):
-                self.assertEqual(body.count(LABEL), 1 if path.endswith("resource-risk-runs.md") else 0)
+                self.assertEqual(body.count(LABEL), 1 if path.endswith(pointers) else 0)
 
     def test_readmes_describe_it_with_the_decision_at_the_end_of_a_plan(self):
         english = feather_support.review_rules_source("README.md#Final check and landing")

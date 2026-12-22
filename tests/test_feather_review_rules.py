@@ -646,6 +646,9 @@ class PostFixReviewTests(unittest.TestCase):
         "skills/delegation/references/review-state.md": {
             "It holds no counts, and no exploit details or secrets, which follow the Adversarial review procedure's "
             "step 10: read the [Adversarial review procedure](adversarial-review.md)'s step 10 and follow it."},
+        # Codex peer sessions ticket 01 (Requirement 1.8): forbids exploit steps in a message.
+        "skills/codex-discuss/references/peer-sessions.md": {
+            "They state a security finding by location, cause and expected behaviour, never with exploit steps."},
     }
 
     def test_no_sentence_passes_exploit_steps_outside_the_default(self):
