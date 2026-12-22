@@ -28,25 +28,25 @@ Whether other tests follow is a separate decision, made by the user on the resul
 
 - **Rule text**: the Markdown under `skills/` and `templates/`.
 - **Critical clause**: the shortest part of a rule that states who may authorise something, an exception to a gate, or what a failure or a missing answer means, and whose reversal would let main do something the rule forbids.
-- **The release question's rule**: in review state, the sentences of **Final check scope** on a release or tag, the sentence of **Recorded final check runs** on using a recorded `full` pass at the commit to be released or tagged, and the sentences of **Dispatch record** on the release question's entry.
+- **The release question's rule**: in review state, the sentences of **Final check scope** on a release or tag, the sentence of **Recorded final check runs** on using a recorded `full` pass at the commit to be released or tagged, the sentences of **Dispatch record** on the release question's entry, and every other sentence under `skills/` that a test named in requirement 3, items 1 to 3, pins at `78cdea2`.
 
 ## Requirements
 
 ### 1. The convention
 
-`docs/agents/rule-tests.md` states the following, in at most about 400 words. It is the only owner of the convention; other documents point to it.
+`docs/agents/rule-tests.md` states the following, in at most about 450 words. It is the only owner of the convention; other documents point to it.
 
 1. **Default.** Rule text is not pinned word for word. A diff and its code review show what changed; a test that repeats a sentence shows only that it did not.
 2. **What a rule test checks.** That a labelled block or section exists; that a pointer names a file and part that exist; that a rule stands once, at its owner; that a forbidden or removed statement is absent; and the exact strings a program reads and the exact commands main runs.
-3. **Critical clauses.** A critical clause is pinned verbatim, once, at its owner, as the shortest text that would not survive its reversal. The test names the wrong rule it would catch. A pin that cannot name one is not written.
+3. **Critical clauses.** A critical clause is pinned verbatim, once, at its owner, as the shortest text that would survive neither its reversal nor the loss of a condition that limits it, such as the commit, the session or whose answer counts. The test names the wrong rule it would catch. A pin that cannot name one is not written.
 4. **Documents for users.** The READMEs, the setup document, the references and the glossary are not pinned by sentence. A test may check that a topic is present in both languages, and that a known wrong statement is absent.
 5. **One-time evidence.** That a new test fails on the old text, or that the rest of a rule did not change, is shown once, in the Claim's report. It is not kept as a test that compares with an old tag.
 6. **Specs and reviews.** A spec or ticket that changes rule text cites this document instead of asking for whole-sentence pins. An unpinned sentence is a blocking finding only when the finding names the critical clause and the wrong rule that would pass. A harmless rewording that no test catches is not a gap.
-7. **Existing tests.** Tests written before the convention keep working and are moved only by a Plan that says so. A Claim that must change such a test for its own edit may move that test to the convention.
+7. **Existing tests.** Tests written before the convention keep working and are moved only by a Plan that says so. A Claim that must change such a test for its own edit may move that test to the convention. A Claim that moves, narrows or removes a rule test lists in its report each critical clause that test covered, with the test that covers it afterwards; a clause left uncovered without a stated reason is a blocking finding.
 
 ### 2. The contradiction
 
-1. In **Final check scope**, the sentence on a valid `full` pass says that the pass is used without asking the release question's `full`/`related` part, and that its suites part is asked as the same bullet states. The rule on the suites part stays as it is.
+1. In **Final check scope**, the sentence on a valid `full` pass says that the pass is used without asking the release question's `full`/`related` part, and that its suites part is asked as the same bullet states. It stays one sentence, so that the "Otherwise" after it still refers to having no valid `full` pass. The rule on the suites part stays as it is.
 2. In **Recorded final check runs**, the sentence on a recorded `full` pass no longer says what is asked. It says that such a pass is used, and points to Final check scope for what main still asks.
 3. After the change, a reader who applies the rule in auto, at a commit to be released or tagged, gets these four answers:
 
@@ -57,15 +57,15 @@ Whether other tests follow is a separate decision, made by the user on the resul
    | no | yes | both parts |
    | no | no | the `full`/`related` part only |
 
-   In off, main still asks only the suites part, and only when such a suite exists. The choice offered at a release outside the plan does not change.
+   In off, main still asks only the suites part, and only when such a suite exists. The choice offered at a release outside the plan does not change. The table covers only which part of an unanswered release question main asks: the user's instruction to release or tag is still needed, and an unclear catalogue entry follows the test-suites reference's **An unclear entry.**
 4. These places repeat the broad wording and are corrected to say that a valid `full` pass skips only the question of scope, while main still asks about Release-required suites that have not passed there: `README.md:167`, `CONTEXT.md:68`, `docs/setup.md:83`, `docs/reference.md:26`, and the matching sentences of `README.zh-TW.md` and `docs/reference.zh-TW.md`.
 
 ### 3. The release question's tests
 
 1. These are moved to the convention: `ReleaseScopeTests` and the shared constants only it uses in `tests/test_feather_final_check.py`; `ReleaseQuestionTests` and `test_final_check_scope_runs_them_at_related` in `tests/test_feather_declared_suites.py`; and `OutsideReleaseTests.test_s7_the_suites_part_is_unchanged`. A constant that another test also uses stays for that test.
-2. Two tests freeze rule blocks against `v0.51.0` and are removed: `OutsideReleaseTests.test_the_rest_of_the_release_rules_is_unchanged` and the comparison with the tag in `StatusOnlyCommitTests.test_the_parts_the_spec_leaves_unaffected_do_not_change`. Their checks that a block does not mention a release outside the plan or a status-only commit stay. The Claim's report lists every sentence that only these two tests covered; one that holds a critical clause gets a pin under the convention, and the others are named as dropped.
+2. Two tests freeze rule blocks against `v0.51.0` and are removed: `OutsideReleaseTests.test_the_rest_of_the_release_rules_is_unchanged` and the comparison with the tag in `StatusOnlyCommitTests.test_the_parts_the_spec_leaves_unaffected_do_not_change`. Their checks that a block does not mention a release outside the plan or a status-only commit stay. The Claim's report lists every sentence of rule text that a test this requirement moves or removes covered at the base revision and that no test covers afterwards. One that holds a critical clause gets a pin under the convention instead, and the others are named as dropped, with the reason.
 3. `ReleaseScopeTests.test_every_new_pin_fails_on_the_v0_37_0_text` is removed under the convention's item 5.
-4. The critical clauses of the release question's rule are at least these. Each is pinned once, at its owner, and its mutation makes at least one test fail:
+4. The critical clauses of the release question's rule are at least these. Each is pinned once, at its owner, and each mutation in its row makes at least one test fail:
 
    | | Critical clause | Mutation that must fail |
    | --- | --- | --- |
@@ -73,15 +73,17 @@ Whether other tests follow is a separate decision, made by the user on the resul
    | K2 | The suites part is asked even with a valid `full` pass | The suites part is asked only without one |
    | K3 | Only the user's answer chooses `related` for that commit | A record or a role's report may choose it |
    | K4 | Pending, unanswered or unclear means `full` | It means `related` |
-   | K5 | The answer sets nothing for another commit | It also holds for later commits |
+   | K5 | The answer sets nothing for another commit, nor the plan's scope | It also holds for later commits; it becomes the plan's scope |
    | K6 | The answer is not an instruction to release or tag | It is one |
-   | K7 | `related` waives no failure | It waives a failure of the overall acceptance |
+   | K7 | `related` waives no failure, nor anything else that needs accept and land | It waives a failure of the overall acceptance; it stands in for a missing pass |
    | K8 | A run at `related` on the release answer is recorded as `related`, never as `full` | It is recorded as `full` |
    | K9 | A release on `related` needs a pass at that commit, never one from another commit | A pass from another commit serves |
-   | K10 | Only the user's answer to the suites part leaves a suite out, and without one every listed suite runs | Without an answer the suites are left out |
+   | K10 | Only the user's answer to the suites part leaves a suite out, and without one every listed suite runs at that commit before the release or tag | Without an answer the suites are left out; they run after the tag |
    | K11 | Leaving a suite out removes only its `release` gate and excuses no failure | It also removes its `landing` gate |
-   | K12 | A kept suite that fails keeps the commit failed, and one that could not run blocks the release until the user decides | One that could not run does not block |
+   | K12 | A kept suite runs before the release or tag; one that fails keeps the commit failed, and one that could not run blocks the release until the user decides | It runs after the tag; one that could not run does not block |
    | K13 | In off, a suite's pass comes only from main's own run in this session at that commit | A recorded pass serves |
+   | K14 | At a release outside the plan, choosing to release without the final check removes no `release` gate and excuses no failure | It also removes the `release` gate |
+   | K15 | In auto, a suite's pass counts only at that commit, from main's own run in this session or a recorded pass that meets the conditions, a release-only run's included | A pass at another commit serves; a release-only run's pass holds whatever changed since |
 
 5. The checks that no shipped sentence lets the release answer authorise a tag or waive a failure, and that the rule stands once at its owner, stay. The second no longer depends on a phrase that a harmless rewording changes.
 6. One absence check covers requirement 2: no rule text and none of the six documents says that a valid `full` pass is used without asking and leaves that unlimited. It allows ADRs and the notes on past releases.
@@ -102,7 +104,7 @@ Harmless edits, all in review state:
 The trial succeeds when all of these hold. The Claim that fixes the contradiction runs 1 and 2 again on its result:
 
 1. H1 to H6 give no failure, against 16 at `78cdea2` when applied together.
-2. Every mutation of K1 to K13 gives at least one failure.
+2. Every mutation of K1 to K15 gives at least one failure.
 3. Outcome verification adds at least four harmless rewordings of its own, outside the pinned clauses, that give no failure, and at least three mutations of critical clauses of its own that fail.
 4. The report states the lines and tests of the two test modules before and after.
 
@@ -124,6 +126,7 @@ A Claim that changes the rule text is Security-critical, because the rule guards
 - **Where the convention lives.** `docs/agents/rule-tests.md`, beside the other instructions for agents, because `CLAUDE.md` is ignored by Git here. Main also adds a line pointing to it to the maintainer's local `CLAUDE.md`, which no commit carries.
 - **Critical clauses stay verbatim.** Short key phrases alone were considered and rejected: a phrase can survive a reversal of the sentence around it.
 - **Two tickets (the user, 2026-12-22).** The first writes the convention and moves the tests; the second fixes the contradiction under it, and is the convention's first real use.
+- **Security analysis (2026-12-22, analyst, at `4e5388c`).** It found no new path to a tag in requirement 2 and agreed that the first ticket is not Security-critical. It found six critical clauses that only the tests to be moved or removed protect, and two ways the convention could let one disappear unseen. Main confirmed the six and adopted every finding: K14, K15 and the wider K5, K7, K10 and K12, the wider term, items 3 and 7 of the convention, the report of requirement 3 and the note under the table.
 - **No release (the user, 2026-12-22).** The Plan lands on main without a release. A later Plan on the release tests carries the fix in the next version. Releasing now would add one more release-specific test class, the pattern that Plan is meant to end. Until then an installed plugin keeps the contradiction, which matters only to a project whose Test suite catalogue has a suite with gate `release` but not `full`.
 
 ## Out of Scope
