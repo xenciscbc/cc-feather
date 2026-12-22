@@ -1654,8 +1654,13 @@ class ReleaseScopeTests(unittest.TestCase):
          "main chooses `related` itself, or asks once for several commits"),
         ("K3", "Final check scope",
          "a separate entry in the plan's dispatch record naming the commit by its full SHA: main writes the question "
-         "there as pending before asking it, and only the user's answer to it, written in place of that mark",
-         "a record or a role's report chooses `related`, or an answer stands without its commit"),
+         "there as pending before asking it, and only the user's answer to it, written in place of that mark as this "
+         "bullet states for the plan's scope question and in any case before the release or tag, chooses",
+         "a record, a role's report, a handoff or a compaction summary chooses `related`, an answer stands without its "
+         "commit, or main writes it down after the tag"),
+        ("K3", "Dispatch record",
+         "It also holds each release question, ",
+         "main asks a release question it never marked as pending, and takes an answer to it"),
         ("K3", "Dispatch record",
          "separate entry naming the commit to be released or tagged by its full SHA, marked pending before main asks "
          "it, and the user's answer that replaces that mark",
@@ -1682,6 +1687,9 @@ class ReleaseScopeTests(unittest.TestCase):
          "needs it.",
          "choosing `related` stands in for a missing pass or HELD"),
         ("K9", "Final check scope",
+         "whether to run `full` or to tag on a `related` run at that commit, ",
+         "main offers a tag without a run, or on another commit's run"),
+        ("K9", "Final check scope",
          "needs a passed `related` run at that commit, main's own in this session or a recorded pass that meets the "
          "conditions Recorded final check runs states, never a pass from another commit.",
          "a pass from another commit, or a recorded pass that no longer holds, serves the release"),
@@ -1699,6 +1707,13 @@ class ReleaseScopeTests(unittest.TestCase):
 
     def test_each_critical_clause_stands_in_its_block(self):
         assert_critical_clauses(self, self.CLAUSES)
+
+    def test_the_question_says_what_related_leaves_out(self):
+        # K3. Wrong rule: main takes `related` from a user it did not tell that the overall acceptance is left out. The
+        # verb may be either one.
+        self.assertRegex(feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope"),
+                         r"at that commit, (?:stating|telling the user) that `related` leaves out the plan's overall "
+                         r"acceptance checks")
 
     def test_the_scope_is_asked_when_there_is_no_valid_full_pass(self):
         # K1. Wrong rule: whether main asks for `full` or `related` depends on the suites part. The question follows the
