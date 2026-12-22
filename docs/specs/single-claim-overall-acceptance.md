@@ -24,16 +24,23 @@ A Plan of one Claim follows the same rule as a Plan of several. Main names the r
 ## Requirements
 
 1. **The rule** (`templates/related-tests.md`), its only owner:
-   1. When main writes a Plan that has no overall acceptance, it adds one that names the full suite, a Plan of one Claim included. Where it is written and what it states about itself stay as today.
-   2. The sentence on the only Claim is narrowed to a Plan the user wrote: when such a Plan has no overall acceptance, its only Claim keeps the full suite.
+   1. When main writes a Plan that has no overall acceptance, it adds one that names the full suite, a Plan of one Claim included. Where it is written and what it states about itself stay as today. The sentence becomes: "When main writes a Plan that has no overall acceptance, a Plan of one Claim included, it adds one that names the full suite where the Plan is written, in the spec for tickets of a spec."
+   2. The sentence on the only Claim is narrowed to a Plan the user wrote: when such a Plan has no overall acceptance, its only Claim keeps the full suite. The sentence becomes: "The only Claim of a Plan the user wrote without overall acceptance keeps the full suite itself."
    3. No other sentence of the rule changes. A Claim that changes shared test support or build configuration, or whose related tests cannot be determined, still names the full suite itself.
-2. **The catalogue's terms** (`skills/delegation/references/test-suites.md`, The full suite): the list of cases names the only Claim as Requirement 1.2 does. Nothing else there changes.
-3. **Documents.** The glossary entry Related-test acceptance agrees with Requirement 1. The setup document and both reference documents each say, once and in their own words, that a Plan of one Claim works the same way, so main asks about its Final check scope. The READMEs' description is already true and does not change.
+2. **The catalogue's terms** (`skills/delegation/references/test-suites.md`, The full suite): the list of cases names "the only Claim of a Plan the user wrote without overall acceptance". Nothing else there changes.
+3. **Documents.** The glossary entry (`CONTEXT.md`) Related-test acceptance agrees with Requirement 1. The setup document (`docs/setup.md`) and both reference documents (`docs/reference.md`, `docs/reference.zh-TW.md`) each say, once and in their own words, that a Plan of one Claim works the same way, so main asks about its Final check scope. The READMEs' description is already true and does not change.
 4. **Tests**, by the convention:
    1. The critical clauses are Requirement 1.1's "a Plan of one Claim included" and 1.2's fallback. Losing either would let a Plan reach landing with the full suite neither in its acceptance nor in a question to the user. Each is pinned once in each rule sentence that states it.
    2. The old sentence, and "a Plan of several Claims that has no overall acceptance", are absent from `templates/` and `skills/`.
    3. The whole-sentence pins on the sentences this spec changes move to the convention; other tests stay as they are. The glossary is no longer pinned by sentence for this entry.
    4. The test that compares the template with the 0.45.0 text gives way to these; the test that a scope installed from an older template is reported and updated stays.
+
+5. **Release 0.55.0.**
+   1. `.claude-plugin/plugin.json` says 0.55.0. Both READMEs open their update notes with a 0.55.0 note, before the 0.54.1 note, and `docs/setup-validation.md` gets a 0.55.0 entry after its last one.
+   2. The note and the entry say what changes: a Plan of one Claim now gets an overall acceptance and a question about its Final check scope, and a valid `full` pass no longer lets a release skip the question about Release-required suites (rule-test-convention ticket 02, on main at `be8b268`).
+   3. They say who needs `/cc-feather:setup update`: a scope that saved Related-test acceptance `on`, because its guidance carries the rule. Any other installation needs only the plugin update and a fresh session. They say how to go back to 0.54.1: reinstall it, and run its setup update in each scope saved `on`.
+   4. The claim's report shows once, with the tools of 0.54.1 and of this release in temporary directories, that Requirement 5.3 is true in project and user scope: the older guidance is reported and updated, and going back restores the 0.54.1 rule.
+   5. The release's tests follow the convention: they check the version, that the note is present and first in both languages and names setup update and the way back, and that the entry exists without placeholders. They do not pin sentences of the note or the entry. The 0.54.1 release tests change only where they say that 0.54.1 is the newest release.
 
 ## Consequences
 
@@ -48,7 +55,7 @@ A Plan of one Claim follows the same rule as a Plan of several. Main names the r
 - **Keep a fallback for the user's Plans.** Main does not add acceptance to a Plan the user wrote, so without the fallback such a Plan would silently lose the full suite.
 - **No exemption from the question.** When the only Claim names the full suite itself (Requirement 1.3), the user is still asked for a scope although both choices run it. An exemption would make the release case circular, since a release Claim names the full suite only when the overall acceptance does not.
 - **Existing work keeps its wording.** Specs and tickets already written are not changed. A user who wants the new behaviour for one asks main to rewrite its acceptance.
-- **Not Security-critical.** The change decides which tests main writes into acceptance. Who may land or release, and what a failure or missing answer means, do not change. Plan review confirms this classification.
+- **Not Security-critical.** Neither ticket makes a Security-critical change. The change decides which tests main writes into acceptance. Who may land or release, and what a failure or missing answer means, do not change. Plan review confirms this classification.
 
 ## Out of Scope
 
@@ -60,7 +67,7 @@ A Plan of one Claim follows the same rule as a Plan of several. Main names the r
 ## Tickets
 
 1. **The rule, its documents and its tests** (Requirements 1 to 4).
-2. **Release 0.55.0**, blocked by 1: the version, both READMEs' update notes and the validation entry. The notes cover this change and rule-test-convention ticket 02. They state that a scope saved `on` needs `/cc-feather:setup update` to get the new rule, and how to go back to 0.54.1. Pushing the tag waits for the user's own instruction.
+2. **Release 0.55.0** (Requirement 5), blocked by 1. Creating and pushing the tag waits for the user's own instruction.
 
 ## Overall acceptance
 
