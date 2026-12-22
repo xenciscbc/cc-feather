@@ -45,17 +45,9 @@ and conditions, the Claim's execution conditions included, with output showing e
 otherwise runs separately. The pin it replaces, updated where it is: in test_feather_retained_passes, the decision's
 list of what the flow does not check.
 
-Final check scope fixes ticket 03 adds ReleaseScopeTests (S0, S1, S2.2-S2.4, S2.6, S2.7): in auto, a `full` pass valid
-at the commit to be released or tagged is used without asking; otherwise main asks the release question for that
-commit, a separate pending entry in the Plan's Dispatch record naming the commit by its full SHA, `full` while it is
-pending or unclear; the answer sets nothing for the Plan's scope or another commit and is no instruction to release or
-tag; a release on `related` needs a passed `related` run at that commit and waives no failure. It replaces "a release
-or tag runs `full`" where it was pinned, updated where the pins are (the RELEASE_* constants): review state's Final
-check, Recorded final check runs and Final check scope, the glossary's Final check scope and Dispatch record entries, the
-setup document, both reference documents and the README pair; PendingScopeQuestionTests' release-rule test now checks
-the replacement. Its code review (B1) also replaces, where they are pinned, Recorded final check runs' sentence on the
-scope recorded and Final check scope's sentence on the scope reported (RELEASE_RECORDED_SCOPE and
-RELEASE_REPORTED_SCOPE): a run at `related` on the release answer is recorded and reported as `related`.
+ReleaseScopeTests pins the critical clauses of the release question's `full`/`related` part, under the convention in
+docs/agents/rule-tests.md; test_feather_declared_suites pins those of its suites part. The RELEASE_* constants are the
+whole sentences on the release choice that the other classes here pin.
 
 User's answer for restrictions ticket 02 (docs/specs/user-answer-restriction.md) updates, where they are, the
 FinalCheckScopeTests pins of the sentences it replaces: review state's Final check sentence on `full` without the user's
@@ -120,8 +112,7 @@ SETUP_PARAGRAPH = "In auto, main records each final check run in the plan's disp
 SETUP_SCOPE_PARAGRAPH = "In auto, the final check runs at the plan's final check scope."
 
 # Final check scope fixes ticket 03: the release choice's sentences that replace "a release or tag runs `full`" where it
-# was pinned. The classes below pin each where the replaced sentence was pinned; ReleaseScopeTests checks them against
-# v0.37.0 with its own new pins.
+# was pinned. The classes below pin each where the replaced sentence was pinned.
 RELEASE_FINAL_CHECK = (
     "A release or tag runs `full`, whatever scope the plan chose, unless the user's recorded answer to the release "
     "question for that commit chose `related`, as Final check scope describes."
@@ -221,13 +212,6 @@ RELEASE_REFERENCE_ZH = (
     "以 `related` release 需要那個 commit 上通過的 `related` 執行，且只省略那裡的整體驗收：在那個 commit 上觀察到的失敗"
     "（包括整體驗收的失敗），以及其他需要你決定接受並合併的事項，仍然需要這個決定，tag 的報告也會寫出這次 release 用的是 "
     "`related`。",
-)
-# Delegation rule conflicts ticket 01 (O2): Final check's one sentence on what holds for a Security-critical fix claim.
-RULE_CONFLICTS_FIX_CLAIM = (
-    "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a Security-critical "
-    "fix claim gets no plan review, security analysis or Adversarial review, so it needs accept and land for its missing "
-    "HELD, and main discloses it, with its problem, a summary of the fix and that it had no Adversarial review, in the "
-    "decision Accept and land at the end of the plan describes, where the user decides whether to land with it."
 )
 RELEASE_README_PAIRS = (
     ("Final check scope", "最終檢查範圍",
@@ -351,6 +335,16 @@ def tagged_place(revision: str, place: str, allow_absent: bool = False) -> str |
     if isinstance(found, feather_support.Absent):
         return found
     return place_text(found, path, label)
+
+
+def assert_critical_clauses(test: unittest.TestCase, clauses, path: str = feather_support.REVIEW_STATE) -> None:
+    """Critical clauses as docs/agents/rule-tests.md defines them. Each row is (clause, block label, pin, the wrong rule
+    the pin catches). The pin must stand exactly once in its block, so that no other sentence can answer for the one
+    that states the clause."""
+    for clause, label, pin, wrong in clauses:
+        with test.subTest(clause=clause, block=label, pin=pin[:60]):
+            test.assertEqual(feather_support.rule_block(path, label).count(pin), 1,
+                             f"{clause}: {label} no longer states {pin!r}, so a rule could pass in which {wrong}")
 
 
 class RecordedFinalCheckTests(unittest.TestCase):
@@ -1631,177 +1625,71 @@ class CoveredPrimaryAcceptanceTests(unittest.TestCase):
 
 
 class ReleaseScopeTests(unittest.TestCase):
-    """Final check scope fixes ticket 03 (docs/specs/final-check-scope-fixes.md, S0, S1, S2.2-S2.4, S2.6 and S2.7):
-    whole-sentence pins of the release choice in review state, the glossary, the setup document, both reference
-    documents and the README pair, and off's kept rules."""
+    """The release question's `full`/`related` part: its critical clauses, and that its rule stands once and lets the
+    answer neither authorise a tag nor waive a failure. K3 to K9 are the clauses docs/specs/rule-test-convention.md
+    lists; the other sentences that state them are pinned whole by the other classes of this module."""
 
-    assert_whole_sentence = feather_support.stop_threshold_assert_whole_sentence
-    assert_pinned = RecordedFinalCheckTests.assert_pinned
-
-    FINAL_CHECK = FinalCheckScopeTests.FINAL_CHECK
     SCOPE = FinalCheckScopeTests.SCOPE
-    RUNS = RecordedFinalCheckTests.RUNS
-    V0_37_0 = PendingScopeQuestionTests.V0_37_0
 
-    # S2.6 and S1.1: a valid `full` pass is used without asking; otherwise main asks the release question for that
-    # commit, stating what `related` leaves out.
-    # declared-test-suites ticket 01 extends the question with the Landing-required suites `related` still runs.
-    VALID_FULL_PASS = (
-        "In auto, at the commit to be released or tagged, a `full` pass that is valid there, main's own in this session "
-        "at that commit or a recorded pass that meets the conditions Recorded final check runs states, is used without "
-        "asking."
+    CLAUSES = (
+        ("K3", "Final check scope",
+         "main asks the user the release question, a scope question for that commit:",
+         "main chooses `related` itself, or asks once for several commits"),
+        ("K3", "Final check scope",
+         "a separate entry in the plan's dispatch record naming the commit by its full SHA: main writes the question "
+         "there as pending before asking it, and only the user's answer to it, written in place of that mark",
+         "a record or a role's report chooses `related`, or an answer stands without its commit"),
+        ("K3", "Dispatch record",
+         "separate entry naming the commit to be released or tagged by its full SHA, marked pending before main asks "
+         "it, and the user's answer that replaces that mark",
+         "something other than the user's answer replaces the pending mark, or the entry names no commit"),
+        ("K4", "Final check scope",
+         "While the release question is pending, unanswered or answered unclearly, the release or tag runs `full`.",
+         "a missing or unclear answer means `related`"),
+        ("K5", "Final check scope",
+         "chooses `related` for that commit.",
+         "the answer also chooses `related` for later commits"),
+        ("K5", "Final check scope",
+         "They neither replace nor set the plan's scope, and they set nothing for another commit.",
+         "the answer becomes the plan's scope or holds for another commit"),
+        ("K6", "Final check scope",
+         "The answer chooses only what the final check runs at that commit: it is not an instruction to release or tag, "
+         "which still needs the user's instruction",
+         "the answer is itself the instruction to release or tag"),
+        ("K7", "Final check scope",
+         "leaves out only the run of the plan's overall acceptance checks at that commit and waives no failure: a "
+         "failure observed at that commit, a failure of the overall acceptance included, keeps that commit failed",
+         "choosing `related` waives a failure, or leaves out more than the overall acceptance's run"),
+        ("K7", "Final check scope",
+         "everything Final check and Accept and land at the end of the plan state as needing accept and land still "
+         "needs it.",
+         "choosing `related` stands in for a missing pass or HELD"),
+        ("K9", "Final check scope",
+         "needs a passed `related` run at that commit, main's own in this session or a recorded pass that meets the "
+         "conditions Recorded final check runs states, never a pass from another commit.",
+         "a pass from another commit, or a recorded pass that no longer holds, serves the release"),
+        ("full pass", "Final check scope",
+         "In auto, at the commit to be released or tagged, a `full` pass that is valid there, main's own in this "
+         "session at that commit or a recorded pass that meets the conditions Recorded final check runs states",
+         "a `full` pass from another commit, or in off a recorded one, serves the release"),
+        ("full pass", "Recorded final check runs",
+         "At the commit to be released or tagged, a recorded `full` pass that meets these conditions",
+         "a recorded `full` pass serves the release at another commit or without its conditions"),
     )
-    THE_QUESTION = (
-        "Otherwise main asks the user the release question, a scope question for that commit: whether to run `full` or "
-        "to tag on a `related` run at that commit, stating that `related` leaves out the plan's overall acceptance "
-        "checks and reruns only this plan's claims' primary acceptance and, when Git tracks a Test suite catalogue at "
-        "that commit, every Landing-required suite."
-    )
-    ASK = {
-        SCOPE: (VALID_FULL_PASS, THE_QUESTION),
-        RUNS: (
-            "At the commit to be released or tagged, a recorded `full` pass that meets these conditions is used without "
-            "asking the release question, as Final check scope describes.",
-        ),
-    }
 
-    # S0, S2.2-S2.4 and S2.6: a separate pending entry for one commit, set only by the user's answer, `full` while
-    # pending or unclear, setting nothing for the Plan's scope or another commit.
-    ENTRY = {
-        SCOPE: (
-            "The release question and its answer are a separate entry in the plan's dispatch record naming the commit by "
-            "its full SHA: main writes the question there as pending before asking it, and only the user's answer to "
-            "it, written in place of that mark as this bullet states for the plan's scope question and in any case "
-            "before the release or tag, chooses `related` for that commit.",
-            "They neither replace nor set the plan's scope, and they set nothing for another commit.",
-            "While the release question is pending, unanswered or answered unclearly, the release or tag runs `full`.",
-        ),
-        "review-state.md#Dispatch record": (
-            "It also holds each release question, as a separate entry naming the commit to be released or tagged by its "
-            "full SHA, marked pending before main asks it, and the user's answer that replaces that mark, as Final check "
-            "scope describes.",
-        ),
-    }
-
-    # S2.6: the answer is no instruction to release or tag. Remove-auto-land ticket 01 (01.6, S1): no longer "and Auto
-    # land never tags".
-    NO_AUTHORITY = {
-        SCOPE: (
-            "The answer chooses only what the final check runs at that commit: it is not an instruction to release or "
-            "tag, which still needs the user's instruction, as Repository authority describes.",
-        ),
-    }
-
-    # S1.1, S1.2, S2.6 and S2.7: a release on `related` needs a passed `related` run at that commit, waives only the
-    # overall acceptance's run there and no failure, keeps everything else that needs accept and land, and is reported.
-    ON_RELATED = {
-        SCOPE: (
-            "A release or tag on `related` needs a passed `related` run at that commit, main's own in this session or a "
-            "recorded pass that meets the conditions Recorded final check runs states, never a pass from another "
-            "commit.",
-            "Choosing `related` for a release leaves out only the run of the plan's overall acceptance checks at that "
-            "commit and waives no failure: a failure observed at that commit, a failure of the overall acceptance "
-            "included, keeps that commit failed, as Final check describes, and everything Final check and Accept and "
-            "land at the end of the plan state as needing accept and land still needs it.",
-            "When a release or tag uses `related`, main's report of it states that the release used `related`.",
-        ),
-    }
-
-    # The glossary's Dispatch record entry: the release questions (spec Further Notes "Glossary").
-    CONTEXT = {
-        "CONTEXT.md#Dispatch record": (
-            "It holds each release question as a separate entry naming its commit, marked pending before main asks it, "
-            "and the user's answer to it, which replaces the mark.",
-        ),
-    }
-
-    # The pins of the sentences this ticket replaces, kept where the replaced pins were; listed here for the v0.37.0
-    # check.
-    REPLACED = {
-        FINAL_CHECK: (RELEASE_FINAL_CHECK,),
-        RUNS: (RELEASE_RECORDED_PASS, RELEASE_RECORDED_SCOPE),
-        SCOPE: (RELEASE_NOT_RUN, RELEASE_REPORTED_SCOPE),
-        "CONTEXT.md#Final check scope": (RELEASE_CONTEXT_SCOPE,),
-        "CONTEXT.md#Dispatch record": (RELEASE_CONTEXT_RECORDED,),
-        "setup.md#recorded runs": (RELEASE_SETUP_RECORDED,),
-        "setup.md#scope": RELEASE_SETUP,
-        "reference.md#Dispatch record": (RELEASE_REFERENCE_RECORDED,),
-        "reference.md#Final check": RELEASE_REFERENCE,
-        "reference.zh-TW.md#派工紀錄": (RELEASE_REFERENCE_ZH_RECORDED,),
-        "reference.zh-TW.md#最終檢查": RELEASE_REFERENCE_ZH,
-        "README.md#Final check scope": tuple(pair[2] for pair in RELEASE_README_PAIRS),
-        "README.zh-TW.md#最終檢查範圍": tuple(pair[3] for pair in RELEASE_README_PAIRS),
-    }
-
-    def new_pins(self):
-        return (self.ASK, self.ENTRY, self.NO_AUTHORITY, self.ON_RELATED, self.CONTEXT, self.REPLACED)
-
-    def test_a_valid_full_pass_is_used_and_otherwise_main_asks_for_that_commit(self):
-        self.assert_pinned(self.ASK)
-
-    def test_the_release_question_is_a_separate_pending_entry_for_one_commit(self):
-        self.assert_pinned(self.ENTRY)
-
-    def test_the_answer_is_no_instruction_to_release_or_tag(self):
-        self.assert_pinned(self.NO_AUTHORITY)
-        # Remove-auto-land ticket 01 (01.3, S1): releasing and tagging still need the user's authority for that
-        # operation, and no setting gives it in advance.
-        self.assertIn("landing, merging, releasing and tagging need the user's authority for that operation.",
-                      source("review-state.md#Repository authority"))
-        self.assertNotIn("Auto land never tags", source(self.SCOPE))
-
-    def test_a_release_on_related_waives_only_the_overall_acceptance_and_no_failure(self):
-        self.assert_pinned(self.ON_RELATED)
-        # The failed-commit rule the release choice points to still holds.
-        self.assertIn("Once it has failed at a commit, that commit's state is failed, and a later pass at the same "
-                      "commit lets landing proceed only through an accept-and-land decision that names the failure.",
-                      source(self.FINAL_CHECK))
-
-    def test_a_release_needs_full_or_the_related_its_answer_chose(self):
-        self.assert_pinned({self.FINAL_CHECK: (RELEASE_FINAL_CHECK,), self.RUNS: (RELEASE_RECORDED_PASS,),
-                            self.SCOPE: (RELEASE_NOT_RUN,)})
-
-    def test_a_run_on_the_release_answer_is_recorded_and_reported_as_related(self):
-        # B1 (S1.1 and S2.7): a release run at `related` on the release answer, whatever the plan's scope, is recorded
-        # and reported as `related`, so that a resumed session never reads it as a `full` pass that lets the commit land.
-        self.assert_pinned({self.RUNS: (RELEASE_RECORDED_SCOPE,), self.SCOPE: (RELEASE_REPORTED_SCOPE,)})
-        for place, old in (
-                (self.RUNS, "The scope is the plan's Final check scope the run used, and a run without a chosen scope "
-                            "is recorded as `full`."),
-                (self.SCOPE, "The decision at the end of the plan and the completion report state the scope the final "
-                             "check ran at, and they say `full` whenever no scope was chosen or none was asked.")):
-            with self.subTest(place=place, old=old[:40]):
-                self.assertFalse(is_whole_sentence(old, source(place)))
-
-    def test_the_glossary_states_the_release_choice_and_the_release_questions(self):
-        self.assert_pinned(self.CONTEXT)
-        self.assert_pinned({place: self.REPLACED[place]
-                            for place in ("CONTEXT.md#Final check scope", "CONTEXT.md#Dispatch record")})
-
-    def test_the_documents_state_the_release_choice(self):
-        self.assert_pinned({place: sentences for place, sentences in self.REPLACED.items()
-                            if place.split("#")[0] in ("setup.md", "reference.md", "reference.zh-TW.md")})
-
-    def test_both_readmes_state_the_release_choice_in_paired_sentences(self):
-        english = (config.ROOT / "README.md").read_text(encoding="utf-8")
-        chinese = (config.ROOT / "README.zh-TW.md").read_text(encoding="utf-8")
-        for label, label_zh, sentence, sentence_zh in RELEASE_README_PAIRS:
-            with self.subTest(sentence=sentence[:40]):
-                self.assert_whole_sentence(sentence, place_text(english, "README.md", label))
-                self.assert_whole_sentence(sentence_zh, place_text(chinese, "README.zh-TW.md", label_zh))
+    def test_each_critical_clause_stands_in_its_block(self):
+        assert_critical_clauses(self, self.CLAUSES)
 
     def test_the_release_rule_is_written_once(self):
-        # The release question and what `related` waives are review state's Final check scope; the other rules point
-        # to it.
-        owned = ("stating that `related` leaves out the plan's overall acceptance checks", "waives no failure",
+        # Review state's Final check scope owns the rule; the other rules point to it. Each phrase is part of a pinned
+        # critical clause.
+        owned = ("While the release question is pending, unanswered or answered unclearly", "waives no failure",
                  "neither replace nor set the plan's scope")
-        # Split-test-guards ticket 02 (Acceptance 02.1): zero in every other delegation rule file and entry point.
         texts = scope_texts()
         for phrase in owned:
             with self.subTest(phrase=phrase[:40]):
                 self.assertEqual(feather_support.scope_violations(texts, phrase, owner=PATHS["review-state.md"]), [])
-        for phrase in owned:
-            self.assertIn(phrase, source(self.SCOPE))
+                self.assertIn(phrase, source(self.SCOPE))
 
     def test_no_sentence_lets_the_release_answer_tag_or_waive_a_failure(self):
         # S2.6, attacked statically: no shipped sentence lets the release answer, or `related`, authorise a release or
@@ -1820,45 +1708,6 @@ class ReleaseScopeTests(unittest.TestCase):
             for path, text in feather_support.rule_scope_texts().items():
                 with self.subTest(old=old[:40], path=path):
                     self.assertFalse(is_whole_sentence(old, text) if old.endswith(".") else old in text)
-
-    def test_off_keeps_its_rules(self):
-        # Fails if off loses its final check, its earlier failure rules or its having no scope, or if the release
-        # question stops being scoped to auto.
-        self.assert_pinned(FinalCheckScopeTests.OFF)
-        scope = source(self.SCOPE)
-        self.assertTrue(scope.startswith("In auto, "))
-        self.assertTrue(self.VALID_FULL_PASS.startswith("In auto, "))
-        off = ("In off, a plan has no Final check scope: no scope is asked or recorded, and the final check runs the "
-               "plan's overall acceptance checks under off's rules, as Final check describes.")
-        self.assertTrue(scope.endswith(off))
-        self.assertLess(scope.index(self.VALID_FULL_PASS), scope.index(off))
-        final_check = source(self.FINAL_CHECK)
-        off_final_check = "In off, the final check keeps its earlier rules, without the reruns, fix claims and stop above"
-        self.assertLess(final_check.index(RELEASE_FINAL_CHECK), final_check.index(off_final_check))
-        self.assertNotIn("release question", final_check[final_check.index(off_final_check):])
-        self.assertIn("In off, main records no run, and a record never makes a commit passed, as Final check describes.",
-                      source(self.RUNS))
-
-    def test_every_new_pin_fails_on_the_v0_37_0_text(self):
-        for pins in self.new_pins():
-            for place, sentences in pins.items():
-                path, _, label = place.partition("#")
-                if path in TAGGED_PATHS:
-                    # Only new text is checked absent, so the place may be absent at the tag.
-                    text = tagged_place(self.V0_37_0, place, allow_absent=True)
-                    if isinstance(text, feather_support.Absent):
-                        continue
-                else:
-                    result = git_show(self.V0_37_0, PATHS[path])
-                    if result.returncode != 0:
-                        self.skipTest(f"{self.V0_37_0} is not available")
-                    try:
-                        text = place_text(result.stdout.decode("utf-8"), path, label)
-                    except (KeyError, StopIteration):
-                        continue
-                for sentence in sentences:
-                    with self.subTest(place=place, sentence=sentence[:60]):
-                        self.assertNotIn(sentence, text)
 
 
 class StatusOnlyCommitTests(unittest.TestCase):
@@ -2190,14 +2039,13 @@ class StatusOnlyCommitTests(unittest.TestCase):
                 self.assertIsNone(as_pass.search(text))
                 self.assertIsNone(from_record.search(text))
 
-    def test_the_parts_the_spec_leaves_unaffected_do_not_change(self):
+    def test_the_parts_the_spec_leaves_unaffected_gain_no_status_only_rule(self):
         # Not affected: Recorded final check runs ("not needed" is not written as one of them) and the exact-commit
         # binding of passes gain no status-only rule; Final check points to them instead. Remove-auto-land ticket 01
         # removed review state's Auto land, which was also listed here.
         for place in (self.RUNS, "review-state.md#What a gated pass judged"):
             with self.subTest(place=place):
                 self.assertNotIn("status-only", source(place))
-                self.assertEqual(source(place), tagged_place(self.V0_51_0, place))
 
     def test_off_keeps_its_rules(self):
         # The exemption adds nothing after off's kept rules, and off still takes no state from a record.
@@ -2314,7 +2162,8 @@ class OutsideReleaseTests(unittest.TestCase):
         ),
     }
 
-    # S7: the option skips only the final check, and the suites part is unchanged.
+    # S7: the option skips only the final check, and the suites part is unchanged. test_feather_declared_suites'
+    # ReleaseQuestionTests pins the critical clauses of these sentences.
     SUITES = {
         FINAL_CHECK: (
             "The option skips only the final check: the plan's overall acceptance, the rerun of each claim's primary "
@@ -2488,12 +2337,6 @@ class OutsideReleaseTests(unittest.TestCase):
         self.assertIn("landing, merging, releasing and tagging need the user's authority for that operation.",
                       source("review-state.md#Repository authority"))
 
-    def test_s7_the_suites_part_is_unchanged(self):
-        self.assert_pinned(self.SUITES)
-        self.assert_pinned(ReleaseScopeTests.ASK)
-        self.assert_pinned(ReleaseScopeTests.ENTRY)
-        self.assert_pinned(ReleaseScopeTests.ON_RELATED)
-
     def test_s6_3_off_asks_in_the_conversation_and_records_nothing(self):
         self.assert_pinned(self.OFF)
         scope = source(self.SCOPE)
@@ -2507,74 +2350,7 @@ class OutsideReleaseTests(unittest.TestCase):
     def test_s9_what_it_amends(self):
         self.assert_pinned(self.AMENDS)
 
-    # Delegation rule conflicts ticket 01 (C, O2) rewrote these v0.51.0 sentences of Final check; each maps to the
-    # sentence that replaces it, and the removed restatement to the one sentence that now states what holds for a
-    # Security-critical fix claim.
-    # Remove-auto-land ticket 01 (01.4, 01.6): the v0.51.0 sentences that named Auto land, each with its replacement, or
-    # None where it is removed whole.
-    REMOVE_AUTO_LAND_REPLACED = {
-        "The answer chooses only what the final check runs at that commit: it is not an instruction to release or tag, "
-        "which still needs the user's instruction, as Repository authority describes, and Auto land never tags.":
-            "The answer chooses only what the final check runs at that commit: it is not an instruction to release or "
-            "tag, which still needs the user's instruction, as Repository authority describes.",
-        "It also holds each explicit instruction from the user not to push that applies to the plan, with its scope, "
-        "and any later words of the user lifting it, as Auto land describes.":
-            "It also holds each explicit instruction from the user not to commit or not to push that applies to the "
-            "plan, with its scope and when main recorded it, and any later words of the user lifting it, as Repository "
-            "authority describes.",
-        "It also holds the user's session choice turning Auto land off, in each plan's record that choice holds, with "
-        "when main recorded it, and any later words of the user lifting it, recorded as a lift and never as a session "
-        "`on`, as Auto land describes; it holds no other Auto land choice, and nothing in it turns Auto land on.": None,
-        "It also holds, by full SHA, the commits main made for the plan before its implementation started, the plan's "
-        "base revision or its ancestors, such as the commits of the spec and its glossary and decision records, that "
-        "Auto land's range check allows; main records them at the plan's plan review, before its first plan-review "
-        "call, adds any it makes before a later plan-review call, and records none after it records the plan's base "
-        "revision.": None,
-    }
-    RULE_CONFLICTS_REPLACED = {
-        "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that "
-        "claim's code review and outcome verification, with the failure's output as evidence, their counts continuing "
-        "as for a reopened call, as Reopened calls describes, and no other claim is reopened.":
-            "In auto, a failure attributed with evidence to a claim is fixed by that claim: the fix goes through that "
-            "claim's code review and outcome verification, with the failure's output as evidence, their counts "
-            "continuing as for a reopened call, as Reopened calls describes; the failure itself reopens no other claim, "
-            "and what that claim's fix changes reopens is as What a pass covers states.",
-        "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim, and no claim is reopened.":
-            "In auto, a failure that cannot be attributed with evidence is fixed as a fix claim; the failure itself "
-            "reopens no claim, and what the fix claim's changes reopen is as What a pass covers states.",
-        "A fix claim is classified as Security-critical by what it changes, and main still does not ask: a fix claim "
-        "that changes a security control gets no Adversarial review, so it needs accept and land for its missing HELD, "
-        "and main discloses it, with its problem and a summary of the fix, in the decision Accept and land at the end "
-        "of the plan describes.": RULE_CONFLICTS_FIX_CLAIM,
-        "A fix claim that changes a security control gets no plan review, security analysis or Adversarial review; it "
-        "is disclosed at the end, and the user decides whether to land with it.": RULE_CONFLICTS_FIX_CLAIM,
-    }
-
-    def test_the_rest_of_the_release_rules_is_unchanged(self):
-        # Only sentences are added: every v0.51.0 sentence of Final check, Final check scope, User decisions and
-        # Dispatch record stays, except the ones delegation rule conflicts ticket 01 replaced, whose replacement stands
-        # in their place, and the parts the spec leaves unaffected gain no outside-release rule.
-        new = source("review-state.md")
-        replaced = set()
-        removed = set()
-        for label in ("Final check", "Final check scope", "User decisions", "Dispatch record"):
-            before = tagged_place(self.V0_51_0, f"review-state.md#{label}.")
-            after = place_text(new, "review-state.md", label + ".")
-            for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z\"`])", before):
-                with self.subTest(label=label, sentence=sentence[:60]):
-                    if sentence in self.REMOVE_AUTO_LAND_REPLACED:
-                        removed.add(sentence)
-                        self.assertFalse(is_whole_sentence(sentence, after))
-                        sentence = self.REMOVE_AUTO_LAND_REPLACED[sentence]
-                        if sentence is None:
-                            continue
-                    if sentence in self.RULE_CONFLICTS_REPLACED:
-                        replaced.add(sentence)
-                        self.assertFalse(is_whole_sentence(sentence, after))
-                        sentence = self.RULE_CONFLICTS_REPLACED[sentence]
-                    self.assertTrue(is_whole_sentence(sentence, after))
-        self.assertEqual(replaced, set(self.RULE_CONFLICTS_REPLACED))
-        self.assertEqual(removed, set(self.REMOVE_AUTO_LAND_REPLACED))
+    def test_the_parts_the_spec_leaves_unaffected_gain_no_outside_release_rule(self):
         for label in ("Recorded final check runs", "What a gated pass judged", "Repository authority"):
             with self.subTest(label=label):
                 self.assertNotIn("outside the plan", source(f"review-state.md#{label}"))
