@@ -5117,31 +5117,32 @@ class RemoveRestatementsReleaseTests(unittest.TestCase):
 
 class SingleClaimReleaseTests(unittest.TestCase):
     """0.55.0 (docs/specs/single-claim-overall-acceptance.md, Requirement 5), by the convention in
-    docs/agents/rule-tests.md: the version, that the note opens the Updates section in both languages and names setup
-    update and the way back, and that the validation entry is the file's last release entry, without placeholders. The
-    note's and the entry's sentences are not pinned."""
+    docs/agents/rule-tests.md: that the note names setup update and the way back in both languages, and that the
+    validation entry stands once, without placeholders. The note's and the entry's sentences are not pinned. Since
+    0.56.0 the manifest version is NoRepeatReleaseTests', the note follows the 0.56.0 note, and the entry is followed
+    only by sections for work landed on main without a release and then the 0.56.0 entry."""
 
     NOTE_START = "0.55.0 "
+    # Where the note begins: the 0.56.0 note names 0.55.0 too, but starts no sentence with it.
+    NOTE_BOUNDARY = (". 0.55.0 ", "。0.55.0 ")
     WAY_BACK = ("reinstall the 0.54.1 plugin", "重新安裝 0.54.1 的 plugin")
     ENTRY_HEADING = "\n## 0.55.0 A plan with a single claim leaves the full suite to the final check\n"
 
     text = staticmethod(HandoffHistoryReleaseTests.text)
     section = staticmethod(HandoffHistoryReleaseTests.section)
 
-    def test_manifest_is_0_55_0(self):
-        self.assertEqual("0.55.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
-
-    def test_the_note_is_first_and_names_setup_update_and_the_way_back_in_both_languages(self):
-        for name, (heading, opening, previous_first, *_), way_back in zip(
-                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES, self.WAY_BACK):
+    def test_the_note_follows_the_0_56_0_note_and_names_setup_update_and_the_way_back_in_both_languages(self):
+        for name, (heading, opening, previous_first, *_), boundary, way_back in zip(
+                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES, self.NOTE_BOUNDARY,
+                self.WAY_BACK):
             with self.subTest(readme=name):
                 section = self.section(self.text(name), heading).lstrip("\n")
-                self.assertTrue(section.startswith(opening + self.NOTE_START))
-                note = section[len(opening):section.index(previous_first)]
+                self.assertTrue(section.startswith(opening + NoRepeatReleaseTests.NOTE_START))
+                note = section[section.index(boundary, len(opening)):section.index(previous_first)]
                 self.assertIn("`/cc-feather:setup update`", note)
                 self.assertIn(way_back, note)
 
-    def test_the_validation_entry_is_the_last_release_entry_without_placeholders(self):
+    def test_the_validation_entry_is_followed_by_the_0_56_0_entry_without_placeholders(self):
         text = self.text("docs/setup-validation.md")
         self.assertEqual(text.count(self.ENTRY_HEADING), 1)
         entry = self.section(text, self.ENTRY_HEADING)
@@ -5149,8 +5150,50 @@ class SingleClaimReleaseTests(unittest.TestCase):
         self.assertNotIn("@@", entry)
         self.assertNotIn(".scratch", entry)
         after = text.split(self.ENTRY_HEADING, 1)[1]
-        self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
+        self.assertIn(NoRepeatReleaseTests.ENTRY_HEADING, after)
+        between = after.split(NoRepeatReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
         self.assertTrue(all(heading.endswith("(on main after 0.55.0)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class NoRepeatReleaseTests(unittest.TestCase):
+    """0.56.0 (docs/specs/kept-results.md, Requirement 9), by the convention in docs/agents/rule-tests.md: the version,
+    that the note opens the Updates section in both languages and names setup update and the way back, and that the
+    validation entry points to the spec and is the file's last release entry, without placeholders. The note's and the
+    entry's sentences are not pinned."""
+
+    NOTE_START = "0.56.0 "
+    WAY_BACK = ("reinstall the 0.55.0 plugin", "重新安裝 0.55.0 的 plugin")
+    ENTRY_HEADING = "\n## 0.56.0 The user may decide not to repeat a passed step\n"
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+
+    def test_manifest_is_0_56_0(self):
+        self.assertEqual("0.56.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+
+    def test_the_note_is_first_and_names_setup_update_and_the_way_back_in_both_languages(self):
+        for name, (heading, opening, *_), boundary, way_back in zip(
+                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES,
+                SingleClaimReleaseTests.NOTE_BOUNDARY, self.WAY_BACK):
+            with self.subTest(readme=name):
+                section = self.section(self.text(name), heading).lstrip("\n")
+                self.assertTrue(section.startswith(opening + self.NOTE_START))
+                note = section[len(opening):section.index(boundary, len(opening))]
+                self.assertIn("`/cc-feather:setup update`", note)
+                self.assertIn(way_back, note)
+
+    def test_the_validation_entry_is_the_last_release_entry_without_placeholders(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        self.assertIn("(specs/kept-results.md)", entry)
+        self.assertNotIn("@@", entry)
+        self.assertNotIn(".scratch", entry)
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.56.0)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 
