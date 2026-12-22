@@ -33,7 +33,8 @@
     "./skills/leases",
     "./skills/worktrees",
     "./skills/merge-upstream",
-    "./skills/codex-discuss"
+    "./skills/codex-discuss",
+    "./skills/codex-assign"
   ],
   "repository": "https://github.com/xenciscbc/cc-feather.git"
 }

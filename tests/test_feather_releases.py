@@ -5220,7 +5220,7 @@ class InstallDocumentTests(unittest.TestCase):
         skills = json.loads(self.text(".claude-plugin/plugin.json"))["skills"]
         words = dict(enumerate(("nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
                                 "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two",
-                                "twenty-three"), start=9))
+                                "twenty-three", "twenty-four"), start=9))
         setup = self.text("docs/setup.md")
         self.assertIn(f"The plugin packages {words[len(skills)]} skills.", setup)
         # Only the manifest's count is stated: an earlier count left behind would contradict it.

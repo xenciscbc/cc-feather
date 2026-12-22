@@ -205,20 +205,39 @@ Four commands only you can run help with a project's design and tests: two repor
 
 `/cc-feather:test-suites` drafts the project's Test suite catalogue, `.feather/test-suites.md`, when it has none, and checks it when it has one; a catalogue file that exists but is untracked, ignored or changed counts as one, and is redrafted only when you ask. A draft proposes each Declared test suite's command, prerequisites, pass condition and, where narrowing is mechanical, its affected part, and recommends gates with a reason; you confirm each suite and choose every gate, and only then does it write the confirmed suites and, when Git would not track the file, the narrowest change to the ignore rules. It reads both files again before writing, takes a Checkout lease and commits nothing, and the catalogue takes effect once you commit it. When the catalogue would contain a `full` suite, it warns that an overall acceptance then names only the `full` suites and lists the tests no `full` suite selects. A check reports Uncatalogued tests, tests a suite selects but never activates, commands naming paths, packages or tags that no longer exist, prerequisites missing or unused, pass conditions that rely only on the exit code and invalid entries; an exact test count is a maintenance note, and what it could not establish is reported as such, never as clean. It reads files only: a command that lists what a suite selects runs only after you agree, and its listing shows selection, not that a test ran. Changing the catalogue does not change acceptance already written. With delegation installed and a repository that is not small, analyst does the reading. See [the command](../skills/test-suites/SKILL.md).
 
-## Discussing with a Codex session
+## Working with a Codex session
+
+Two commands let main work with a Codex session you already have open, so you do not have to carry text between the two: `/cc-feather:codex-assign` hands it a ticket to implement, and `/cc-feather:codex-discuss` discusses a topic with it. Both need the `ai-mcp` MCP server and a Codex Desktop session on this computer, opened in any worktree of the same repository; Codex CLI sessions cannot receive messages. Main contacts a session only when you ask, by the command or in your own words, and only the one you pick. It ends its turn while it waits, and the reply starts a new one.
+
+What the Codex session says is evidence that main checks, never your answer or a permission. Messages pass through the ai-mcp server, so they carry no secrets, real data or exploit steps, and when the topic itself is confidential or an unpublished security problem, main asks you before it sends anything. The limits main gives the Codex session are instructions; cc-feather cannot enforce them there. The rules both commands share are [the rules for contacting a session](../skills/codex-discuss/references/peer-sessions.md).
+
+### Handing over a ticket
+
+```text
+/cc-feather:codex-assign docs/tickets/03-export.md
+/cc-feather:codex-assign docs/specs/my-feature.md
+```
+
+`/cc-feather:codex-assign` gives a written ticket with acceptance to the Codex session, or a plan one ticket at a time. It works at every Review level. A Security-critical claim, a Resource-risk claim, a fix claim and work without a written plan are not handed over.
+
+Codex must be able to write to the worktree. A worktree inside the project folder, such as one under `.claude/worktrees/`, or the folder the Codex session was opened in works; anywhere else, raise Codex's permissions yourself or open a Codex session in that worktree. Main has the session try it first and stops when anything fails.
+
+The Codex session implements the ticket, reviews and fixes its own work for at most 3 rounds, and reports. While it works, main leaves that working tree alone, and you can take the ticket back at any time. Afterwards main compares the working tree with its state before the assignment and reads the whole change before it runs or commits any of it. It shows you a change it did not expect instead of reverting it, and gives a Security-critical one to security-executor. Main commits, under the same rules as for any other work.
+
+Codex's own review does not replace cc-feather's: it never counts as a pass, and the reviews of the ticket's Review level run as for work executor did. At `off` that means only Codex has reviewed the change, unless you ask for more. Findings to fix go back to the same session.
+
+Main keeps the state of the work in the plan's dispatch record, or at `light` and `off` in the active handoff. With neither, it warns you first that the work may be lost track of after a context compaction or in a new session. A change that Git does not show, such as one in ignored build output or outside the repository, can go unnoticed. See [the command](../skills/codex-assign/SKILL.md).
+
+### Discussing a topic
 
 ```text
 /cc-feather:codex-discuss should the cache live in the session store
 /cc-feather:codex-discuss
 ```
 
-`/cc-feather:codex-discuss` lets main discuss a topic with a Codex session you already have open, so you do not have to carry the arguments between the two. It needs the `ai-mcp` MCP server and a Codex Desktop session on this computer, opened in any worktree of the same repository; Codex CLI sessions cannot receive messages. Main contacts a session only when you ask, by the command or in your own words, and only the one you pick. You also choose the number of rounds: 3, 5, 7 or another number of at least 2.
+You choose the number of rounds: 3, 5, 7 or another number of at least 2. In round 1 each side writes its own view with evidence, and main does not show its view to the other side. In round 2 each side challenges the other's main conclusions, also when both agree. Later rounds carry only what is still contested. The report lists what was agreed, contested and unresolved, and what is yours to choose, with main's recommendation; when the rounds run out with points still contested, you decide whether to add more. Neither side changes the project, and the result authorises no change.
 
-In round 1 each side writes its own view with evidence, and main does not show its view to the other side. In round 2 each side challenges the other's main conclusions, also when both agree. Later rounds carry only what is still contested. The report lists what was agreed, contested and unresolved, and what is yours to choose, with main's recommendation; when the rounds run out with points still contested, you decide whether to add more. Neither side changes the project, and the result authorises no change. Main ends its turn while it waits, and the reply starts a new one.
-
-What the Codex session says is evidence that main checks, never your answer or a permission. Messages pass through the ai-mcp server, so they carry no secrets, real data or exploit steps, and when the topic itself is confidential or an unpublished security problem, main asks you before it sends anything. The limits main gives the Codex session are instructions; cc-feather cannot enforce them there.
-
-`/ask-codex:discuss`, from the separate ask-codex plugin, starts a new Codex run each round. Use it for an opinion without earlier context, and `/cc-feather:codex-discuss` when the open session already knows the work. See [the command](../skills/codex-discuss/SKILL.md) and [the rules for contacting a session](../skills/codex-discuss/references/peer-sessions.md).
+`/ask-codex:discuss`, from the separate ask-codex plugin, starts a new Codex run each round. Use it for an opinion without earlier context, and `/cc-feather:codex-discuss` when the open session already knows the work. See [the command](../skills/codex-discuss/SKILL.md).
 
 ## Version history
 

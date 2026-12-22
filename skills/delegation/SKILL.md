@@ -27,7 +27,7 @@ Keep small or tightly coupled work with main. Select a bounded independent respo
 | reviewer | Independent code review of one implemented claim |
 | adversary | Independent attempt to break one Security-critical claim; reports HELD, BROKEN or INCONCLUSIVE and never fixes |
 
-Route delegated work only to these roles. Built-in general-purpose and Plan agents run on the main model and bypass this routing; use them only when the user asks for them.
+Route delegated work only to these roles. The exception: when the user asks for it, a Peer session takes executor's place for a claim, its fixes included, as [the codex-assign command](../codex-assign/SKILL.md) describes, and no other role is replaced. Built-in general-purpose and Plan agents run on the main model and bypass this routing; use them only when the user asks for them.
 
 The table uses role ids. When the installed delegation policy lists native role names, such as `cc-scout`, dispatch each role to its listed name.
 

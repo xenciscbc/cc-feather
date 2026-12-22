@@ -47,7 +47,8 @@ claude plugin update cc-feather@cc-feather
 | `/cc-feather:leases` | 取得、續期、接手、歸還與列出 Checkout lease；主 Agent 維護 lease 時載入。見 [Checkout lease](#checkout-lease) |
 | `/cc-feather:worktrees` | 列出這個儲存庫的每個 checkout，以及它的 Checkout lease、Git worktree lock 與留在其中的工作；只能由你執行。它不是唯讀：持有中的 lease 所在 worktree 沒有 lock 時會重新上鎖，並移除 Git 已不再登記其 checkout 的 lease |
 | `/cc-feather:merge-upstream [計畫名稱]` | 遠端預設 branch 移動後（例如另一份計畫先合併了），把它帶進一份在 auto 下等待合併的計畫；只能由你執行。你同意後，主 Agent 在本機把它 merge 進計畫的 branch，絕不 rebase；這次 merge 的整合報告（Integration report）要經過計畫審查與你的核可，被它重新開啟的審查會再跑一次，之後這份計畫只在你親自下令或接受並合併時才合併。見[合併上游](docs/reference.zh-TW.md#合併上游) |
-| `/cc-feather:codex-discuss [主題]` | 和你已經在這個儲存庫開著的 Codex session 討論一個主題。由你挑選 session 與回合數；主 Agent 和那個 session 先各自寫下看法，再互相質疑對方的主要結論，之後只交換仍有爭議的部分，最後主 Agent 回報哪些有共識、哪些沒有、哪些要由你選擇。需要 `ai-mcp` MCP server 與 Codex Desktop；只在你要求時執行（用指令或自己的話都可以），不改專案裡的任何東西；見[參考文件](docs/reference.zh-TW.md#與-codex-session-討論) |
+| `/cc-feather:codex-assign [ticket 或計畫]` | 把寫好的 ticket 交給你已經在這個儲存庫開著、並由你挑選的 Codex session；計畫則一次交一張 ticket。它代替 executor 實作，並審查、修正自己的成果；主 Agent 會比對並讀過改動，再照平常的規則 commit。Codex 自己的審查不能取代 cc-feather 的審查，所以後者照常執行。安全關鍵的工作不會交出去。需要 `ai-mcp` MCP server、Codex Desktop，以及 Codex 寫得進去的 worktree；只在你要求時執行（用指令或自己的話都可以）；見[參考文件](docs/reference.zh-TW.md#交付-ticket) |
+| `/cc-feather:codex-discuss [主題]` | 和你已經在這個儲存庫開著的 Codex session 討論一個主題。由你挑選 session 與回合數；主 Agent 和那個 session 先各自寫下看法，再互相質疑對方的主要結論，之後只交換仍有爭議的部分，最後主 Agent 回報哪些有共識、哪些沒有、哪些要由你選擇。需要 `ai-mcp` MCP server 與 Codex Desktop；只在你要求時執行（用指令或自己的話都可以），不改專案裡的任何東西。`/ask-codex:discuss` 每回合都啟動新的 Codex，這個指令則沿用那個 session 已經知道的內容；見[參考文件](docs/reference.zh-TW.md#討論主題) |
 
 交接指令在 plugin 安裝後即可使用。Setup 可只裝 handoff 自動維護規則、只裝 agent 分派（規則＋角色），或兩者都裝。例如：
 

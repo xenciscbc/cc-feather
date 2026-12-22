@@ -135,8 +135,9 @@ class StopsInConversationTests(unittest.TestCase):
             for path, body in files.items():
                 with self.subTest(phrase=phrase, path=path):
                     self.assertEqual(body.count(phrase), 1 if path == owner else 0)
-        # Every other mention names the rule by its label; codex peer sessions ticket 01 adds codex-discuss's pointer.
-        pointers = ("resource-risk-runs.md", "skills/codex-discuss/SKILL.md")
+        # Every other mention names the rule by its label; codex peer sessions tickets 01 and 02 add codex-discuss's and
+        # codex-assign's pointers.
+        pointers = ("resource-risk-runs.md", "skills/codex-discuss/SKILL.md", "skills/codex-assign/SKILL.md")
         for path, body in files.items():
             if path == owner:
                 continue
