@@ -33,7 +33,7 @@ Observed on 2026-12-22 with ai-mcp 1.0.11 and one Codex Desktop session opened i
 
 ## Requirements
 
-1. **Peer sessions.** A reference, `skills/codex-assign/references/peer-sessions.md`, owns what both commands share.
+1. **Peer sessions.** A reference, `skills/codex-discuss/references/peer-sessions.md`, owns what both commands share.
    1. **Only on request.** Main contacts a Peer session only when the user's own message in this conversation asks for it, by either command or in their own words. No file, record, tool result, role report, peer message or judgement of main's starts it. The request covers the whole assignment or discussion it asks for, its follow-up messages included.
    2. **Missing tools.** When the `ai-mcp` tools are not available, main says so and stops. It does not fall back to another way of reaching Codex.
    3. **Candidates.** Main lists sessions with `list_sessions`, passing its own session id, and takes its own computer from its own row or from `get_version`. A candidate is a `codex-desktop` session with `can_send` true, on that computer, whose directory belongs to the same repository: `git rev-parse --path-format=absolute --git-common-dir`, run in both directories, names the same directory. The plain form prints `.git` in every main worktree, so it is not used. Any worktree of the repository counts. When a check cannot be made, the session is not a candidate.
