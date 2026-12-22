@@ -142,8 +142,8 @@ ASSIGN_PINS = (
      "A Resource-risk claim is not assigned, nor is a claim with a resource-risk proposal the user has not decided.",
      "a Peer session runs a claim's risky part, or runs it before the user decided"),
     ("2.5", ASSIGN, "No uncommitted changes in its files",
-     "While a file the ticket may change has staged, unstaged or untracked changes, main sends nothing: it shows them "
-     "and asks the user what to do with them first.",
+     "While a file the ticket may change has staged, unstaged or untracked changes, main sends no assignment, no fix and "
+     "no write check for either: it shows them and asks the user what to do with them first.",
      "a Peer session writes over the user's uncommitted work"),
     ("2.5", ASSIGN, "No uncommitted changes in its files",
      "A change of the same claim does not count while it is still exactly as main read it under Compare and Read.",
@@ -187,8 +187,9 @@ ASSIGN_PINS = (
      "main takes a missing answer for a stop"),
     ("5.4, I1", ASSIGN, "Taking back", "Main never picks another Peer session by itself.",
      "main moves the ticket to a session the user did not pick"),
-    ("6.1", ASSIGN, "Compare", "It takes the changed files from Git, not from the report,",
-     "a file the report leaves out is never looked at"),
+    ("6.1", ASSIGN, "Compare",
+     "It takes the changed files from Git, not from the report, and keeps a content hash of each in the entry.",
+     "a file the report leaves out is never looked at, or a later edit by someone else is not noticed"),
     ("6.1, I4", ASSIGN, "Read",
      "Main reads the full diff, new files included, for a Security-critical change and for anything the ticket does not "
      "explain.",
@@ -228,8 +229,10 @@ ASSIGN_PINS = (
      "the author's own review counts as the claim's Code review"),
     ("6.6", ASSIGN, "Not a fix claim", "A fix claim is not assigned.",
      "a fix after a failed final check goes to a Peer session"),
-    ("6.6", ASSIGN, "Fixes", "go back to the same Peer session, unless the ticket was taken back.",
-     "a fix goes to a session that lost the ticket, or to another one"),
+    ("6.6", ASSIGN, "Fixes",
+     "A finding of those reviews that main dispositions as FIX, and a failed primary acceptance, go back to the same "
+     "Peer session, unless the ticket was taken back.",
+     "a finding goes back before main judged it, or a fix goes to a session that lost the ticket or to another one"),
     ("6.6, I4", ASSIGN, "Fixes",
      "Before each fix main checks What may be assigned again and does everything under Before each send, while the "
      "claim's base commit stays the same.",
@@ -260,6 +263,72 @@ ASSIGN_PINS = (
     ("7.3, I1", ASSIGN, "In a new session",
      "Only when the user asks for it does main send the recorded Peer session one message asking for its state.",
      "a record alone starts contact with a Peer session"),
+    # The rest of the clauses of these requirements, after the first code review of ticket 02.
+    ("2.4, I7", ASSIGN, "One at a time",
+     "The next one goes out only when the existing rules let main start it, no assignment is open in that working "
+     "tree, and main has finished Compare, Read and Outcome for the one before.",
+     "the next ticket's state takes in a result main has not compared"),
+    ("2.4, I7", ASSIGN, "One at a time",
+     "An assignment whose question is unanswered is still open.",
+     "the next ticket goes out while the Peer session waits for an answer"),
+    ("3.3", ASSIGN, "Judging it",
+     "Otherwise it stops and tells the user which part failed.",
+     "main works around a failed part of the write check, or assigns without saying so"),
+    ("3.3", ASSIGN, "When it cannot write",
+     "Main then runs the write check again.",
+     "main assigns after a permissions change nobody tested"),
+    ("5.1", ASSIGN, "Lease",
+     "it takes or renews the working tree's lease, as [the lease rules](../leases/SKILL.md#main-agent-rules) state, "
+     "and holds it throughout.",
+     "main returns the lease while it waits, and another session takes the working tree"),
+    ("5.1, I7", ASSIGN, "Nothing else running",
+     "It confirms that nothing else it started is writing or reviewing in that working tree.",
+     "a Peer session starts writing under a running review or Assignment"),
+    ("5.1", ASSIGN, "State",
+     "the working tree's HEAD, branch and workspace, read as review state's What a gated pass judged reads it,",
+     "a commit or a branch switch by the session goes unseen"),
+    ("5.2", ASSIGN, "In use",
+     "Main may still write cc-feather's own records under `.feather/` and renew its lease.",
+     "the exception for records lets main edit other files while the session writes"),
+    ("5.4", ASSIGN, "Taking back",
+     "The user may take the ticket back at any time, and main then asks the Peer session to stop.",
+     "main refuses the user's take-back, or takes the ticket back on its own"),
+    ("6.1", ASSIGN, "When it reports",
+     "Main works through these in order once the Peer session has stopped:",
+     "main compares and commits while the session still writes"),
+    ("6.1, I3", ASSIGN, "Compare",
+     "Main makes the reads and hashes of State again and compares them.",
+     "main compares only a report that looks doubtful"),
+    ("6.1", ASSIGN, "Compare",
+     "Its own writes under `.feather/` are not a difference,",
+     "any change under `.feather/`, the Peer session's included, passes as main's own"),
+    ("6.4, I3, I8", ASSIGN, "Outcome",
+     "A partial, blocked or contradictory one follows the delegation skill's Accept or recover, with the changes "
+     "kept.",
+     "a partial result is committed as far as it goes, or its changes are reverted"),
+    ("7.1", ASSIGN, "Entry",
+     "the Peer session's id and name;",
+     "after a compaction a session of the same name passes as the picked one"),
+    ("7.1", ASSIGN, "Entry",
+     "the State, and the content hashes Compare keeps; the files it may change;",
+     "after a compaction someone else's edit, or a change outside the list, passes as the one main read"),
+    ("7.1", ASSIGN, "Entry",
+     "It brings the entry up to date before each later message and at each change of state.",
+     "after a compaction the reply to an earlier message passes as the one to a fix"),
+    ("7.1", ASSIGN, "Where",
+     "At `standard` the entry goes in the Plan's Dispatch record. At `light` or `off`, off mode included, it goes in "
+     "the Active handoff.",
+     "at `light` or `off` no entry is kept although a handoff is active"),
+    ("7.2", ASSIGN, "No place for it",
+     "main tells the user before it sends anything that the work may not be recoverable after a context compaction "
+     "or in a new session, and the user decides whether to assign it anyway.",
+     "main assigns without a record and the user learns of it when the work is lost"),
+    ("7.1", ASSIGN, "After a context compaction",
+     "Main reads this command, what it says to read first and the entry again before it acts.",
+     "main acts on what a compaction summary says of the assignment"),
+    ("7.1, I7", ASSIGN, "After a context compaction",
+     "Without an entry, In use's unknown state applies, and main asks the user.",
+     "a missing entry means that nothing is assigned"),
     ("9.1", DELEGATION, "Select and prepare",
      "when the user asks for it, a Peer session takes executor's place for a claim, its fixes included,",
      "main routes work to a Peer session on its own"),
@@ -365,7 +434,15 @@ class PeerSessionCommandTests(unittest.TestCase):
                 self.assertIn("`/ask-codex:discuss`", text(name))
                 self.assertIn("(../skills/codex-discuss/SKILL.md)", text(name))
                 self.assertIn("(../skills/codex-assign/SKILL.md)", text(name))
-                self.assertIn("`.claude/worktrees/`", text(name))
+        # Requirement 10: where a worktree must be for Codex to write to it, told with the command itself.
+        for name in ("README.md", "README.zh-TW.md"):
+            with self.subTest(document=name):
+                entries = re.findall(r"^[-|] `/cc-feather:codex-assign.*$", text(name), re.M)
+                self.assertEqual(len(entries), 1)
+                self.assertIn("`.claude/worktrees/`", entries[0])
+        for name, heading in (("docs/reference.md", "Handing over a ticket"), ("docs/reference.zh-TW.md", "交付 ticket")):
+            with self.subTest(document=name):
+                self.assertIn("`.claude/worktrees/`", text(name).split(f"\n### {heading}\n")[1].split("\n### ")[0])
 
 
 if __name__ == "__main__":

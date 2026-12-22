@@ -23,8 +23,8 @@ Main assigns a ticket, and sends a fix, only while all of these hold. Any Review
 - **Not Security-critical.** A Security-critical claim is not assigned and goes to security-executor.
 - **No resource risk.** A Resource-risk claim is not assigned, nor is a claim with a resource-risk proposal the user has not decided.
 - **Not a fix claim.** A fix claim is not assigned.
-- **One at a time.** One Peer session may take a whole Plan, but main assigns one ticket at a time. The next one goes out only when the existing rules let main start it and no assignment is open in that working tree.
-- **No uncommitted changes in its files.** While a file the ticket may change has staged, unstaged or untracked changes, main sends nothing: it shows them and asks the user what to do with them first. A change of the same claim does not count while it is still exactly as main read it under Compare and Read.
+- **One at a time.** One Peer session may take a whole Plan, but main assigns one ticket at a time. The next one goes out only when the existing rules let main start it, no assignment is open in that working tree, and main has finished Compare, Read and Outcome for the one before. An assignment whose question is unanswered is still open.
+- **No uncommitted changes in its files.** While a file the ticket may change has staged, unstaged or untracked changes, main sends no assignment, no fix and no write check for either: it shows them and asks the user what to do with them first. A change of the same claim does not count while it is still exactly as main read it under Compare and Read.
 
 ## Before each send
 
@@ -43,7 +43,7 @@ Before main sends a write check, an assignment or a fix, it does all of these:
 
 Main runs the write check before the first ticket for a Peer session in a working tree, and again after the session, the working tree or its permissions change.
 
-**What it asks.** The message carries Files and Limits below and asks the Peer session to:
+**What it asks.** The message carries Place, Files and Limits below and asks the Peer session to:
 
 - report the working tree's top level, HEAD, branch and `git status`;
 - create one file there, the only change this check allows, with a name main gives that does not exist yet, read it back and delete it;
@@ -86,7 +86,7 @@ The Peer session does not know cc-feather's rules or terms, so the message says 
 
 Main works through these in order once the Peer session has stopped:
 
-- **Compare.** Main makes the reads and hashes of State again and compares them. It takes the changed files from Git, not from the report, and keeps a content hash of each. Its own writes under `.feather/` are not a difference, also when the project tracks them.
+- **Compare.** Main makes the reads and hashes of State again and compares them. It takes the changed files from Git, not from the report, and keeps a content hash of each in the entry. Its own writes under `.feather/` are not a difference, also when the project tracks them.
 - **Read.** Main reads the full diff, new files included, for a Security-critical change and for anything the ticket does not explain.
 - **Nothing before both.** Main neither commits, runs nor hands on anything the Peer session changed before Compare and Read are done, whether the report is completed, partial or blocked or the ticket was taken back. Acceptance commands come from the recorded ticket, never from the report.
 - **Unexpected change.** A change outside the files it may change, a commit or other Git change these reads show, or a difference main cannot explain, in another checkout too, stops main. Main keeps it as it is, reverts nothing, shows it to the user and asks.
@@ -98,7 +98,7 @@ Main works through these in order once the Peer session has stopped:
 
 ## Records
 
-- **Entry.** For each assignment, before it sends the write check, main records: the Peer session's id and name; the ticket; the working tree; the base commit; the State; the files it may change; the reference and kind of the message it waits on, with the tracking id once known; and the assignment's state: waiting, question open, stop asked, stopped, taken back or accepted. It brings the entry up to date before each later message and at each change of state.
+- **Entry.** For each assignment, before it sends the write check, main records: the Peer session's id and name; the ticket; the working tree; the base commit; the State, and the content hashes Compare keeps; the files it may change; the reference and kind of the message it waits on, with the tracking id once known; and the assignment's state: waiting, question open, stop asked, stopped, taken back or accepted. It brings the entry up to date before each later message and at each change of state.
 - **Plain words.** The entry says that the working tree is in use, that main changes and reviews nothing there until the Peer session or the user says that it stopped, and that main reads the current text of `cc-feather:codex-assign` before it acts on the entry.
 - **Where.** At `standard` the entry goes in the Plan's Dispatch record. At `light` or `off`, off mode included, it goes in the Active handoff.
 - **No place for it.** With neither, main tells the user before it sends anything that the work may not be recoverable after a context compaction or in a new session, and the user decides whether to assign it anyway.
