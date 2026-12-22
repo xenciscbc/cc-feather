@@ -404,8 +404,10 @@ class FixedPassesTests(unittest.TestCase):
     # Acceptance item 4 and S5: fixed passes in auto, their condition, who fixes a finding and what still reopens.
     FIXED = {
         "review-state.md#What a pass covers": (
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.1): or the user's No-repeat decision names the edit.
             "A later change to a claim's files or to what they depend on reopens code review and outcome verification "
-            "for that claim, except where its passes stay fixed in auto as described below;",
+            "for that claim, except where its passes stay fixed in auto as described below or the user's No-repeat "
+            "decision keeps a named edit from reopening them, as the [no-repeat reference](no-repeat.md) states;",
             "In auto, a claim's valid APPROVED and CONFIRMED are a judgement of the commit they judged and stay fixed: "
             "they are not reopened by a change to the claim's files or to what they depend on that lies within the range "
             "judged by another claim's completed code review and outcome verification of the same plan, both of which "
@@ -1188,9 +1190,11 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
             "review at the final commit, as At the final commit below describes.",
         ),
         FINAL: (
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.2): or a claim whose HELD a No-repeat decision covers.
             "In auto, once the final check has passed at the final commit and the workspace equals it, as [review "
             "state](review-state.md)'s Final check describes, each Security-critical claim of the plan, other than a fix "
-            "claim, gets one Adversarial review there, replacing the requirement of a valid APPROVED and a valid "
+            "claim or one whose HELD the user's No-repeat decision leaves not run at that commit, as the [no-repeat "
+            "reference](no-repeat.md) states, gets one Adversarial review there, replacing the requirement of a valid APPROVED and a valid "
             "CONFIRMED at the same commit: the claim's APPROVED and CONFIRMED are a record of the commits they judged, and "
             "a HELD judges only the final commit.",
             "The brief carries only the claim's own security invariants and test targets, as step 2 describes, never "
@@ -1419,7 +1423,9 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
     CONTEXT = {
         "CONTEXT.md#Adversarial review": (
             "In the Automatic flow it is made once, at the final commit, after the final check has passed there with the "
-            "workspace equal to it, for each Security-critical claim of the Plan other than a fix Claim; the Claim's "
+            # Kept-results ticket 01 (docs/specs/kept-results.md, Requirement 7): nor one a No-repeat decision covers.
+            "workspace equal to it, for each Security-critical claim of the Plan other than a fix Claim or one whose HELD "
+            "a No-repeat decision leaves not run there; the Claim's "
             "APPROVED and CONFIRMED are a record of the commits they judged, only a call made then gives the Claim's "
             "result, and a result from an earlier or another commit, or an explicit call made before then, counts as not "
             "run.",
@@ -1577,8 +1583,8 @@ class AdversarialReviewAtTheFinalCommitTests(unittest.TestCase):
         self.assertEqual(feather_support.scope_violations(
             feather_support.rule_scope_texts(),
             "In auto, a fix claim gets no Adversarial review even when it is Security-critical"), [])
-        self.assertIn("each Security-critical claim of the plan, other than a fix claim, gets one Adversarial review there",
-                      self.source(self.FINAL))
+        self.assertIn("each Security-critical claim of the plan, other than a fix claim or one whose HELD the user's "
+                      "No-repeat decision leaves not run at that commit,", self.source(self.FINAL))
         self.assertIn("Security-critical fix claim gets no plan review, security analysis or Adversarial review",
                       self.source("review-state.md#Final check"))
 
@@ -2389,8 +2395,9 @@ class DecisionAtTheEndTests(unittest.TestCase):
             "named Claims, with a list built from the Plan's Dispatch record and main's own observations in this "
             "session, never from another record in the working tree.",
             "The list states the final check, each Claim's passes, missing passes and unresolved Blocking findings, each "
-            "Adversarial review result, each Security-critical fix Claim with its problem and fix, the Follow-up record "
-            "and what the flow does not check.",
+            # Kept-results ticket 01 (docs/specs/kept-results.md, Requirement 7) adds what a No-repeat decision left.
+            "Adversarial review result, each Security-critical fix Claim with its problem and fix, what a No-repeat "
+            "decision left not run or kept from being reopened, the Follow-up record and what the flow does not check.",
             # Replaced by Auto land (final-check-reuse-and-auto-land 03), then by remove-auto-land ticket 01 (01.9, S1):
             # nothing gives that authority in advance.
             "Landing as it stands is recorded as Accept and land only for the Claims that need it; when nothing listed "

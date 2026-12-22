@@ -410,8 +410,9 @@ class ReviewRulesFollowUpTests(unittest.TestCase):
         ("a relevant edit after a pass",
          "code review and outcome verification reopen for the claim",
          # Retained passes ticket 02 (Acceptance item 18): fixed passes in auto replace "A later change to a claim's files
-         # or to what they depend on reopens code review and outcome verification for that claim;".
-         (("review-state.md", "A later change to a claim's files or to what they depend on reopens code review and outcome verification for that claim, except where its passes stay fixed in auto as described below;"),),
+         # or to what they depend on reopens code review and outcome verification for that claim;"; kept-results ticket 01
+         # (docs/specs/kept-results.md, 5.1) adds the edit the user's No-repeat decision names.
+         (("review-state.md", "A later change to a claim's files or to what they depend on reopens code review and outcome verification for that claim, except where its passes stay fixed in auto as described below or the user's No-repeat decision keeps a named edit from reopening them, as the [no-repeat reference](no-repeat.md) states;"),),
          ()),
         ("off mode, a resumed session finds a pending-acceptance note",
          "the claim stays gated and needs passes from the new session unless the note records accept and land that still holds",

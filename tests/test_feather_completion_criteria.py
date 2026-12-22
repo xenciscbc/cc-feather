@@ -606,7 +606,9 @@ class CompletionCriteriaTests(unittest.TestCase):
             "It runs only when the workspace equals the commit to be landed or tagged, established with the reads What a "
             "gated pass judged states; ignored files and files marked assume-unchanged or skip-worktree are outside "
             "those reads, so they can take part in it.",
-            "It runs again whenever the commit to be landed changes, after a fix or any other commit.",
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.1): the No-repeat decision is the one exception.
+            "It runs again whenever the commit to be landed changes, after a fix or any other commit, except at a commit "
+            "the user's No-repeat decision for it names, as the [no-repeat reference](no-repeat.md) states.",
             "After it runs, main runs the same reads again and compares them with those before it: a change to a "
             "tracked file or a file the check depends on, or a read that counts as a change, makes that run a failed "
             "run, with the change as its output, while files the check writes elsewhere, such as its artefacts, do not.",
@@ -782,7 +784,9 @@ class CompletionCriteriaTests(unittest.TestCase):
         ACCEPT_LABEL: (
             "Landing a claim before the end of the plan lands every claim on that branch, so main's list then covers "
             "every gated claim on the branch, and the decision states the final check's actual state at that commit; "
-            "main runs it whenever Execution allows, and records it as not run only when Execution does not.",
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.1): or when a No-repeat decision covers it there.
+            "main runs it whenever Execution allows, and records it as not run only when Execution does not or a "
+            "No-repeat decision covers it at that commit.",
         ),
     }
 
@@ -811,8 +815,9 @@ class CompletionCriteriaTests(unittest.TestCase):
             "is recorded as not run, before landing or release; until then such a Claim stays under the Acceptance gate "
             "as it stands.",
             "Main asks earlier only when the user asks to land a Claim earlier, and then the decision covers every gated "
+            # Kept-results ticket 01 (docs/specs/kept-results.md, Requirement 7): or a No-repeat decision covers it.
             "Claim on that branch and states the final check's actual state at that commit, which main runs whenever "
-            "Execution allows.",
+            "Execution allows and no No-repeat decision covers it there.",
             # Retained passes ticket 06 (Acceptance items 10, 15 and 18): the list built only from this session's review results holds for off.
             "In off, main builds the list from the review results it received in this session, never from a record "
             "in the working tree.",

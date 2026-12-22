@@ -154,7 +154,9 @@ RELEASE_CONTEXT_RECORDED = (
     "A recorded final check pass makes its commit passed only while HEAD is that commit, the workspace reads show no "
     "change, every Claim's reading set is unchanged from the hash recorded with the run and the run's scope covers the "
     "scope now needed, a release or tag needing a `full` pass unless the user chose `related` for that commit; a "
-    "recorded failure keeps its commit failed, and without a recorded run for the commit main runs the final check."
+    # Kept-results ticket 01 (docs/specs/kept-results.md, Requirement 7) adds the No-repeat decision.
+    "recorded failure keeps its commit failed, and without a recorded run for the commit main runs the final check, "
+    "unless a No-repeat decision covers it there."
 )
 RELEASE_SETUP_RECORDED = (
     "A resumed session, or main after a context compaction, reuses a recorded pass instead of running the final check "
@@ -1720,10 +1722,12 @@ class ReleaseScopeTests(unittest.TestCase):
 
     def test_the_scope_is_asked_when_there_is_no_valid_full_pass(self):
         # K1. Wrong rule: whether main asks for `full` or `related` depends on the suites part. The question follows the
-        # sentence on a valid `full` pass directly, and its opening word may change.
+        # sentence on a valid `full` pass and, since kept-results ticket 01 (docs/specs/kept-results.md, 5.1), the one
+        # on a No-repeat decision that names the release, and its opening word may change.
         scope = feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope")
-        *_, before, opening = scope.split("main asks the user the release question")[0].split(". ")
+        *_, before, decision, opening = scope.split("main asks the user the release question")[0].split(". ")
         self.assertIn("a `full` pass that is valid there", before)
+        self.assertIn("Nor does main ask that part where a No-repeat decision", decision)
         self.assertNotIn("suite", opening)
 
     # The known wrong statements: a `full` pass is used without asking, or skips the release question, and not only its
@@ -2181,7 +2185,11 @@ class OutsideReleaseTests(unittest.TestCase):
         FINAL_CHECK: (
             "A release outside the plan is a release or tag, after the plan's work landed on the default branch, at a "
             "commit that changes more than a status-only commit may: the plan's own tagged commit, the commit the "
-            "plan's final check and reviews judged, named by its full SHA, is not one; a status-only commit follows the "
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 1.1 and 5.1): nor the landed commit whose tag the
+            # No-repeat decision made for it before landing names.
+            "plan's final check and reviews judged, named by its full SHA, is not one; nor is the commit that landed the "
+            "plan's work when a No-repeat decision for the final check, made for that commit before landing, names the "
+            "release or tag too, as the [no-repeat reference](no-repeat.md) states; a status-only commit follows the "
             "release rules as stated above; and any other commit at or after the anchor, a commit that landing created "
             "and that differs from the judged commit included, is one.",
             "No commit uses another commit's pass, so a pass at the judged commit or at the anchor does not make a "

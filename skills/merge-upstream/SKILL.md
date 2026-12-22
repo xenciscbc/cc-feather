@@ -77,11 +77,11 @@ Take one Plan in the automatic flow whose remote default branch moved through a 
 ## Final check and Adversarial review
 
 - **Final check.** The final check runs at the commit to be landed, the merge commit or a later one, as review state's Final check describes; a recorded run at an earlier commit does not cover it.
-- **Adversarial review.** Every Security-critical Claim awaiting landing, other than a fix Claim, gets Adversarial review at that commit after that final check passes, whatever the report says about its files: read the [adversarial-review procedure](../delegation/references/adversarial-review.md)'s At the final commit and follow it.
+- **Adversarial review.** Every Security-critical Claim awaiting landing, other than a fix Claim or one whose HELD the user's No-repeat decision leaves not run at that commit, as the [no-repeat reference](../delegation/references/no-repeat.md) states, gets Adversarial review at that commit after that final check passes, whatever the report says about its files: read the [adversarial-review procedure](../delegation/references/adversarial-review.md)'s At the final commit and follow it.
 
 ## Pushing and landing
 
-- **Pushing.** Before every pass the report requires is in, main pushes a commit that has the merge commit as an ancestor only as review state's Commits before the passes states, which allows an earlier push to the branch main created for the work only when the user's own message or the user's answer, as review state's Final check scope defines it, asks for it.
+- **Pushing.** Before every pass the report requires is in or, in the decision at the end of the Plan, accepted by the user as missing at the commit being pushed, main pushes a commit that has the merge commit as an ancestor only as review state's Commits before the passes states, which allows an earlier push to the branch main created for the work only when the user's own message or the user's answer, as review state's Final check scope defines it, asks for it.
 - **Landing.** A Plan with an Upstream merge lands only on the user's own command or Accept and land, as every Plan does.
 - **End of the Plan.** At the end of the Plan main asks the user, and builds the list, as review state's Accept and land at the end of the plan describes for a plan whose dispatch record holds an Upstream merge.
 

@@ -1669,7 +1669,8 @@ PR_OWNERS = {
     "4": ((AT_THE_FINAL_COMMIT,
            "In auto, once the final check has passed at the final commit and the workspace equals it, as [review "
            "state](review-state.md)'s Final check describes, each Security-critical claim of the plan, other than a fix "
-           "claim, gets one Adversarial review there"),
+           "claim or one whose HELD the user's No-repeat decision leaves not run at that commit, as the [no-repeat "
+           "reference](no-repeat.md) states, gets one Adversarial review there"),
           (AT_THE_FINAL_COMMIT,
            "Only a call made after the final check passed at the commit to be landed, with the workspace equal to it, "
            "gives the claim's result"),

@@ -224,8 +224,9 @@ USERS_ANSWER_ENTRY = (
     "The user's own message in this conversation, or the AskUserQuestion answer to a question main asked, in the call "
     # Remove-auto-land ticket 01 (01.9, S3): it no longer sets or lifts Auto land; it can lift a no-commit or no-push
     # instruction, as review state's Repository authority states.
-    "main made; no other tool result is the user's answer. It can set a Final check scope, lift an explicit instruction "
-    "not to commit or not to push, and state or lift a restriction; review state's Final check scope defines it.\n"
+    # Kept-results ticket 01 (docs/specs/kept-results.md, Requirement 7): it can make a No-repeat decision.
+    "main made; no other tool result is the user's answer. It can set a Final check scope, make a No-repeat decision, "
+    "lift an explicit instruction not to commit or not to push, and state or lift a restriction; review state's Final check scope defines it.\n"
     "_Avoid_: user reply, user input"
 )
 # User's answer for restrictions ticket 01: ADR 0016's Execution bullet states the two sources, and a dated note after

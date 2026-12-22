@@ -274,8 +274,10 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "check describes; a recorded run at an earlier commit does not cover it.",
         ),
         "merge-upstream SKILL.md#Adversarial review": (
-            "Every Security-critical Claim awaiting landing, other than a fix Claim, gets Adversarial review at that "
-            "commit after that final check passes, whatever the report says about its files: read the [adversarial-review "
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.2): or one whose HELD a No-repeat decision covers.
+            "Every Security-critical Claim awaiting landing, other than a fix Claim or one whose HELD the user's "
+            "No-repeat decision leaves not run at that commit, as the [no-repeat "
+            "reference](../delegation/references/no-repeat.md) states, gets Adversarial review at that commit after that final check passes, whatever the report says about its files: read the [adversarial-review "
             "procedure](../delegation/references/adversarial-review.md)'s At the final commit and follow it.",
         ),
         "merge-upstream SKILL.md#Another merge": (
@@ -290,8 +292,11 @@ class MergeUpstreamRuleTests(unittest.TestCase):
         # Delegation rule conflicts ticket 03 (D12, S4.4): the condition for an earlier push is review state's, the
         # user's own message or the user's answer, no longer the wider "the user asks".
         "merge-upstream SKILL.md#Pushing": (
-            "Before every pass the report requires is in, main pushes a commit that has the merge commit as an "
-            "ancestor only as review state's Commits before the passes states, which allows an earlier push to the "
+            # Kept-results ticket 01 (docs/specs/kept-results.md, 5.4): a pass the user accepted as missing at the
+            # commit being pushed no longer holds the push.
+            "Before every pass the report requires is in or, in the decision at the end of the Plan, accepted by the "
+            "user as missing at the commit being pushed, main pushes a commit that has the merge commit as an ancestor "
+            "only as review state's Commits before the passes states, which allows an earlier push to the "
             "branch main created for the work only when the user's own message or the user's answer, as review state's "
             "Final check scope defines it, asks for it.",
         ),
@@ -357,9 +362,11 @@ class MergeUpstreamRuleTests(unittest.TestCase):
             "remote tip is pre-existing unless the merge result changed it.",
         ),
         "review-state.md#Commits before the passes": (
-            # S2.4: no early push without the user, in every session.
+            # S2.4: no early push without the user, in every session; kept-results ticket 01
+            # (docs/specs/kept-results.md, 5.4) adds a pass the user accepted as missing at the commit being pushed.
             "In auto, main pushes no commit that has an Upstream merge's merge commit as an ancestor before every pass "
-            "that merge's Integration report requires is in, unless the user's own message or the user's answer, as "
+            "that merge's Integration report requires is in or, in the decision at the end of the plan, accepted by the "
+            "user as missing at the commit being pushed, unless the user's own message or the user's answer, as "
             "Final check scope defines it, asks for an earlier push to the branch main created for the work; this holds "
             "in every session, whether or not the merge-upstream command is loaded.",
             # S2.3.
@@ -394,10 +401,11 @@ class MergeUpstreamRuleTests(unittest.TestCase):
         "Main then asks the user to approve the report, naming its hash, the merge commit and the Claims it keeps and "
         "reopens; the ask states that pushing waits until every pass the report requires is in, and that the user may "
         "ask for an earlier push.",
-        "Before every pass the report requires is in, main pushes a commit that has the merge commit as an ancestor only "
-        "as review state's Commits before the passes states, which allows an earlier push to the branch main created "
-        "for the work only when the user's own message or the user's answer, as review state's Final check scope "
-        "defines it, asks for it.",
+        "Before every pass the report requires is in or, in the decision at the end of the Plan, accepted by the user as "
+        "missing at the commit being pushed, main pushes a commit that has the merge commit as an ancestor only as "
+        "review state's Commits before the passes states, which allows an earlier push to the branch main created for the "
+        "work only when the user's own message or the user's answer, as review state's Final check scope defines it, asks "
+        "for it.",
         "A push the user makes outside the session is outside these rules: this command sees one only through the "
         "remote-tracking refs a fetch updates, so a push by URL, or to a remote or ref the fetch does not cover, is not "
         "seen before a discard.",
