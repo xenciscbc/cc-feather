@@ -90,7 +90,7 @@ A related gap: when a final check fails because of the environment, such as a ti
 
 ## Out of Scope
 
-- The status-only commit exemption and the choice at a release outside the plan, which stay as they are.
+- The status-only commit exemption, and the choice at a release outside the plan apart from the one commit Requirement 1.1 names. Both otherwise stay as they are.
 - Any setting that skips a repeat without asking.
 - Detecting automatically that a failure is environmental.
 - The role templates and the configuration tool.
