@@ -147,7 +147,8 @@ RELEASE_REPORTED_SCOPE = (
 )
 RELEASE_CONTEXT_SCOPE = (
     "A release or tag runs `full` at the commit to be tagged unless the user, asked for that commit, chooses "
-    "`related`; a `full` pass already valid there is used without asking."
+    "`related`; a `full` pass already valid there is used and skips only the question of scope, while main still asks "
+    "about each Release-required suite that has not passed there."
 )
 RELEASE_CONTEXT_RECORDED = (
     "A recorded final check pass makes its commit passed only while HEAD is that commit, the workspace reads show no "
@@ -176,9 +177,10 @@ RELEASE_REFERENCE_ZH_RECORDED = (
 )
 RELEASE_SETUP = (
     "For a release or tag, a `full` pass already valid at the commit to be tagged, main's own or recorded, is used "
-    "without asking; otherwise main asks the user, for that commit, whether to run `full` or to tag on a `related` run "
-    "at that commit, stating that `related` leaves out the overall acceptance and reruns only this plan's claims' "
-    "primary acceptance.",
+    "and skips only the question of scope, while main still asks about each Release-required suite that has not passed "
+    "there; without such a pass main also asks the user, for that commit, whether to run `full` or to tag on a "
+    "`related` run at that commit, stating that `related` leaves out the overall acceptance and reruns only this "
+    "plan's claims' primary acceptance.",
     "Main marks that release question pending in the plan's dispatch record as a separate entry naming the commit, and "
     "until the user's answer is recorded, or with an unclear answer, the release runs `full`; the answer applies to "
     "that commit only, never changes the plan's scope and is not an instruction to release or tag, which still needs "
@@ -190,9 +192,10 @@ RELEASE_SETUP = (
 )
 RELEASE_REFERENCE = (
     "For a release or tag, a `full` pass already valid at the commit to be tagged, main's own or recorded, is used "
-    "without asking; otherwise main asks you, for that commit, whether to run `full` or to tag on a `related` run at "
-    "that commit, stating that `related` leaves out the overall acceptance and reruns only this plan's claims' primary "
-    "acceptance.",
+    "and skips only the question of scope, while main still asks about each Release-required suite that has not passed "
+    "there; without such a pass main also asks you, for that commit, whether to run `full` or to tag on a "
+    "`related` run at that commit, stating that `related` leaves out the overall acceptance and reruns only this "
+    "plan's claims' primary acceptance.",
     "Main marks that release question pending in the plan's dispatch record as a separate entry naming the commit, and "
     "until your answer is recorded, or with an unclear answer, the release runs `full`; your answer applies to that "
     "commit only, never changes the plan's scope and is not an instruction to release or tag, which still needs your "
@@ -203,9 +206,10 @@ RELEASE_REFERENCE = (
     "accept-and-land decision still need it, and the tag report states that the release used `related`.",
 )
 RELEASE_REFERENCE_ZH = (
-    "release 或 tag 時，要打 tag 的 commit 上若已有有效的 `full` 通過（主 Agent 自己的或記錄下來的），就直接沿用而不問；否則"
-    "主 Agent 會針對那個 commit 問你要執行 `full`，還是以那個 commit 上 `related` 的執行打 tag，並說明 `related` 不跑整體"
-    "驗收，只重跑這份計畫各 claim 的主要驗收。",
+    "release 或 tag 時，要打 tag 的 commit 上若已有有效的 `full` 通過（主 Agent 自己的或記錄下來的），就直接沿用，但只"
+    "省略範圍的提問，主 Agent 仍會詢問每個在那裡還沒有通過的 Release-required 套件；沒有這樣的通過時，主 Agent 還會針對那個 "
+    "commit 問你要執行 `full`，還是以那個 commit 上 `related` 的執行打 tag，並說明 `related` 不跑整體驗收，"
+    "只重跑這份計畫各 claim 的主要驗收。",
     "主 Agent 會在計畫的派工紀錄中，把這個 release 問題標為待回答，作為寫明那個 commit 的獨立項目；在你的回答記錄下來之前或"
     "回答不清楚時，release 執行 `full`；你的回答只適用於那個 commit，不會改變計畫的範圍，也不是要求 release 或打 tag 的指示，"
     "release 或打 tag 仍需要你的指示。",
@@ -215,10 +219,12 @@ RELEASE_REFERENCE_ZH = (
 )
 RELEASE_README_PAIRS = (
     ("Final check scope", "最終檢查範圍",
-     "For a release or tag, a `full` pass already valid at its commit is used without asking; otherwise main asks you, "
-     "for that commit, whether to run `full` or to tag on a `related` run there, which leaves out the overall "
-     "acceptance, and the release runs `full` until your answer is recorded.",
-     "release 或 tag 時，它的 commit 上若已有有效的 `full` 通過就直接沿用而不問；否則主 Agent 會針對那個 commit 問你要執行 "
+     "For a release or tag, a `full` pass already valid at its commit is used and skips only the question of scope, "
+     "while main still asks about each suite whose gates include `release` that has not passed there; without such a "
+     "pass main also asks you, for that commit, whether to run `full` or to tag on a `related` run there, which leaves "
+     "out the overall acceptance, and the release runs `full` until your answer is recorded.",
+     "release 或 tag 時，它的 commit 上若已有有效的 `full` 通過就直接沿用，但只省略範圍的提問，主 Agent 仍會詢問每個 "
+     "gates 含 `release`、但在那裡還沒有通過的套件；沒有這樣的通過時，主 Agent 還會針對那個 commit 問你要執行 "
      "`full`，還是以那裡 `related` 的執行打 tag（這會省略整體驗收），在你的回答記錄下來之前，release 執行 `full`。"),
     ("Final check scope", "最終檢查範圍",
      "Your answer applies to that commit only, does not change the plan's scope and is not an instruction to tag; a "
@@ -1625,13 +1631,24 @@ class CoveredPrimaryAcceptanceTests(unittest.TestCase):
 
 
 class ReleaseScopeTests(unittest.TestCase):
-    """The release question's `full`/`related` part: its critical clauses, and that its rule stands once and lets the
-    answer neither authorise a tag nor waive a failure. K3 to K9 are the clauses docs/specs/rule-test-convention.md
-    lists; the other sentences that state them are pinned whole by the other classes of this module."""
+    """The release question's `full`/`related` part: its critical clauses, that a valid `full` pass skips no more than
+    this part, and that its rule stands once and lets the answer neither authorise a tag nor waive a failure. K1 and K3
+    to K9 are the clauses docs/specs/rule-test-convention.md lists; the other sentences that state them are pinned whole
+    by the other classes of this module."""
 
     SCOPE = FinalCheckScopeTests.SCOPE
 
     CLAUSES = (
+        ("K1", "Final check scope",
+         "is used without asking the release question's `full`/`related` part, while the suites part is asked as this "
+         "bullet states below.",
+         "a valid `full` pass skips the whole release question, so main tags without asking about the suites"),
+        ("K1", "Final check scope",
+         "lets main skip the `full`/`related` part, which is asked only as this bullet states above",
+         "a valid `full` pass lets main skip the release question, or more of it than the scope"),
+        ("K1", "Recorded final check runs",
+         "is used, and Final check scope states what main still asks there.",
+         "a recorded `full` pass is used with nothing left to ask, or without a pointer to what main still asks"),
         ("K3", "Final check scope",
          "main asks the user the release question, a scope question for that commit:",
          "main chooses `related` itself, or asks once for several commits"),
@@ -1682,6 +1699,66 @@ class ReleaseScopeTests(unittest.TestCase):
 
     def test_each_critical_clause_stands_in_its_block(self):
         assert_critical_clauses(self, self.CLAUSES)
+
+    def test_the_scope_is_asked_when_there_is_no_valid_full_pass(self):
+        # K1. Wrong rule: whether main asks for `full` or `related` depends on the suites part. The question follows the
+        # sentence on a valid `full` pass directly, and its opening word may change.
+        scope = feather_support.rule_block(feather_support.REVIEW_STATE, "Final check scope")
+        *_, before, opening = scope.split("main asks the user the release question")[0].split(". ")
+        self.assertIn("a `full` pass that is valid there", before)
+        self.assertNotIn("suite", opening)
+
+    # A clause on a `full` pass that leaves out a question, unless it says that the question left out is the scope.
+    FULL_PASS = re.compile(r"`full`(?: [\w-]+){0,3} pass\b|\bpass(?:es)? at `full`|`full` ?的?通過", re.I)
+    NOT_ASKED = (r"(?:\bwithout (?:asking|a question|any question)|\bno (?:release )?question"
+                 r"|\bnothing (?:else )?(?:is |to )?ask|\basks? nothing"
+                 r"|\b(?:not|never|no longer) ask(?:s|ed)?\b|\bskip(?:s|ped|ping)?\b"
+                 r"|不(?:再|用|必|會|需要?|須)?[詢提]?問|[無毋免][須需]?[詢提]?問|(?:省略|跳過|略過)(?=[^，；。]*問))")
+    THE_SCOPE = (r"(?:the |its )?(?:release question's )?(?:`full`/`related` part|question of scope|scope)\b"
+                 r"(?! (?:or|and|nor)\b)")
+    ONLY_THE_SCOPE = re.compile(rf"{NOT_ASKED}(?: only)?(?: about)? {THE_SCOPE}|{THE_SCOPE} is {NOT_ASKED}"
+                                rf"|{NOT_ASKED}範圍(?:的?[提詢]?問題?)?(?![和與及或、])", re.I)
+
+    def broad_clauses(self, text: str) -> list[str]:
+        clauses = re.split(r"[.;](?=\s|$)|[。；\n]", text)
+        return [clause.strip() for clause in clauses if self.FULL_PASS.search(clause)
+                and re.search(self.NOT_ASKED, self.ONLY_THE_SCOPE.sub("", clause), re.I)]
+
+    def test_nothing_says_a_full_pass_leaves_out_more_than_the_scope(self):
+        # K1. Wrong rule: a valid `full` pass is used without asking, so main tags without asking about the suites. ADRs
+        # are not read, nor the notes on past releases in the READMEs.
+        texts = {path.relative_to(config.ROOT).as_posix(): path.read_text(encoding="utf-8")
+                 for folder in ("skills", "templates") for path in sorted((config.ROOT / folder).rglob("*.md"))}
+        self.assertIn(feather_support.REVIEW_STATE, texts)
+        for name in ("CONTEXT.md", "setup.md", "reference.md", "reference.zh-TW.md"):
+            texts[PATHS[name]] = source(name)
+        for name, notes in (("README.md", "\n## Updates and validation\n"),
+                            ("README.zh-TW.md", "\n## 更新、移除與驗證\n")):
+            before, after = source(name).split(notes)
+            texts[name] = before + "\n" + after.partition("\n## ")[2]
+        for path, text in texts.items():
+            with self.subTest(path=path):
+                self.assertEqual(self.broad_clauses(text), [])
+
+    def test_the_broad_statement_is_recognised_in_other_words(self):
+        for broad in (
+                "A valid `full` pass is used without asking.",
+                "A recorded `full` pass is used without asking the release question, as Final check scope describes.",
+                "Main does not ask the release question when a `full` pass is valid there.",
+                "A valid `full` pass lets main skip the release question.",
+                "With a `full` pass there, main asks nothing.",
+                "A `full` pass is used without asking about the scope or the suites.",
+                "commit 上若已有有效的 `full` 通過就直接沿用而不問；",
+                "已有有效的 `full` 通過時，主 Agent 不再詢問。",
+                "有效的 `full` 通過會省略 release 問題。"):
+            with self.subTest(broad=broad):
+                self.assertEqual(len(self.broad_clauses(broad)), 1)
+        for limited in (
+                "A valid `full` pass is used without asking about the scope, while main still asks about the suites.",
+                "With a valid `full` pass the `full`/`related` part is not asked.",
+                "已有有效的 `full` 通過時不問範圍，主 Agent 仍會詢問套件。"):
+            with self.subTest(limited=limited):
+                self.assertEqual(self.broad_clauses(limited), [])
 
     def test_the_release_rule_is_written_once(self):
         # Review state's Final check scope owns the rule; the other rules point to it. Each phrase is part of a pinned
