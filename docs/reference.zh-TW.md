@@ -226,7 +226,7 @@ Codex session 會實作 ticket，再審查並修正自己的成果，最多 3 �
 
 Codex 自己的審查不能取代 cc-feather 的審查：它不算通過，ticket 的審查等級所要求的審查仍會照常執行，和 executor 完成的工作一樣。因此在 `off` 等級，除非你另外要求，否則只有 Codex 自己審過這份改動。需要修正的問題會交回同一個 session。
 
-工作狀態記在計畫的 dispatch record；在 `light` 與 `off` 則記在進行中的 handoff。兩者都沒有時，主 Agent 會先提醒你：context compaction 之後或換了新的 session，可能就接不回這項工作。Git 看不到的改動可能不會被發現，例如被忽略的建置產物，或儲存庫以外的檔案。詳見[指令說明](../skills/codex-assign/SKILL.md)。
+工作狀態記在計畫的 dispatch record；在 `light` 與 `off` 則記在進行中的 handoff。兩者都沒有時，主 Agent 會先提醒你：context compaction 之後或換了新的 session，可能就接不回這項工作。Git 看不到的改動可能不會被發現，例如被忽略的建置產物，或儲存庫以外的檔案。Git 目錄中 `hooks/` 或 `info/` 的檔案遭到改動時也是如此，例如多了一個 hook，主 Agent 下次 commit 時就會執行它；不過 Codex 的文件說明，其預設 sandbox 會讓 `.git` 保持唯讀。詳見[指令說明](../skills/codex-assign/SKILL.md)。
 
 ### 討論主題
 

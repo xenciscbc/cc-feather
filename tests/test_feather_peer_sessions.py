@@ -167,6 +167,8 @@ ASSIGN_PINS = (
      "a file written in the session's own checkout goes unseen"),
     ("5.1", ASSIGN, "State", "a content hash of each ignored instruction or settings file main loads from the project,",
      "a changed ignored CLAUDE.md goes unseen and instructs main"),
+    ("5.1", ASSIGN, "State", "the hash that `git config --local --list | git hash-object --stdin` prints,",
+     "a changed local Git configuration, such as a new hooks path, goes unseen"),
     ("5.1, I6", ASSIGN, "State", "never the configuration itself, which can hold credentials.",
      "a credential in the Git configuration is written into a record"),
     ("5.2, I7", ASSIGN, "In use",

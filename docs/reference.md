@@ -226,7 +226,7 @@ The Codex session implements the ticket, reviews and fixes its own work for at m
 
 Codex's own review does not replace cc-feather's: it never counts as a pass, and the reviews of the ticket's Review level run as for work executor did. At `off` that means only Codex has reviewed the change, unless you ask for more. Findings to fix go back to the same session.
 
-Main keeps the state of the work in the plan's dispatch record, or at `light` and `off` in the active handoff. With neither, it warns you first that the work may be lost track of after a context compaction or in a new session. A change that Git does not show, such as one in ignored build output or outside the repository, can go unnoticed. See [the command](../skills/codex-assign/SKILL.md).
+Main keeps the state of the work in the plan's dispatch record, or at `light` and `off` in the active handoff. With neither, it warns you first that the work may be lost track of after a context compaction or in a new session. A change that Git does not show, such as one in ignored build output or outside the repository, can go unnoticed. So can a changed file in the Git directory's `hooks/` or `info/`, such as a hook that would then run at main's next commit, though Codex documents that its default sandbox keeps `.git` read-only. See [the command](../skills/codex-assign/SKILL.md).
 
 ### Discussing a topic
 
