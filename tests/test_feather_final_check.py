@@ -1035,7 +1035,8 @@ class FinalCheckScopeTests(unittest.TestCase):
          "最終檢查範圍為 `related` 時（由你逐個計畫選擇），計畫的整體檢查也不會在那裡執行，所以計畫可能沒跑完整測試就合併。"),
     )
 
-    # Acceptance item 8: the glossary defines Final check scope and notes it in Related-test acceptance.
+    # Acceptance item 8: the glossary defines Final check scope. It is no longer pinned by sentence for Related-test
+    # acceptance (docs/specs/single-claim-overall-acceptance.md, Requirement 4).
     CONTEXT = {
         "CONTEXT.md#Final check scope": (
             "What the final check runs for a Plan in the Automatic flow: `full`, the Plan's overall acceptance and a rerun "
@@ -1056,12 +1057,6 @@ class FinalCheckScopeTests(unittest.TestCase):
             "needs no Accept and land.",
             "Choosing it is not a review event, changes no count or verdict and gives no authority to land, release or "
             "tag.",
-        ),
-        "CONTEXT.md#Related-test acceptance": (
-            "An optional delegation setting, off by default, under which main names in each Claim's acceptance it writes "
-            "the tests related to the change instead of the full test suite, while the Plan's overall acceptance keeps "
-            "the full suite for the final check at Final check scope `full`: main adds one that names it to a Plan of "
-            "several Claims that has none, and the only Claim of a Plan without one keeps the full suite itself.",
         ),
     }
 
@@ -1116,7 +1111,7 @@ class FinalCheckScopeTests(unittest.TestCase):
     def test_the_documents_describe_the_scope_and_how_the_user_chooses_it(self):
         self.assert_pinned(self.DOCUMENTS)
 
-    def test_the_glossary_defines_the_scope_and_notes_it_in_related_test_acceptance(self):
+    def test_the_glossary_defines_the_scope(self):
         self.assert_pinned(self.CONTEXT)
 
     def test_both_readmes_describe_the_scope_in_paired_sentences(self):

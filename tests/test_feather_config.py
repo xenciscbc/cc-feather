@@ -6414,12 +6414,12 @@ class RetiredAutoLandTests(unittest.TestCase):
 
     def test_review_of_another_setting_removes_both_or_refuses(self):
         # The exact 0.53.0 rendering is rendered again with the new setting and without Auto land.
-        self.saved_0_53_0("project", "off", "auto", "--related-tests", "on")
+        self.saved_0_53_0("project", "off", "auto")
         result = self.apply("review", "project", "--stop-threshold", "4")
         self.assertIn(self.removal_warning("off"), result["warnings"])
         self.assert_together("project", False)
         self.assertEqual(self.block("project"),
-                         self.release._policy("auto", scope="project", stop_threshold=4, related_tests="on"))
+                         self.release._policy("auto", scope="project", stop_threshold=4))
         self.apply("remove", "project")
         # A block the tool owns by its recorded hash but that is not exactly 0.53.0's rendering, such as one an older
         # template rendered, is refused until setup update renders it again.
@@ -6611,19 +6611,52 @@ class RetiredAutoLandTests(unittest.TestCase):
 
     def test_a_state_without_auto_land_is_not_affected(self):
         # A state 0.53.0 saved without Auto land, and one this tool saved, keep their bytes through update and check.
-        for scope, writer in (("project", "0.53.0"), ("user", "0.53.0"), ("project", "this")):
+        # Related-test acceptance is saved `on` only by this tool: 0.53.0's rule for it is from an older template, as the
+        # next test shows.
+        for scope, writer, saved in (("project", "0.53.0", ("--stop-threshold", "4")),
+                                     ("user", "0.53.0", ("--stop-threshold", "4")),
+                                     ("project", "this", ("--stop-threshold", "4", "--related-tests", "on"))):
             with self.subTest(scope=scope, writer=writer):
                 write = self.old if writer == "0.53.0" else self.apply
                 write("install", scope, "--review-mode", "auto")
-                write("review", scope, "--stop-threshold", "4", "--related-tests", "on")
+                write("review", scope, *saved)
                 before = self.files()
-                for command, extra in (("update", ()), ("review", ("--related-tests", "on"))):
+                for command, extra in (("update", ()), ("review", saved)):
                     code, preview = self.call(command, scope, *extra)
                     self.assertEqual((code, preview["changes"], self.retired_warnings(preview)), (0, [], []),
                                      (command, extra))
                 shown = self.call("check", scope)[1]
                 self.assertEqual((shown["status"], self.retired_warnings(shown)), ("ok", []))
                 self.assertEqual(self.files(), before)
+                self.apply("remove", scope)
+
+    def test_related_tests_on_from_0_53_0_needs_setup_update(self):
+        # docs/specs/single-claim-overall-acceptance.md, Requirement 4: the rule 0.53.0 rendered for a saved `on` is from an
+        # older template, so review refuses and changes nothing until setup update renders the current rule.
+        related = ("--related-tests", "on")
+        for scope, auto_land in (("project", None), ("user", None), ("project", "off"), ("project", "on"), ("user", "on")):
+            with self.subTest(scope=scope, auto_land=auto_land):
+                if auto_land:
+                    self.saved_0_53_0(scope, auto_land, "auto", *related)
+                    refusal = "installed guidance carries a retired Auto land setting; run setup update first"
+                else:
+                    self.old("install", scope, "--review-mode", "auto")
+                    self.old("review", scope, *related)
+                    refusal = "installed guidance is from an older template; run setup update first"
+                self.assertNotIn(config._related_tests_rule(), self.block(scope))
+                before = self.files()
+                for extra in (("--stop-threshold", "4"), related):
+                    code, error = self.call("review", scope, *extra)
+                    self.assertEqual(code, 2, error)
+                    self.assertIn(refusal, error["error"])
+                    self.assertEqual(self.files(), before)
+                self.apply("update", scope)
+                self.assert_together(scope, False)
+                self.assertEqual(self.block(scope), config._delegation_block("auto", "", scope, None, "on"))
+                self.assertEqual(self.block(scope).count(config._related_tests_rule()), 1)
+                shown = self.call("check", scope)[1]
+                self.assertEqual((shown["status"], shown["related_tests"], self.retired_warnings(shown)), ("ok", "on", []))
+                self.apply("review", scope, "--stop-threshold", "4")
                 self.apply("remove", scope)
 
 

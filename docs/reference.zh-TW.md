@@ -149,7 +149,7 @@ Runner 是分派 skill 中 cc-feather 的啟動器。它執行一個指令，對
 
 ### 相關測試驗收
 
-相關測試驗收（Related-test acceptance）改變主 Agent 在 spec、ticket 或計畫中撰寫 Claim 驗收的方式：開啟時，驗收列出與變更相關的測試模組，而不是完整測試；計畫的整體驗收仍是完整測試，由最終檢查執行。預設關閉。你可以告訴主 Agent 這個 session 要用的選擇，這不會寫入任何檔案；也可以用設定工具的 `review --related-tests` 儲存在 project 或 user 範圍（見[相關測試驗收](setup.md#related-test-acceptance)）。規則本身只寫在設定工具渲染進分派指引的[範本](../templates/related-tests.md)中；選擇如何套用、儲存與決定，寫在[setup 的相關測試驗收流程](../skills/setup/references/related-tests.md)。
+相關測試驗收（Related-test acceptance）改變主 Agent 在 spec、ticket 或計畫中撰寫 Claim 驗收的方式：開啟時，驗收列出與變更相關的測試模組，而不是完整測試；計畫的整體驗收仍是完整測試，由最終檢查執行。單一 claim 的計畫也一樣，所以在 auto 下主 Agent 也會問它的最終檢查範圍。預設關閉。你可以告訴主 Agent 這個 session 要用的選擇，這不會寫入任何檔案；也可以用設定工具的 `review --related-tests` 儲存在 project 或 user 範圍（見[相關測試驗收](setup.md#related-test-acceptance)）。規則本身只寫在設定工具渲染進分派指引的[範本](../templates/related-tests.md)中；選擇如何套用、儲存與決定，寫在[setup 的相關測試驗收流程](../skills/setup/references/related-tests.md)。
 
 ```text
 /cc-feather:related-tests on

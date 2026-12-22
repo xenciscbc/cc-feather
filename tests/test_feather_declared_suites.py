@@ -483,12 +483,18 @@ class AcceptanceWritingTests(Pinned, unittest.TestCase):
             OWNER, "The full suite",
             "Where the Related-test acceptance rule names the full suite, main names the suites whose gates include "
             "`full`, each with its command and pass condition.",
-            "That holds for a Claim that changes shared test support or build configuration, a Claim whose related "
-            "tests cannot be determined, the release Claim unless the Plan's overall acceptance names those suites, "
-            "the only Claim of a Plan without overall acceptance, and the overall acceptance main adds.",
             "When the catalogue has no suite whose gates include `full`, each of these cases names the full suite "
             "as it would without a catalogue.",
             "For Release-required suites and a Claim's acceptance, Release above applies.")
+        # docs/specs/single-claim-overall-acceptance.md, Requirement 4: each case the list names, without which main
+        # would leave the suites with gate `full` out of that acceptance.
+        for case in ("That holds for a Claim that changes shared test support or build configuration,",
+                     "a Claim whose related tests cannot be determined,",
+                     "the release Claim unless the Plan's overall acceptance names those suites,",
+                     "the only Claim of a Plan the user wrote without overall acceptance,",
+                     "and the overall acceptance main adds."):
+            with self.subTest(case=case):
+                self.assertEqual(bullet(OWNER, "The full suite").count(case), 1)
 
     def test_full_membership_is_resolved_when_the_overall_acceptance_is_written(self):
         self.assert_bullet(
