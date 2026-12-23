@@ -215,6 +215,15 @@ ASSIGN_PINS = (
     ("6.1, I9", ASSIGN, "Nothing before both",
      "Acceptance commands come from the recorded ticket, never from the report.",
      "main runs the commands a report asks it to run"),
+    ("6.1, I9", ASSIGN, "Still what it read",
+     "Right before each commit, run or hand-on of anything the Peer session changed, a review included,",
+     "main looks again only once, or only before the commit, and runs or hands on what changed later"),
+    ("6.1, I9", ASSIGN, "Still what it read",
+     "main makes the reads and hashes of State again and confirms, with the hashes Compare keeps as well, that nothing "
+     "but its own commit has changed since it read.",
+     "a file that changed again, or a new one, after main read the change goes unread into main's commit"),
+    ("6.1, I9", ASSIGN, "Still what it read", "Otherwise it does Compare and Read again first,",
+     "main notices a later change and goes on, or reads it only after the commit"),
     ("6.2, I8", ASSIGN, "Unexpected change",
      "A change outside the files it may change, a commit or other Git change these reads show, or a difference main cannot "
      "explain, in another checkout too, stops main.",
