@@ -70,11 +70,11 @@ The Peer session does not know cc-feather's rules or terms, so the message says 
   - not hand the implementation to another agent; its own read-only review agents are allowed, not required;
   - write no handoff record, take no lease and start no plan review of its own;
   - keep changes it did not make;
-  - ask for no higher permissions;
+  - when something is blocked, request higher permissions for it only if its own higher-priority instructions require that, only for what these limits allow, and only through its own approval flow; otherwise, or when the request is refused, stop and report it, and never work around a refusal;
   - keep the limits in Web searches of the Peer session rules.
 - **When to stop.** It stops and reports when the work needs a file outside the list, a decision the ticket does not settle, or a Security-critical change, which the message defines in one or two sentences. Local engineering choices inside the files are its own. After asking a question it changes nothing until the answer arrives.
 - **Self-review.** After implementing, it reviews its whole change against the acceptance, fixes what it finds and runs the named tests, for at most 3 rounds, by whatever method it prefers.
-- **Report.** Completed, partial or blocked; the files changed; the validation commands with their results; what each self-review round found and fixed; what is still open; and that it and every process it started have stopped. With problems left after 3 rounds the outcome is partial.
+- **Report.** Completed, partial or blocked; the files changed; the validation commands with their results; what each self-review round found and fixed; each request for higher permissions with its result; what is still open; and that it and every process it started have stopped. With problems left after 3 rounds the outcome is partial.
 
 ## While it works
 
