@@ -5173,13 +5173,13 @@ class NoRepeatReleaseTests(unittest.TestCase):
     section = staticmethod(HandoffHistoryReleaseTests.section)
 
     def test_the_note_follows_the_0_57_0_note_and_names_setup_update_and_the_way_back_in_both_languages(self):
-        for name, (heading, opening, *_), boundary, older, way_back in zip(
-                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES, self.NOTE_BOUNDARY,
-                SingleClaimReleaseTests.NOTE_BOUNDARY, self.WAY_BACK):
+        for name, (heading, *_), newer, boundary, older, way_back in zip(
+                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES,
+                CodexPeerSessionsReleaseTests.NOTE_BOUNDARY, self.NOTE_BOUNDARY, SingleClaimReleaseTests.NOTE_BOUNDARY,
+                self.WAY_BACK):
             with self.subTest(readme=name):
-                section = self.section(self.text(name), heading).lstrip("\n")
-                self.assertTrue(section.startswith(opening + CodexPeerSessionsReleaseTests.NOTE_START))
-                start = section.index(boundary, len(opening))
+                section = self.section(self.text(name), heading)
+                start = section.index(boundary, section.index(newer))
                 note = section[start:section.index(older, start)]
                 self.assertIn("`/cc-feather:setup update`", note)
                 self.assertIn(way_back, note)
@@ -5200,25 +5200,68 @@ class NoRepeatReleaseTests(unittest.TestCase):
 
 
 class CodexPeerSessionsReleaseTests(unittest.TestCase):
-    """0.57.0 (docs/specs/codex-peer-sessions.md, Requirement 13), by the convention in docs/agents/rule-tests.md: the
-    version, that the note opens the Updates section in both languages and names setup update and the way back, and
-    that the validation entry points to the spec and is the file's last release entry, without placeholders. The
-    note's and the entry's sentences are not pinned."""
+    """0.57.0 (docs/specs/codex-peer-sessions.md, Requirement 13), by the convention in docs/agents/rule-tests.md: that
+    the note names setup update and the way back in both languages, and that the validation entry points to the spec and
+    stands once, without placeholders. The note's and the entry's sentences are not pinned. Since 0.57.1 the manifest
+    version is ClaudeCollabReleaseTests', the note follows the 0.57.1 note, and the entry is followed only by sections
+    for work landed on main without a release and then the 0.57.1 entry."""
 
     NOTE_START = "0.57.0 "
+    # Where the note begins: the 0.57.1 note names 0.57.0 too, but starts no sentence with it.
+    NOTE_BOUNDARY = (". 0.57.0 ", "。0.57.0 ")
     WAY_BACK = ("reinstall the 0.56.0 plugin", "重新安裝 0.56.0 的 plugin")
     ENTRY_HEADING = "\n## 0.57.0 Hand a ticket to a Codex session, or discuss a topic with it\n"
 
     text = staticmethod(HandoffHistoryReleaseTests.text)
     section = staticmethod(HandoffHistoryReleaseTests.section)
 
-    def test_manifest_is_0_57_0(self):
-        self.assertEqual("0.57.0", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
+    def test_the_note_follows_the_0_57_1_note_and_names_setup_update_and_the_way_back_in_both_languages(self):
+        for name, (heading, opening, *_), boundary, older, way_back in zip(
+                ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES, self.NOTE_BOUNDARY,
+                NoRepeatReleaseTests.NOTE_BOUNDARY, self.WAY_BACK):
+            with self.subTest(readme=name):
+                section = self.section(self.text(name), heading).lstrip("\n")
+                self.assertTrue(section.startswith(opening + ClaudeCollabReleaseTests.NOTE_START))
+                start = section.index(boundary, len(opening))
+                note = section[start:section.index(older, start)]
+                self.assertIn("`/cc-feather:setup update`", note)
+                self.assertIn(way_back, note)
+
+    def test_the_validation_entry_is_followed_by_the_0_57_1_entry_without_placeholders(self):
+        text = self.text("docs/setup-validation.md")
+        self.assertEqual(text.count(self.ENTRY_HEADING), 1)
+        entry = self.section(text, self.ENTRY_HEADING)
+        self.assertIn("(specs/codex-peer-sessions.md)", entry)
+        self.assertNotIn("@@", entry)
+        self.assertNotIn(".scratch", entry)
+        after = text.split(self.ENTRY_HEADING, 1)[1]
+        self.assertIn(ClaudeCollabReleaseTests.ENTRY_HEADING, after)
+        between = after.split(ClaudeCollabReleaseTests.ENTRY_HEADING, 1)[0]
+        self.assertIsNone(re.search(r"^## \d", between, re.MULTILINE))
+        self.assertTrue(all(heading.endswith("(on main after 0.57.0)")
+                            for heading in re.findall(r"^## .*$", between, re.MULTILINE)))
+
+
+class ClaudeCollabReleaseTests(unittest.TestCase):
+    """0.57.1 (docs/specs/codex-peer-sessions.md, Requirement 14), by the convention in docs/agents/rule-tests.md: the
+    version, that the note opens the Updates section in both languages and names setup update and the way back, and
+    that the validation entry points to the spec and is the file's last release entry, without placeholders. The
+    note's and the entry's sentences are not pinned."""
+
+    NOTE_START = "0.57.1 "
+    WAY_BACK = ("reinstall the 0.56.0 plugin", "重新安裝 0.56.0 的 plugin")
+    ENTRY_HEADING = "\n## 0.57.1 Hand a ticket to a Codex session that runs claude-collab\n"
+
+    text = staticmethod(HandoffHistoryReleaseTests.text)
+    section = staticmethod(HandoffHistoryReleaseTests.section)
+
+    def test_manifest_is_0_57_1(self):
+        self.assertEqual("0.57.1", json.loads(self.text(".claude-plugin/plugin.json"))["version"])
 
     def test_the_note_is_first_and_names_setup_update_and_the_way_back_in_both_languages(self):
         for name, (heading, opening, *_), boundary, way_back in zip(
                 ("README.md", "README.zh-TW.md"), RemoveRestatementsReleaseTests.UPDATES,
-                NoRepeatReleaseTests.NOTE_BOUNDARY, self.WAY_BACK):
+                CodexPeerSessionsReleaseTests.NOTE_BOUNDARY, self.WAY_BACK):
             with self.subTest(readme=name):
                 section = self.section(self.text(name), heading).lstrip("\n")
                 self.assertTrue(section.startswith(opening + self.NOTE_START))
@@ -5235,7 +5278,7 @@ class CodexPeerSessionsReleaseTests(unittest.TestCase):
         self.assertNotIn(".scratch", entry)
         after = text.split(self.ENTRY_HEADING, 1)[1]
         self.assertIsNone(re.search(r"^## \d", after, re.MULTILINE))
-        self.assertTrue(all(heading.endswith("(on main after 0.57.0)")
+        self.assertTrue(all(heading.endswith("(on main after 0.57.1)")
                             for heading in re.findall(r"^## .*$", after, re.MULTILINE)))
 
 

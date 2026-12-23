@@ -36,6 +36,7 @@ Before main sends a write check, an assignment or a fix, it does all of these:
   - the working tree's HEAD, branch and workspace, read as review state's What a gated pass judged reads it, with a content hash of each path that is already changed or untracked;
   - the same reads and hashes of the Peer session's own directory, when that is another checkout;
   - a content hash of each ignored instruction or settings file main loads from the project, such as an ignored `CLAUDE.md`;
+  - a content hash of each file that holds the ticket, its Plan or the claim's reading set, since Git may ignore them;
   - the hash that `git config --local --list | git hash-object --stdin` prints, never the configuration itself, which can hold credentials.
 - **Record.** It writes the entry Records describes.
 
@@ -45,13 +46,12 @@ Main runs the write check before the first ticket for a Peer session in a workin
 
 **What it asks.** The message carries Place, Files and Limits below and asks the Peer session to:
 
-- report the working tree's top level, HEAD, branch and `git status`;
 - create one file there, the only change this check allows, with a name main gives that does not exist yet, read it back and delete it;
 - read the ticket and the rest of the reading set at their absolute paths, and say whether it could;
 - say which of its own instructions, existing work or missing abilities conflict with the Limits;
 - say that it and every process it started have stopped.
 
-**Judging it.** Main assigns the ticket only when all of these worked and match what main sees, nothing is left behind and no conflict is open. Otherwise it stops and tells the user which part failed.
+**Judging it.** Main assigns the ticket only when all of these worked, the reads and hashes of State, made again after the reply as Compare states, show no difference, and no conflict is open. Otherwise it stops and tells the user which part failed.
 
 **When it cannot write.** The user chooses: raise the Codex session's permissions themselves, or open a Codex session directly in that worktree. Main then runs the write check again. Main never changes Codex's settings.
 
@@ -59,7 +59,7 @@ Main runs the write check before the first ticket for a Peer session in a workin
 
 The Peer session does not know cc-feather's rules or terms, so the message says what each part means. It has every part below:
 
-- **Place.** The working tree's absolute path, its branch, the claim's base commit, and HEAD when that differs. Every command runs with that path as its working directory, and every file tool gets an absolute path in it, since the session's default directory may be another checkout. The Peer session checks the top level and HEAD again before its first edit.
+- **Place.** The working tree's absolute path, its branch, the claim's base commit, and HEAD when that differs. Every command that does the assigned work runs with that path as its working directory, and every file the Peer session changes is named by its absolute path there, since the session's default directory may be another checkout. The message says that the reading set may lie outside it and is only read. Main reads the Git state itself and asks the Peer session for none of it.
 - **Reading set.** The absolute paths of the claim's recorded reading set, as review state's Reading set defines it, with the headings when only parts of a file are cited. The Peer session reads them itself. Main confirms before sending that the reading set is unchanged.
 - **Files.** The files it may change.
 - **Acceptance and tests.** The acceptance, and the test commands with their prerequisites.
@@ -104,4 +104,4 @@ Main works through these in order once the Peer session has stopped:
 - **Where.** At `standard` the entry goes in the Plan's Dispatch record. At `light` or `off`, off mode included, it goes in the Active handoff.
 - **No place for it.** With neither, main tells the user before it sends anything that the work may not be recoverable after a context compaction or in a new session, and the user decides whether to assign it anyway.
 - **After a context compaction.** Main reads this command, what it says to read first and the entry again before it acts. An open assignment goes on: main never sends it again and still waits on the recorded message. Without an entry, In use's unknown state applies, and main asks the user.
-- **In a new session.** A reply reaches only the session that sent the message. A new session that finds an open assignment treats its working tree as in use and asks the user. Only when the user asks for it does main send the recorded Peer session one message asking for its state.
+- **In a new session.** A reply reaches only the session that sent the message. A new session that finds an open assignment treats its working tree as in use and asks the user. Only when the user asks for it does main send the recorded Peer session one message asking for its state. Before that, main tells the user that the Peer session may answer only the session it already works for until the user restarts its collaboration there, and that whatever it then cannot confirm stays unknown.

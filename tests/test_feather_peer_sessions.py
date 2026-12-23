@@ -1,4 +1,4 @@
-"""Codex peer sessions tickets 01 and 02 (docs/specs/codex-peer-sessions.md, Requirements 1 to 11 and I1 to I9): the
+"""Codex peer sessions tickets 01, 02 and 04 (docs/specs/codex-peer-sessions.md, Requirements 1 to 11 and I1 to I9): the
 critical clauses of the shared Peer session rules, of the codex-discuss and codex-assign commands and of the three
 additions to the delegation rules, each pinned at its owner as docs/agents/rule-tests.md asks, with the wrong rule the pin
 catches. The user documents are checked only for the topic in both languages."""
@@ -149,9 +149,10 @@ ASSIGN_PINS = (
      "A change of the same claim does not count while it is still exactly as main read it under Compare and Read.",
      "someone else's later edit in an allowed file passes as the claim's own"),
     ("3.3", ASSIGN, "Judging it",
-     "Main assigns the ticket only when all of these worked and match what main sees, nothing is left behind and no "
-     "conflict is open.",
-     "main assigns after a write check that failed in part, left its file or named a conflict"),
+     "Main assigns the ticket only when all of these worked, the reads and hashes of State, made again after the reply "
+     "as Compare states, show no difference, and no conflict is open.",
+     "main assigns after a write check that failed in part, left its file, changed something else such as the ticket, or "
+     "named a conflict"),
     ("3.3, 3.4, I5", ASSIGN, "When it cannot write",
      "The user chooses: raise the Codex session's permissions themselves, or open a Codex session directly in that "
      "worktree.",
@@ -179,6 +180,9 @@ ASSIGN_PINS = (
      "a file written in the session's own checkout goes unseen"),
     ("5.1", ASSIGN, "State", "a content hash of each ignored instruction or settings file main loads from the project,",
      "a changed ignored CLAUDE.md goes unseen and instructs main"),
+    ("5.1, I9", ASSIGN, "State",
+     "a content hash of each file that holds the ticket, its Plan or the claim's reading set, since Git may ignore them;",
+     "a ticket rewritten in an ignored folder goes unseen, and main runs the acceptance commands it now names"),
     ("5.1", ASSIGN, "State", "the hash that `git config --local --list | git hash-object --stdin` prints,",
      "a changed local Git configuration, such as a new hooks path, goes unseen"),
     ("5.1, I6", ASSIGN, "State", "never the configuration itself, which can hold credentials.",
@@ -286,6 +290,8 @@ ASSIGN_PINS = (
     ("7.3, I1", ASSIGN, "In a new session",
      "Only when the user asks for it does main send the recorded Peer session one message asking for its state.",
      "a record alone starts contact with a Peer session"),
+    ("7.3, I7", ASSIGN, "In a new session", "and that whatever it then cannot confirm stays unknown.",
+     "a restarted session that no longer knows whether its processes stopped frees the working tree"),
     # The rest of the clauses of these requirements, after the first code review of ticket 02.
     ("2.4, I7", ASSIGN, "One at a time",
      "The next one goes out only when the existing rules let main start it, no assignment is open in that working "

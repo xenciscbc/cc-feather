@@ -220,7 +220,7 @@ Codex session 說的話是需要主 Agent 查證的證據，不是你的回答�
 
 `/cc-feather:codex-assign` 把寫好且有驗收條件的 ticket 交給 Codex session；給它一份計畫時，一次只交一張 ticket。每個審查等級都能用。安全關鍵 claim、Resource-risk claim、修正 claim，以及沒有寫成計畫的工作都不會交出去。
 
-Codex 必須能寫入那個 worktree。放在專案資料夾裡的 worktree（例如 `.claude/worktrees/` 底下），或 Codex session 開啟時所在的資料夾，都可以寫入；放在其他位置時，要由你調高 Codex 的權限，或直接在那個 worktree 開一個 Codex session。主 Agent 會先請對方試一次，有任何一項不成功就停下來。session 要求更高的權限時，由你自己的 Codex 核准設定決定，可能在你沒看到的情況下就獲准。設定為需要核准的 session，也可能要等你核准後才會送出回覆。
+使用 codex-feather 時，先在 Codex session 裡啟動 `$claude-collab`。Codex 必須能寫入那個 worktree。放在專案資料夾裡的 worktree（例如 `.claude/worktrees/` 底下），或 Codex session 開啟時所在的資料夾，都可以寫入；放在其他位置時，要由你調高 Codex 的權限，或直接在那個 worktree 開一個 Codex session。主 Agent 會先請對方試一次，有任何一項不成功就停下來。session 要求更高的權限時，由你自己的 Codex 核准設定決定，可能在你沒看到的情況下就獲准。設定為需要核准的 session，也可能要等你核准後才會送出回覆。
 
 Codex session 會實作 ticket，再審查並修正自己的成果，最多 3 輪，然後回報。這段期間主 Agent 不會動那個 working tree，你也隨時可以把 ticket 收回。回報之後，主 Agent 會拿 working tree 和交付前的狀態比對，並讀完全部改動，才會執行或 commit 其中任何內容。遇到意料之外的改動，它會拿給你看，不會自行還原；屬於安全關鍵的改動則交給 security-executor。commit 由主 Agent 負責，規則和其他工作相同。
 

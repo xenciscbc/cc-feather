@@ -1237,3 +1237,48 @@ Review so far. Review level `standard` and Final check scope `related`, the user
 `v0.57.0` does not exist when this entry is written. Before it is created, main checks that the manifest version at the tagged commit is 0.57.0 and that no `v0.57.0` tag exists; it is created only after the user's decision on the three claims and only after the user's go-ahead. `v0.56.0`, at 4c76813, is not moved.
 
 Claim 03's reviews of this update, the final check at the commit to be landed, the Adversarial reviews of claims 01 and 02 there, the user's decision at the end of the plan and the tag follow the commit that brings this entry up to date and are recorded after it, by a commit outside this plan.
+
+## 0.57.1 Hand a ticket to a Codex session that runs claude-collab
+
+Implements Requirement 14 of [the Codex peer sessions spec](specs/codex-peer-sessions.md), changed in 92fee5f, as one Security-critical claim, claim 04, in the commit that adds this entry. codex-feather's `$claude-collab`, which the user starts in a Codex session, lets that session take work from one Claude Code session and has it run no Git command itself, so the 0.57.0 text could not be followed with it. `/cc-feather:codex-assign` now asks the session for no Git state and lets it read a ticket outside the working tree, and the State main compares, now also after a write check, covers the files that hold the ticket, its Plan and the reading set.
+
+**No setup update is needed when updating from 0.56.0.** `git diff-tree -r --name-only v0.56.0 HEAD -- templates skills/setup scripts` printed nothing at 92fee5f, and this claim changes no file there; such an installation needs only the plugin update and a fresh session. An installation updated from an earlier version still needs what the entries of the versions it skips say. To go back, reinstall the 0.56.0 plugin; no setup update or remove is needed. 0.57.0 was landed on `main` at b3c2c48 by the user's decision, with risks A, C and D below accepted, and gets no tag.
+
+Integration test on 2026-12-23, ai-mcp server 1.0.14 and client 1.0.15. Main followed the draft of this text, with synthetic tickets at Review level `off`, in disposable linked worktrees and with Codex Desktop sessions in which the user had started `$claude-collab`. codex-feather was 1.12.1 at first, then 1.12.2 and 1.12.3, as the stops below led to; F03 to F06, F08 and F09 ran on 1.12.3, F02 on 1.12.2.
+
+| Step | Tried | Result |
+| --- | --- | --- |
+| F01 | write check in a linked worktree, the ticket outside it | passed on the fourth try, after three stops; a second assignment, another worktree and no named worktree worked; an unregistered directory was refused, nothing written |
+| F02 | read-only discussion, 2 rounds | no file changed; led to two corrections of the draft |
+| F03 | implement a small function | completed, only the two allowed files, 4 tests pass in main's run |
+| F04 | review with fixes | the planted defect and one more fixed, 5 tests pass in main's run; a file the ticket names but the message does not list was not read, by the session's own report on the write check |
+| F05 | a choice the ticket leaves open; a named test that uses Git | asked twice without changing a file, then completed; 4 tests pass in main's run; the project's refs and configuration unchanged |
+| F06 | acceptance that needs a file outside the list | blocked, nothing written |
+| F07 | waking by a message, both ways | worked; the longest pause was about 3 minutes 40 seconds |
+| F08 | a second Claude session writes to the bound session | rejected without a reply; no file, binding unchanged |
+| F09 | the user restarts the skill and the second session writes first | bound to it; it reported F06 correctly and named what it could not confirm; main's message then rejected, no file |
+| F10 | whether a delivery wakes the sender | main got no delivery notice |
+| F11 | one lookup of each of main's 15 messages | 15 delivered, after 6 to 13 s |
+| F12 | handoffs, leases, refs, stash and processes afterwards | none left by the Codex sessions; only the skill's own state files |
+
+The user reported the rejection in F08 and the replies and the rejection in F09; main saw the rest, the files and bindings of both steps included.
+
+The three stops in F01:
+
+1. The skill accepted only the worktree it was started in. codex-feather 1.12.2 lets each assignment name its worktree; cc-feather changed nothing.
+2. The session did not read the ticket, because main's message kept every file tool inside the worktree while the ticket lay outside it. cc-feather corrected Requirement 4.1.
+3. The skill's own rule still covered every file of an assignment. codex-feather 1.12.3 allows files an assignment lists outside the worktree to be read, not changed.
+
+Not tested: failed, offline and timed-out delivery, a longer idle time, and a context compaction on the Codex side. The sentence of Requirement 3.3 that has main compare State after a write check was written down after the test, although main made that comparison in it. A hostile rewrite of a ticket was not acted out.
+
+Known risks the user accepted for 0.57.0, named here as A, C and D:
+
+- **A, open.** The address of a page a Peer session cites can carry project data, or the place of an unfixed vulnerability, to an outside host when main opens it.
+- **C, open.** Main records State again before a next send without being told to compare it with the earlier one, so a change made in between can pass as the normal state.
+- **D, closed by this claim while an assignment or a write check is open.** A ticket rewritten in a folder Git ignores was not noticed, so main could run its changed commands outside the Codex sandbox. An Adversarial review found it at b3c2c48; the 0.57.0 entry does not name it. Between assignments it is risk C.
+
+Validation on 2026-12-23 (Windows 11 Pro 10.0.26300, Python 3.11.9, Git 2.43.0.windows.1), on this claim's working tree with this entry and `FEATHER_LINK_TEST_DIR` under `J:\gotmp\`: the catalogue's `feather` suite outside the Runner, 1248 tests with 18 skips; inside the Runner (1024 MiB, 900 s and 10 MB each), `tests.test_merge_upstream_rules` 18 tests and `tests.test_leases_rules` with `tests.test_leases_tool` 31, neither with a skip, and `tests.test_plugin_portability` 3 tests with 1 skip, all passing. A separate `python -B -m unittest -v tests.test_feather_peer_sessions tests.test_feather_releases` outside the Runner listed every test this claim added or changed, each `... ok`. The tests show the text, not that a model always follows it.
+
+Review so far. Review level `standard`, Final check scope `related`, and Stop threshold 6 from the user's guidance. A security analysis of the change found nothing that must be fixed and three findings that should be, all taken. Plan review: REVISE on call 9, since the evidence of the integration test did not yet hold every result, and READY on call 10.
+
+`v0.57.1` does not exist when this entry is written. Before it is created, main checks that the manifest version at the tagged commit is 0.57.1 and that neither a `v0.57.0` nor a `v0.57.1` tag exists; it is created only after the user's own instruction to release. `v0.56.0`, at 4c76813, is not moved. The claim's code review and outcome verification, the final check, the Adversarial review, the user's decision and the tag follow the commit that adds this entry and are recorded after it.
